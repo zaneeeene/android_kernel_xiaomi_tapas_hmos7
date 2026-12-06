@@ -10,9 +10,9 @@ jobs:
   baseline:
     runs-on: [self-hosted, linux, x64, hmos-build]
     timeout-minutes: 360
-    env:
-      BUILD_ROOT: ${{ runner.temp }}/hmos7-tapas-${{ github.run_id }}
     steps:
+      - name: Select dedicated build root
+        run: echo "BUILD_ROOT=$RUNNER_TEMP/hmos7-tapas-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           submodules: true
