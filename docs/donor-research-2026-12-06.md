@@ -9,9 +9,13 @@ the earlier bounded finding that no version-7 donor route had been identified.
 
 Metadata inspection verifies model/build fields, FULL/BASE package markers,
 ZIP structure and a component table whose extents close exactly at the declared
-`update.bin` size. At this research stage, the package SHA-256 values below are
-**advertised by Huawei's CDN filelist**, not computed over a completed download.
-The streaming extractor records the eventual computed value independently.
+`update.bin` size. Acquisition of the selected BASE package has now completed:
+the computed SHA-256 over all **6,951,202,460 bytes** matches the advertised
+value. `update.bin` size/CRC32 and all seven selected image digests also passed.
+The public [extraction receipt](../provenance/hmos7-donor-extraction.json)
+records the independently computed values and source offsets; the complete
+archive was streamed rather than retained. Auxiliary and alternative package
+hashes below remain advertised values until separately acquired.
 Neither matching a digest nor an HTTPS response establishes signature trust,
 redistribution permission, Tapas bootability or working hardware drivers.
 
@@ -37,6 +41,7 @@ https://update.dbankcdn.com/download/data/pub_13/HWHOTA_hota_900_9/e6/v3/08oAwLt
 |---|---|
 | Archive bytes | 6,951,202,460 (~6.95 GB / 6.47 GiB) |
 | SHA-256 advertised | `cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69` |
+| SHA-256 computed over complete BASE ZIP | `cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69` |
 | Model, from `packageinfo.mbn` | `BRA-AL00` |
 | Version code | `20700111` |
 | `VERSION.mbn` | `BRA-LGRP1-CHN 207.0.0.111(SP10)` |
@@ -113,8 +118,15 @@ and trailing non-payload archive bytes**. A live connection failure reconnects
 with the next byte range while retaining hash/deflate state. Process-restart
 resume is not claimed. Partial outputs remain `.img.part`; final images are
 published after the complete package hash passes. Nonempty outputs are refused.
-The output report separates advertised/computed SHA, verification and runtime
-claims. `local/` is ignored; firmware must remain outside Git history.
+This acquisition finished successfully. Do not repeat it into an existing
+output directory. The output report separates advertised/computed SHA,
+verification and runtime claims. `local/` is ignored; firmware must remain
+outside Git history.
+
+The subsequent read-only filesystem and init analysis is recorded in
+[observed donor contracts](donor-abi.md). Selected image acquisition is complete;
+signature authenticity, complete auxiliary assembly and Tapas compatibility
+remain separate work.
 
 The parser uses explicit little-endian sizes and bounded buffers. Official
 OpenHarmony packaging source defines record +47/+51 as **two u32 values**

@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "operation": "complete-package-stream-and-selected-image-extraction",
+  "observed_date": "2026-12-06",
+  "product": "HarmonyOS",
+  "major": 7,
+  "donor_model": "BRA-AL00",
+  "build_id": "BRA-LGRP1-CHN 207.0.0.111(SP10)",
+  "source_url": "https://update.dbankcdn.com/download/data/pub_13/HWHOTA_hota_900_9/e6/v3/08oAwLtsRE2HVy4eYFB0AA/full/update_full_base.zip",
+  "package_bytes": 6951202460,
+  "package_sha256_advertised": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
+  "package_sha256_computed": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
+  "package_sha256_verified": true,
+  "extraction_report_sha256": "561e3d5d5ed734f4087bf423c6832998bf7f9bb9bb3783cc7155e1d33e5d4a9a",
+  "update_bin": {
+    "compressed_size": 6947809102,
+    "size": 8325460614,
+    "crc32": 1995450573,
+    "data_offset": 3390154
+  },
+  "zip_member_crc32_verified": true,
+  "zip_member_size_verified": true,
+  "selected_images_rehashed_against_local_report": true,
+  "selected_image_total_bytes": 7791964160,
+  "components": [
+    {
+      "name": "ramdisk",
+      "bytes": 4194304,
+      "sha256_advertised": "7be462f7d03d3cd5212b8bc55d45707dbd2402c68e4fac1d66114384baf41a5d",
+      "sha256_computed": "7be462f7d03d3cd5212b8bc55d45707dbd2402c68e4fac1d66114384baf41a5d",
+      "component_sha256_verified": true,
+      "source_byte_offset": 359529400,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    },
+    {
+      "name": "patch",
+      "bytes": 28672,
+      "sha256_advertised": "8a7a12071e8310b67479f02de47befa3253e0b495358a6e9d889482d5d2a6b8c",
+      "sha256_computed": "8a7a12071e8310b67479f02de47befa3253e0b495358a6e9d889482d5d2a6b8c",
+      "component_sha256_verified": true,
+      "source_byte_offset": 523010694,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    },
+    {
+      "name": "system",
+      "bytes": 4135227392,
+      "sha256_advertised": "46a9987f445bece6b4894c025ab3f974ecff7d46842acdb7b9aff37e5f9f2aa5",
+      "sha256_computed": "46a9987f445bece6b4894c025ab3f974ecff7d46842acdb7b9aff37e5f9f2aa5",
+      "component_sha256_verified": true,
+      "source_byte_offset": 523039366,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    },
+    {
+      "name": "chip_prod",
+      "bytes": 714874880,
+      "sha256_advertised": "ae9a0a778fd9c2bb3fa17453abcce56d1790c2947954ab111228fa5baafa1190",
+      "sha256_computed": "ae9a0a778fd9c2bb3fa17453abcce56d1790c2947954ab111228fa5baafa1190",
+      "component_sha256_verified": true,
+      "source_byte_offset": 4664558214,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    },
+    {
+      "name": "sys_prod",
+      "bytes": 2038673408,
+      "sha256_advertised": "13d48336a23bc936b077632813af5be408fdaced2b7501d4d4363b321db39988",
+      "sha256_computed": "13d48336a23bc936b077632813af5be408fdaced2b7501d4d4363b321db39988",
+      "component_sha256_verified": true,
+      "source_byte_offset": 5379433094,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    },
+    {
+      "name": "vendor",
+      "bytes": 892604416,
+      "sha256_advertised": "fc677137f68aee5b4e648c3ad7d74b41c43037c64946b81c09bf18e4c76ce736",
+      "sha256_computed": "fc677137f68aee5b4e648c3ad7d74b41c43037c64946b81c09bf18e4c76ce736",
+      "component_sha256_verified": true,
+      "source_byte_offset": 7418106502,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    },
+    {
+      "name": "cust",
+      "bytes": 6361088,
+      "sha256_advertised": "2cf5bfc236871a137cf9754d24da3e5926b7973f4291a095b2025bf407b6816e",
+      "sha256_computed": "2cf5bfc236871a137cf9754d24da3e5926b7973f4291a095b2025bf407b6816e",
+      "component_sha256_verified": true,
+      "source_byte_offset": 8310710918,
+      "source_coordinate": "uncompressed-update.bin",
+      "original_size": 0,
+      "component_type": 0
+    }
+  ],
+  "signature_authenticity_verified": false,
+  "firmware_executed": false,
+  "full_package_retained": false,
+  "harmonyos7_boot_verified": false,
+  "harmonyos7_driver_runtime_verified": false,
+  "harmonyos7_kernel_abi_verified": false,
+  "scope": "Byte identity and selected extraction only; no OEM signature, build, boot or hardware compatibility conclusion"
+}

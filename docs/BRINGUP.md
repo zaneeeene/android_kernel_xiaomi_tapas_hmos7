@@ -2,10 +2,16 @@
 
 ## Current state
 
-The hosted full-baseline kernel compile is running. A checksum-pinned common
-NEXT access-token/Binder implementation candidate exists, with layout tests; its
-full compile and commercial-7 ABI validation remain pending. A metadata-verified
-public HarmonyOS 7 donor candidate is streaming to local storage. No Tapas
+Corrected hosted full-baseline and native-candidate kernel attempts are running
+from commit `46d23a6262774554636c47b1d941d7ca44941045` (runs `47667020276`
+and `47667025139`). The first attempts failed in host libclang selection and
+native patch application; [the retained evidence](build-failures.md) records
+both failures and their tested source corrections. A checksum-pinned common
+NEXT access-token/Binder implementation candidate exists; full compilation and
+commercial-7 ABI validation remain pending. The selected HarmonyOS 7 BASE
+package and all seven extracted images passed their complete SHA-256 checks.
+[Static donor analysis](donor-abi.md) corroborates two legacy token wire values
+and identifies HDF, memory, storage and auxiliary-mount requirements. No Tapas
 boot or hardware-driver tests have been established.
 
 ## Required engineering sequence
@@ -33,9 +39,9 @@ boot or hardware-driver tests have been established.
 
 ## Inputs not supplied yet
 
-- Completed donor acquisition and extraction, signature/authenticity assessment,
-  ABI inspection and redistributability review. A public Mate 60 HarmonyOS 7
-  candidate is identified and is being acquired without publishing firmware.
+- Donor signature/authenticity assessment, complete ABI inspection and
+  redistributability review. BASE acquisition is complete; matched auxiliary
+  version/preload images and Tapas storage adaptation are being investigated.
 - Actual stock images/geometry and boot logs from the user's Tapas unit.
 - Successful results from the newly launched hosted Linux x86-64 build; the local
   ARM Termux host stores and inspects sources/donor data.

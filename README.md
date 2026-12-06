@@ -19,7 +19,8 @@ Android build or OpenHarmony release to HarmonyOS 7.
 - Hosted Linux CI for real kernel/module compile attempts and retained outputs.
 - A reviewable 6.18 access-token/Binder interface patch stack with real permission
   storage and authorization; commercial HarmonyOS 7 ABI validation is pending.
-- Streaming acquisition of a metadata-identified HarmonyOS 7 Mate 60 donor.
+- A completely SHA-256-verified HarmonyOS 7 Mate 60 BASE stream and seven
+  verified local donor images, with read-only init/HDF contract analysis.
 
 **Remaining:** donor validation of the common IPC/token ABI, broader HarmonyOS
 7 security/HDF adaptation, boot/init integration, native display/audio/camera/
@@ -67,8 +68,9 @@ docs/                          requirements, audit, build and next milestones
 [Original requirements](docs/REQUIREMENTS.md) · [source audit](docs/SOURCE-AUDIT.md)
 · [next work](docs/BRINGUP.md) · [driver matrix](profiles/xiaomi/tapas/drivers.json)
 
-No Tapas hardware tests have been performed by this project. A public HarmonyOS 7 donor candidate is being acquired; its complete package
-digest, signature authenticity and hardware compatibility are separate checks. No phone partitions are modified
+No Tapas hardware tests have been performed by this project. The donor BASE
+package digest and selected image digests passed; OEM signature authenticity
+and hardware compatibility remain unverified. No phone partitions are modified
 by these tools. Stock 5.15 binary kernel modules cannot be used as substitutes
 for modules rebuilt against the selected 6.18 kernel ABI.
 
@@ -77,8 +79,10 @@ for modules rebuilt against the selected 6.18 kernel ABI.
 
 The opt-in GPL patch stack in `patches/linux-6.18/` adds genuine per-task token
 state, authorized token changes, permission bitmaps, and Binder identity ioctls.
-It follows the inspected OpenHarmony interface; matching commercial HarmonyOS 7
-calls must still be checked against the acquired donor. It includes no forced
+It follows the inspected OpenHarmony interface. Static inspection of the actual
+HarmonyOS 7 init corroborates the legacy token-setter and permission-add wire
+values; the complete Binder/token ABI and runtime behavior remain unverified.
+See [donor ABI observations](docs/donor-abi.md). It includes no forced
 permissive mode or fabricated verification-success handlers.
 
 ```sh

@@ -2,13 +2,14 @@
   "schema": 1,
   "product": "HarmonyOS",
   "major": 7,
-  "donor_available": false,
+  "donor_available": true,
   "boot_verified": false,
   "requirements": [
     {
       "id": "donor-identity",
-      "status": "public-candidate-metadata-verified; full-package-hash-pending",
-      "requires": "HMOS7 package, SHA-256, build and extraction provenance"
+      "status": "full-base-and-selected-images-hash-verified; signature-unverified; runtime-unverified",
+      "requires": "HMOS7 package, SHA-256, build and extraction provenance",
+      "evidence": "provenance/hmos7-donor-extraction.json"
     },
     {
       "id": "kernel-ipc-token-abi",
@@ -45,5 +46,17 @@
       "status": "unimplemented",
       "requires": "Per-subsystem physical Tapas evidence"
     }
-  ]
+  ],
+  "abi_verified": false,
+  "drivers_verified": false,
+  "donor_identity": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "model": "BRA-AL00",
+    "build_id": "BRA-LGRP1-CHN 207.0.0.111(SP10)",
+    "package_sha256": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
+    "package_bytes": 6951202460,
+    "receipt": "provenance/hmos7-donor-extraction.json",
+    "scope": "Verified local BASE donor images; no Tapas runtime or complete auxiliary partition assembly"
+  }
 }
