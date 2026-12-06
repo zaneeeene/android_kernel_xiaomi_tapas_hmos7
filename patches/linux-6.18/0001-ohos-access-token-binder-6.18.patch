@@ -1,0 +1,621 @@
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -251,4 +251,6 @@
+ 
+ source "drivers/cdx/Kconfig"
+ 
++source "drivers/accesstokenid/Kconfig"
++
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -197,3 +197,5 @@
+ 
+ obj-$(CONFIG_DIBS)		+= dibs/
+ obj-$(CONFIG_S390)		+= s390/
++
++obj-$(CONFIG_ACCESS_TOKENID)	+= accesstokenid/
+diff --git a/drivers/accesstokenid/Kconfig b/drivers/accesstokenid/Kconfig
+new file mode 100644
+--- /dev/null
++++ b/drivers/accesstokenid/Kconfig
+@@ -0,0 +1,11 @@
++# SPDX-License-Identifier: GPL-2.0
++config ACCESS_TOKENID
++	bool "OpenHarmony per-task access tokens and permission cache"
++	depends on 64BIT
++	default n
++	help
++	  Implement the OpenHarmony access_token_id misc-device ABI and its
++	  kernel-backed token permission cache. Token mutation retains the
++	  upstream root/device-owner, nwebspawn and group authorization checks.
++	  This changes task_struct; rebuild all vendor modules against this
++	  kernel and configuration. It does not establish HarmonyOS 7 support.
+diff --git a/drivers/accesstokenid/Makefile b/drivers/accesstokenid/Makefile
+new file mode 100644
+--- /dev/null
++++ b/drivers/accesstokenid/Makefile
+@@ -0,0 +1,2 @@
++# SPDX-License-Identifier: GPL-2.0
++obj-$(CONFIG_ACCESS_TOKENID) += access_tokenid.o
+diff --git a/drivers/accesstokenid/access_tokenid.c b/drivers/accesstokenid/access_tokenid.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/accesstokenid/access_tokenid.c
+@@ -0,0 +1,274 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * OpenHarmony access-token ABI, forward-ported to ACK Linux 6.18.
++ * Derived from OpenHarmony kernel_linux_6.6 drivers/accesstokenid/access_tokenid.c.
++ * Copyright (C) 2022-2023 Huawei Technologies Co., Ltd.
++ *
++ * Preserve ioctl numbers, permission bit semantics, UID/group authorization,
++ * and per-task token inheritance. A mutex-protected rbtree replaces the old
++ * hand-built tree: lookups cannot race deletion and deleting the root updates
++ * the real root. No ioctl reports fabricated permission or identity success.
++ */
++
++#define pr_fmt(fmt) "access_token_id: " fmt
++
++#include <linux/access_tokenid.h>
++#include <linux/bitops.h>
++#include <linux/compat.h>
++#include <linux/cred.h>
++#include <linux/errno.h>
++#include <linux/fs.h>
++#include <linux/miscdevice.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/rbtree.h>
++#include <linux/sched.h>
++#include <linux/slab.h>
++#include <linux/uaccess.h>
++
++#define ACCESS_TOKEN_UID KUIDT_INIT(3020)
++#define OHOS_NWEBSPAWN_UID KUIDT_INIT(3081)
++#define OHOS_RENDER_TOKEN_FLAG BIT_ULL(25)
++#define MAX_NODE_NUM 500
++#define PERM_BITS_PER_WORD 32
++
++struct token_perm_node {
++	struct rb_node node;
++	ioctl_add_perm_data data;
++};
++
++static DEFINE_MUTEX(token_lock);
++static struct rb_root token_root = RB_ROOT;
++static size_t token_count;
++
++static bool may_set_token(struct file *file, u64 token)
++{
++	const struct inode *inode = file_inode(file);
++	kuid_t uid = current_uid();
++
++	return uid_eq(uid, GLOBAL_ROOT_UID) || uid_eq(uid, inode->i_uid) ||
++	       (uid_eq(uid, OHOS_NWEBSPAWN_UID) &&
++		(token & OHOS_RENDER_TOKEN_FLAG));
++}
++
++static bool may_access_ftoken(struct file *file)
++{
++	struct group_info *groups;
++	kgid_t gid = file_inode(file)->i_gid;
++	bool allowed = false;
++	int i;
++
++	if (uid_eq(current_uid(), GLOBAL_ROOT_UID))
++		return true;
++	groups = get_current_groups();
++	for (i = 0; i < groups->ngroups; i++) {
++		if (gid_eq(groups->gid[i], gid)) {
++			allowed = true;
++			break;
++		}
++	}
++	put_group_info(groups);
++	return allowed;
++}
++
++/* Caller holds token_lock for the complete lifetime of a returned node. */
++static struct token_perm_node *find_token(u32 token)
++{
++	struct rb_node *entry = token_root.rb_node;
++
++	while (entry) {
++		struct token_perm_node *node;
++
++		node = rb_entry(entry, struct token_perm_node, node);
++		if (token < node->data.token)
++			entry = entry->rb_left;
++		else if (token > node->data.token)
++			entry = entry->rb_right;
++		else
++			return node;
++	}
++	return NULL;
++}
++
++static int add_permissions(void __user *arg)
++{
++	struct token_perm_node *node, *old;
++	struct rb_node **link, *parent = NULL;
++	int ret = 0;
++
++	node = kmalloc(sizeof(*node), GFP_KERNEL);
++	if (!node)
++		return -ENOMEM;
++	if (copy_from_user(&node->data, arg, sizeof(node->data))) {
++		kfree(node);
++		return -EFAULT;
++	}
++	mutex_lock(&token_lock);
++	old = find_token(node->data.token);
++	if (old) {
++		old->data = node->data;
++		goto unlock_free;
++	}
++	if (token_count >= MAX_NODE_NUM) {
++		ret = -EDQUOT;
++		goto unlock_free;
++	}
++	link = &token_root.rb_node;
++	while (*link) {
++		parent = *link;
++		old = rb_entry(parent, struct token_perm_node, node);
++		if (node->data.token < old->data.token)
++			link = &parent->rb_left;
++		else
++			link = &parent->rb_right;
++	}
++	rb_link_node(&node->node, parent, link);
++	rb_insert_color(&node->node, &token_root);
++	token_count++;
++	mutex_unlock(&token_lock);
++	return 0;
++
++unlock_free:
++	mutex_unlock(&token_lock);
++	kfree(node);
++	return ret;
++}
++
++static int remove_permissions(void __user *arg)
++{
++	struct token_perm_node *node;
++	u32 token;
++
++	if (copy_from_user(&token, arg, sizeof(token)))
++		return -EFAULT;
++	mutex_lock(&token_lock);
++	node = find_token(token);
++	if (node) {
++		rb_erase(&node->node, &token_root);
++		token_count--;
++	}
++	mutex_unlock(&token_lock);
++	kfree(node);
++	/* Upstream defines removal of an absent token as idempotent. */
++	return 0;
++}
++
++static int access_permission(void __user *arg, bool set)
++{
++	ioctl_set_get_perm_data request;
++	struct token_perm_node *node;
++	u32 index, mask;
++	int ret;
++
++	if (copy_from_user(&request, arg, sizeof(request)))
++		return -EFAULT;
++	index = request.op_code / PERM_BITS_PER_WORD;
++	if (index >= MAX_PERM_GROUP_NUM)
++		return -EINVAL;
++	mask = BIT(request.op_code % PERM_BITS_PER_WORD);
++	mutex_lock(&token_lock);
++	node = find_token(request.token);
++	if (!node) {
++		ret = -ENODATA;
++		goto unlock;
++	}
++	if (set) {
++		if (request.is_granted)
++			node->data.perm[index] |= mask;
++		else
++			node->data.perm[index] &= ~mask;
++		ret = 0;
++	} else {
++		ret = !!(node->data.perm[index] & mask);
++	}
++
++unlock:
++	mutex_unlock(&token_lock);
++	return ret;
++}
++
++static long access_tokenid_ioctl(struct file *file, unsigned int cmd,
++				 unsigned long argument)
++{
++	void __user *arg = (void __user *)argument;
++	u64 token;
++
++	/* Match the full command, including direction and payload size. */
++	switch (cmd) {
++	case ACCESS_TOKENID_GET_TOKENID:
++		token = READ_ONCE(current->token);
++		return copy_to_user(arg, &token, sizeof(token)) ? -EFAULT : 0;
++	case ACCESS_TOKENID_SET_TOKENID:
++		if (copy_from_user(&token, arg, sizeof(token)))
++			return -EFAULT;
++		if (!may_set_token(file, token))
++			return -EPERM;
++		WRITE_ONCE(current->token, token);
++		return 0;
++	case ACCESS_TOKENID_GET_FTOKENID:
++		if (!may_access_ftoken(file))
++			return -EPERM;
++		token = READ_ONCE(current->ftoken);
++		return copy_to_user(arg, &token, sizeof(token)) ? -EFAULT : 0;
++	case ACCESS_TOKENID_SET_FTOKENID:
++		if (!may_access_ftoken(file))
++			return -EPERM;
++		if (copy_from_user(&token, arg, sizeof(token)))
++			return -EFAULT;
++		WRITE_ONCE(current->ftoken, token);
++		return 0;
++	case ACCESS_TOKENID_ADD_PERMISSIONS:
++	case ACCESS_TOKENID_REMOVE_PERMISSIONS:
++	case ACCESS_TOKENID_SET_PERMISSION:
++		if (!uid_eq(current_uid(), ACCESS_TOKEN_UID))
++			return -EPERM;
++		if (cmd == ACCESS_TOKENID_ADD_PERMISSIONS)
++			return add_permissions(arg);
++		if (cmd == ACCESS_TOKENID_REMOVE_PERMISSIONS)
++			return remove_permissions(arg);
++		return access_permission(arg, true);
++	case ACCESS_TOKENID_GET_PERMISSION:
++		return access_permission(arg, false);
++	default:
++		return -ENOTTY;
++	}
++}
++
++static const struct file_operations access_tokenid_fops = {
++	.owner = THIS_MODULE,
++	.unlocked_ioctl = access_tokenid_ioctl,
++#ifdef CONFIG_COMPAT
++	.compat_ioctl = compat_ptr_ioctl,
++#endif
++};
++
++static struct miscdevice access_tokenid_device = {
++	.minor = MISC_DYNAMIC_MINOR,
++	.name = "access_token_id",
++	.fops = &access_tokenid_fops,
++	.mode = 0600,
++};
++
++static int __init access_tokenid_init(void)
++{
++	return misc_register(&access_tokenid_device);
++}
++
++static void __exit access_tokenid_exit(void)
++{
++	struct rb_node *entry;
++
++	misc_deregister(&access_tokenid_device);
++	while ((entry = rb_first(&token_root))) {
++		struct token_perm_node *node;
++
++		node = rb_entry(entry, struct token_perm_node, node);
++		rb_erase(entry, &token_root);
++		kfree(node);
++	}
++}
++
++module_init(access_tokenid_init);
++module_exit(access_tokenid_exit);
++MODULE_LICENSE("GPL");
++MODULE_DESCRIPTION("OpenHarmony per-task access tokens and permission cache");
+diff --git a/drivers/android/Kconfig b/drivers/android/Kconfig
+--- a/drivers/android/Kconfig
++++ b/drivers/android/Kconfig
+@@ -120,4 +120,13 @@
+ 
+ 	  If even slightly unsure, say Y.
+ 
++config BINDER_SENDER_INFO
++	bool "OpenHarmony Binder sender identity ioctls"
++	depends on ANDROID_BINDER_IPC
++	default n
++	help
++	  Add BINDER_GET_SENDER_INFO, reporting the delivering transaction's
++	  token IDs and sender PID. Access-token support additionally requires
++	  ACCESS_TOKENID. This option targets the C Binder implementation.
++
+ endmenu
+diff --git a/drivers/android/binder.c b/drivers/android/binder.c
+--- a/drivers/android/binder.c
++++ b/drivers/android/binder.c
+@@ -41,6 +41,10 @@
+  */
+ 
+ #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
++
++#define BINDER_CURRENT_FEATURE_SET \
++	((IS_ENABLED(CONFIG_ACCESS_TOKENID) << 0) | \
++	 (IS_ENABLED(CONFIG_BINDER_SENDER_INFO) << 2))
+ 
+ #include <linux/fdtable.h>
+ #include <linux/file.h>
+@@ -3341,6 +3345,10 @@
+ 	t->from_pid = proc->pid;
+ 	t->from_tid = thread->pid;
+ 	t->sender_euid = task_euid(proc->tsk);
++#ifdef CONFIG_ACCESS_TOKENID
++	t->sender_tokenid = READ_ONCE(current->token);
++	t->first_tokenid = READ_ONCE(current->ftoken);
++#endif
+ 	t->code = tr->code;
+ 	t->flags = tr->flags;
+ 	t->work.type = BINDER_WORK_TRANSACTION;
+@@ -5397,6 +5405,19 @@
+ 			     t_from ? t_from->pid : 0, cmd,
+ 			     t->buffer->data_size, t->buffer->offsets_size);
+ 
++#if defined(CONFIG_ACCESS_TOKENID) || defined(CONFIG_BINDER_SENDER_INFO)
++		binder_inner_proc_lock(proc);
++#ifdef CONFIG_ACCESS_TOKENID
++		thread->tokens.sender_tokenid = t->sender_tokenid;
++		thread->tokens.first_tokenid = t->first_tokenid;
++#endif
++#ifdef CONFIG_BINDER_SENDER_INFO
++		/* Match upstream OHOS: synchronous sender uses global TGID. */
++		thread->sender_pid_nr = t_from ? task_tgid_nr(t_from->proc->tsk) : 0;
++#endif
++		binder_inner_proc_unlock(proc);
++#endif
++
+ 		if (t_from)
+ 			binder_thread_dec_tmpref(t_from);
+ 		t->buffer->allow_user_free = 1;
+@@ -6113,6 +6134,48 @@
+ 		}
+ 		break;
+ 	}
++	case BINDER_FEATURE_SET: {
++		struct binder_feature_set features = {
++			.feature_set = BINDER_CURRENT_FEATURE_SET,
++		};
++
++		if (copy_to_user(ubuf, &features, sizeof(features))) {
++			ret = -EFAULT;
++			goto err;
++		}
++		break;
++	}
++#ifdef CONFIG_ACCESS_TOKENID
++	case BINDER_GET_ACCESS_TOKEN: {
++		struct access_token tokens;
++
++		binder_inner_proc_lock(proc);
++		tokens = thread->tokens;
++		binder_inner_proc_unlock(proc);
++		if (copy_to_user(ubuf, &tokens, sizeof(tokens))) {
++			ret = -EFAULT;
++			goto err;
++		}
++		break;
++	}
++#endif
++#ifdef CONFIG_BINDER_SENDER_INFO
++	case BINDER_GET_SENDER_INFO: {
++		struct binder_sender_info sender = {};
++
++		binder_inner_proc_lock(proc);
++#ifdef CONFIG_ACCESS_TOKENID
++		sender.tokens = thread->tokens;
++#endif
++		sender.sender_pid_nr = thread->sender_pid_nr;
++		binder_inner_proc_unlock(proc);
++		if (copy_to_user(ubuf, &sender, sizeof(sender))) {
++			ret = -EFAULT;
++			goto err;
++		}
++		break;
++	}
++#endif
+ 	case BINDER_GET_NODE_INFO_FOR_REF: {
+ 		struct binder_node_info_for_ref info;
+ 
+diff --git a/drivers/android/binder_internal.h b/drivers/android/binder_internal.h
+--- a/drivers/android/binder_internal.h
++++ b/drivers/android/binder_internal.h
+@@ -547,6 +547,12 @@
+ 	atomic_t tmp_ref;
+ 	bool is_dead;
+ 	struct task_struct *task;
++#ifdef CONFIG_ACCESS_TOKENID
++	struct access_token tokens;
++#endif
++#ifdef CONFIG_BINDER_SENDER_INFO
++	__u64 sender_pid_nr;
++#endif
+ 	spinlock_t prio_lock;
+ 	struct binder_priority prio_next;
+ 	enum binder_prio_state prio_state;
+@@ -593,6 +599,10 @@
+ 	bool set_priority_called;
+ 	bool is_nested;
+ 	kuid_t  sender_euid;
++#ifdef CONFIG_ACCESS_TOKENID
++	u64 sender_tokenid;
++	u64 first_tokenid;
++#endif
+ 	ktime_t start_time;
+ 	struct list_head fd_fixups;
+ 	binder_uintptr_t security_ctx;
+diff --git a/fs/proc/base.c b/fs/proc/base.c
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -3247,6 +3247,16 @@
+ };
+ #endif /* CONFIG_USER_NS */
+ 
++#ifdef CONFIG_ACCESS_TOKENID
++static int proc_token_operations(struct seq_file *m, struct pid_namespace *ns,
++				 struct pid *pid, struct task_struct *task)
++{
++	seq_printf(m, "%#llx %#llx\n", READ_ONCE(task->token),
++		   READ_ONCE(task->ftoken));
++	return 0;
++}
++#endif
++
+ static int proc_pid_personality(struct seq_file *m, struct pid_namespace *ns,
+ 				struct pid *pid, struct task_struct *task)
+ {
+@@ -3487,6 +3497,9 @@
+ 	REG("auxv",       S_IRUSR, proc_auxv_operations),
+ 	ONE("status",     S_IRUGO, proc_pid_status),
+ 	ONE("personality", S_IRUSR, proc_pid_personality),
++#ifdef CONFIG_ACCESS_TOKENID
++	ONE("tokenid", S_IRUSR, proc_token_operations),
++#endif
+ 	ONE("limits",	  S_IRUGO, proc_pid_limits),
+ 	REG("sched",      S_IRUGO|S_IWUSR, proc_pid_sched_operations),
+ #ifdef CONFIG_SCHED_AUTOGROUP
+@@ -3843,6 +3856,9 @@
+ 	REG("auxv",      S_IRUSR, proc_auxv_operations),
+ 	ONE("status",    S_IRUGO, proc_pid_status),
+ 	ONE("personality", S_IRUSR, proc_pid_personality),
++#ifdef CONFIG_ACCESS_TOKENID
++	ONE("tokenid", S_IRUSR, proc_token_operations),
++#endif
+ 	ONE("limits",	 S_IRUGO, proc_pid_limits),
+ 	REG("sched",     S_IRUGO|S_IWUSR, proc_pid_sched_operations),
+ 	NOD("comm",      S_IFREG|S_IRUGO|S_IWUSR,
+diff --git a/include/linux/sched.h b/include/linux/sched.h
+--- a/include/linux/sched.h
++++ b/include/linux/sched.h
+@@ -1715,6 +1715,12 @@
+ 	struct unwind_task_info		unwind_info;
+ #endif
+ 
++#ifdef CONFIG_ACCESS_TOKENID
++	/* OpenHarmony per-task identity; inherited token, reset first-caller token. */
++	u64 token;
++	u64 ftoken;
++#endif
++
+ 	struct task_dma_buf_info *dmabuf_info;
+ 
+ 	/* CPU-specific state of this task: */
+diff --git a/include/uapi/linux/access_tokenid.h b/include/uapi/linux/access_tokenid.h
+new file mode 100644
+--- /dev/null
++++ b/include/uapi/linux/access_tokenid.h
+@@ -0,0 +1,57 @@
++/* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
++/* OpenHarmony access-token ioctl wire layout, forward-ported to Linux 6.18.
++ * Derived from OpenHarmony kernel_linux_6.6 drivers/accesstokenid/access_tokenid.h.
++ * Copyright (C) 2022-2023 Huawei Technologies Co., Ltd.
++ */
++#ifndef _UAPI_LINUX_ACCESS_TOKENID_H
++#define _UAPI_LINUX_ACCESS_TOKENID_H
++
++#include <linux/ioctl.h>
++#include <linux/types.h>
++
++#define ACCESS_TOKEN_ID_IOCTL_BASE 'A'
++#define MAX_PERM_GROUP_NUM 64
++
++enum {
++	GET_TOKEN_ID = 1,
++	SET_TOKEN_ID,
++	GET_FTOKEN_ID,
++	SET_FTOKEN_ID,
++	ADD_PERMISSIONS,
++	REMOVE_PERMISSIONS,
++	GET_PERMISSION,
++	SET_PERMISSION,
++	ACCESS_TOKENID_MAX_NR
++};
++
++typedef struct {
++	__u32 token;
++	__u32 op_code;
++	__u8 is_granted;
++	__u8 reserved[3];
++} ioctl_set_get_perm_data;
++
++typedef struct {
++	__u32 token;
++	__u32 perm[MAX_PERM_GROUP_NUM];
++} ioctl_add_perm_data;
++
++#define ACCESS_TOKENID_GET_TOKENID \
++	_IOR(ACCESS_TOKEN_ID_IOCTL_BASE, GET_TOKEN_ID, __u64)
++#define ACCESS_TOKENID_SET_TOKENID \
++	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, SET_TOKEN_ID, __u64)
++#define ACCESS_TOKENID_GET_FTOKENID \
++	_IOR(ACCESS_TOKEN_ID_IOCTL_BASE, GET_FTOKEN_ID, __u64)
++#define ACCESS_TOKENID_SET_FTOKENID \
++	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, SET_FTOKEN_ID, __u64)
++#define ACCESS_TOKENID_ADD_PERMISSIONS \
++	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, ADD_PERMISSIONS, ioctl_add_perm_data)
++#define ACCESS_TOKENID_REMOVE_PERMISSIONS \
++	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, REMOVE_PERMISSIONS, __u32)
++/* GET_PERMISSION returns 0 or 1 as the ioctl return value (upstream ABI). */
++#define ACCESS_TOKENID_GET_PERMISSION \
++	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, GET_PERMISSION, ioctl_set_get_perm_data)
++#define ACCESS_TOKENID_SET_PERMISSION \
++	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, SET_PERMISSION, ioctl_set_get_perm_data)
++
++#endif /* _UAPI_LINUX_ACCESS_TOKENID_H */
+diff --git a/include/uapi/linux/android/binder.h b/include/uapi/linux/android/binder.h
+--- a/include/uapi/linux/android/binder.h
++++ b/include/uapi/linux/android/binder.h
+@@ -305,7 +305,25 @@
+ 	__s32	param;
+ };
+ 
++/* OpenHarmony extension; wire layouts use fixed-width fields on both ABIs. */
++struct binder_feature_set {
++	__u64 feature_set;
++};
++
++struct access_token {
++	__u64 sender_tokenid;
++	__u64 first_tokenid;
++};
++
++struct binder_sender_info {
++	struct access_token tokens;
++	__u64 sender_pid_nr;
++};
++
+ enum {
++	BINDER_FEATURE_SET = _IOWR('b', 30, struct binder_feature_set),
++	BINDER_GET_ACCESS_TOKEN = _IOWR('b', 31, struct access_token),
++	BINDER_GET_SENDER_INFO = _IOWR('b', 32, struct binder_sender_info),
+ 	BINDER_WRITE_READ		= _IOWR('b', 1, struct binder_write_read),
+ 	BINDER_SET_IDLE_TIMEOUT		= _IOW('b', 3, __s64),
+ 	BINDER_SET_MAX_THREADS		= _IOW('b', 5, __u32),
+diff --git a/kernel/fork.c b/kernel/fork.c
+--- a/kernel/fork.c
++++ b/kernel/fork.c
+@@ -891,6 +891,11 @@
+ 	if (err)
+ 		goto free_tsk;
+ 
++#ifdef CONFIG_ACCESS_TOKENID
++	tsk->token = READ_ONCE(orig->token);
++	tsk->ftoken = 0;
++#endif
++
+ 	err = alloc_thread_stack_node(tsk, node);
+ 	if (err)
+ 		goto free_tsk;

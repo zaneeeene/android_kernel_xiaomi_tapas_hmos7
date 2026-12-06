@@ -20,6 +20,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-This license covers only original files in this repository. The pinned
+This license covers original integration files unless they carry a different
+SPDX license identifier. The native Linux patches retain GPL-2.0 licensing;
+the independent donor parser carries Apache-2.0. Full texts are in LICENSES/. The pinned
 kernel/sm6225 submodule and all downloaded kernel, driver and firmware inputs
 retain their respective licenses. No license is granted to Huawei firmware.

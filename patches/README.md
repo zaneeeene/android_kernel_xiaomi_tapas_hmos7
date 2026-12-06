@@ -1,6 +1,10 @@
-# Reviewed kernel adaptation patches
+# Kernel adaptation stacks
 
-No HarmonyOS 7 kernel patch has been implemented or validated yet. The Android
-baseline patches live in the pinned kernel/sm6225 dependency. New 6.18/HMOS7
-patches must identify their source/ABI evidence and tests. Do not add copied
-4.14/5.4 device patches merely to populate this directory.
+The Android baseline patches remain in the pinned kernel/sm6225 dependency.
+`linux-6.18/series.json` now selects genuine common NEXT access-token and Binder
+interfaces. Patch checksums and the ACK base are verified before application.
+See its PROVENANCE.md for security semantics, input hashes and test limits.
+
+This stack is an implementation candidate; it does not yet establish commercial
+HarmonyOS 7 ABI compatibility or a working Tapas system. No fs-verity/code-sign
+success stubs or forced-permissive device policies are included.

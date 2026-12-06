@@ -49,5 +49,17 @@
       "role": "HDI reference"
     }
   ],
-  "donor": null
+  "donor": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "model": "BRA-AL00",
+    "build_id": "BRA-LGRP1-CHN 207.0.0.111(SP10)",
+    "url": "https://update.dbankcdn.com/download/data/pub_13/HWHOTA_hota_900_9/e6/v3/08oAwLtsRE2HVy4eYFB0AA/full/update_full_base.zip",
+    "package_bytes": 6951202460,
+    "package_sha256_advertised": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
+    "package_sha256_verified": false,
+    "signature_authenticity_verified": false,
+    "status": "metadata-inspected; streaming acquisition in progress",
+    "evidence": "docs/donor-research-2026-12-06.md"
+  }
 }

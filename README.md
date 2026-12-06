@@ -1,7 +1,8 @@
 # HarmonyOS 7 bring-up for Redmi Note 12 4G (tapas)
 
 **Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: initial engineering
-workspace; no HarmonyOS 7 kernel adaptation or bootable system image yet.**
+workspace; common NEXT kernel interface candidate implemented, full compile and
+HarmonyOS 7 runtime validation pending. No bootable system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the
 requested SM6225 integration source as a pinned Git submodule, keeping its
@@ -15,11 +16,14 @@ Android build or OpenHarmony release to HarmonyOS 7.
 - Host/source preflight, kernel ABI artifact audit, read-only Tapas evidence
   collection, and static ELF inventory of an extracted donor.
 - Machine-readable driver matrix and version-specific integration blockers.
-- CI for repository validation/tests; a separate manual Linux kernel build.
+- Hosted Linux CI for real kernel/module compile attempts and retained outputs.
+- A reviewable 6.18 access-token/Binder interface patch stack with real permission
+  storage and authorization; commercial HarmonyOS 7 ABI validation is pending.
+- Streaming acquisition of a metadata-identified HarmonyOS 7 Mate 60 donor.
 
-**Not implemented:** HarmonyOS 7 IPC/token/security adaptation, boot/init
-integration, native display/audio/camera/radio HDI services, complete driver
-validation, or flashable packaging. A source pin is not a passing kernel build.
+**Remaining:** donor validation of the common IPC/token ABI, broader HarmonyOS
+7 security/HDF adaptation, boot/init integration, native display/audio/camera/
+radio HDI services, complete driver validation, and flashable packaging. A source pin is not a passing kernel build.
 
 ## Quick start
 
@@ -63,7 +67,31 @@ docs/                          requirements, audit, build and next milestones
 [Original requirements](docs/REQUIREMENTS.md) · [source audit](docs/SOURCE-AUDIT.md)
 · [next work](docs/BRINGUP.md) · [driver matrix](profiles/xiaomi/tapas/drivers.json)
 
-No Tapas hardware tests have been performed by this project. No HarmonyOS 7
-donor has been supplied or authenticated. No phone partitions are modified
+No Tapas hardware tests have been performed by this project. A public HarmonyOS 7 donor candidate is being acquired; its complete package
+digest, signature authenticity and hardware compatibility are separate checks. No phone partitions are modified
 by these tools. Stock 5.15 binary kernel modules cannot be used as substitutes
 for modules rebuilt against the selected 6.18 kernel ABI.
+
+
+## Common NEXT kernel interface candidate
+
+The opt-in GPL patch stack in `patches/linux-6.18/` adds genuine per-task token
+state, authorized token changes, permission bitmaps, and Binder identity ioctls.
+It follows the inspected OpenHarmony interface; matching commercial HarmonyOS 7
+calls must still be checked against the acquired donor. It includes no forced
+permissive mode or fabricated verification-success handlers.
+
+```sh
+# After ordinary baseline bootstrap, on the Linux build host:
+python3 tools/hmos.py kernel gate4 --build-root /srv/hmos7-tapas-build --native-abi
+```
+
+An isolated copy injects the checksum-verified patches before gki_defconfig,
+selects C Binder and required options, and checks those options after
+olddefconfig. Every module must be rebuilt against this configuration. Do not
+mix baseline and patched-kernel artifacts. The manual hosted workflow exposes
+`native_abi=true` for this compile attempt.
+
+For the actual donor candidate and streaming acquisition command, see
+[donor research](docs/donor-research-2026-12-06.md). Firmware stays under ignored
+`local/`; only source, hashes and research metadata are published.

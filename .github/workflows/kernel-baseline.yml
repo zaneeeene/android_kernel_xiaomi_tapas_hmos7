@@ -1,5 +1,5 @@
 name: Android kernel baseline (not HarmonyOS 7)
-run-name: Android baseline / ${{ inputs.scope }} / ${{ github.ref_name }}
+run-name: ${{ inputs.native_abi && 'NEXT ABI candidate' || 'Android baseline' }} / ${{ inputs.scope }} / ${{ github.ref_name }}
 on:
   workflow_dispatch:
     inputs:
@@ -13,10 +13,15 @@ on:
           - gate4
           - vendor-modules
           - full
+      native_abi:
+        description: 'Apply common NEXT token/Binder stack; HMOS7 compatibility remains unverified'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: kernel-baseline-${{ github.ref }}-${{ inputs.scope }}
+  group: kernel-baseline-${{ github.ref }}-${{ inputs.scope }}-${{ inputs.native_abi }}
   cancel-in-progress: false
 jobs:
   baseline:
@@ -27,6 +32,7 @@ jobs:
         shell: bash
     env:
       BUILD_SCOPE: ${{ inputs.scope }}
+      NATIVE_ABI: ${{ inputs.native_abi }}
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Select dedicated build root
@@ -74,23 +80,38 @@ jobs:
         if: inputs.scope == 'gate4'
         run: |
           set -o pipefail
-          /usr/bin/python3 tools/hmos.py kernel gate4 --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/gate4.log"
+          extra=()
+          if [[ "$NATIVE_ABI" == true ]]; then extra+=(--native-abi); fi
+          /usr/bin/python3 tools/hmos.py kernel gate4 --build-root "$BUILD_ROOT" "${extra[@]}" 2>&1 | tee "$ARTIFACTS/gate4.log"
       - name: Build display and KGSL baseline (includes Gate 4)
         if: inputs.scope == 'media' || inputs.scope == 'full'
         run: |
           set -o pipefail
-          /usr/bin/python3 tools/hmos.py kernel media --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/media.log"
+          extra=()
+          if [[ "$NATIVE_ABI" == true ]]; then extra+=(--native-abi); fi
+          /usr/bin/python3 tools/hmos.py kernel media --build-root "$BUILD_ROOT" "${extra[@]}" 2>&1 | tee "$ARTIFACTS/media.log"
       # This must follow media in full scope: vendor-modules reruns Gate 4 and
       # cleans common/soc, but leaves the media payload in k618/tpmods intact.
       - name: Build public vendor module expansion (includes Gate 4)
         if: inputs.scope == 'vendor-modules' || inputs.scope == 'full'
         run: |
           set -o pipefail
-          /usr/bin/python3 tools/hmos.py kernel vendor-modules --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/vendor-modules.log"
+          extra=()
+          if [[ "$NATIVE_ABI" == true ]]; then extra+=(--native-abi); fi
+          /usr/bin/python3 tools/hmos.py kernel vendor-modules --build-root "$BUILD_ROOT" "${extra[@]}" 2>&1 | tee "$ARTIFACTS/vendor-modules.log"
       - name: Require final full-baseline artifact coverage
         if: inputs.scope == 'full'
         run: |
           /usr/bin/python3 tools/hmos.py audit-kernel --build-root "$BUILD_ROOT" > "$ARTIFACTS/baseline-audit.json" 2> "$ARTIFACTS/baseline-audit-errors.log"
+      - name: Compile and run fixed-width native UAPI layout test
+        if: inputs.native_abi
+        run: |
+          common="$BUILD_ROOT/k618/ws/common"
+          out="$BUILD_ROOT/k618/out-gki"
+          make -C "$common" O="$out" ARCH=arm64 INSTALL_HDR_PATH="$ARTIFACTS/exported-uapi" headers_install
+          cc -std=c11 -Wall -Wextra -Werror -I "$ARTIFACTS/exported-uapi/include" tests/native/uapi-layout-test.c -o "$ARTIFACTS/uapi-layout-test"
+          "$ARTIFACTS/uapi-layout-test" | tee "$ARTIFACTS/uapi-layout-result.txt"
+          cc -std=c11 -Wall -Wextra -Werror -I "$ARTIFACTS/exported-uapi/include" tests/native/access-token-selftest.c -o "$ARTIFACTS/access-token-selftest-COMPILED-NOT-RUN"
       - name: Collect Image, modules and diagnostics
         if: always()
         run: |
@@ -110,6 +131,7 @@ jobs:
           paths.update(out / name for name in (
               'arch/arm64/boot/Image', '.config', 'Module.symvers',
               'System.map', 'include/config/kernel.release'))
+          paths.add(root / 'k618/ws/common/.hmos-native-stack.json')
           paths.update((root / 'k618').glob('*.log'))
           paths.update((root / 'k618').glob('*errors*.txt'))
           paths.update((root / 'k618/tp-log').glob('*.log'))
@@ -131,6 +153,7 @@ jobs:
           (dest / 'module-names.txt').write_text(''.join(str(p.relative_to(root)) + '\n' for p in sorted(modules)))
           (dest / 'run-scope.json').write_text(json.dumps({
               'scope': os.environ['BUILD_SCOPE'], 'commit': os.environ['GITHUB_SHA'],
+              'native_abi_candidate': os.environ['NATIVE_ABI'] == 'true',
               'meaning': 'Android kernel baseline compile attempt; inspect job/step outcomes',
               'harmonyos7_boot_verified': False, 'all_drivers_verified': False,
           }, indent=2) + '\n')
@@ -157,6 +180,7 @@ jobs:
           {
             echo '## Android kernel baseline attempt'
             echo "Requested scope: \`$BUILD_SCOPE\`."
+            echo "Common NEXT ABI candidate selected: $NATIVE_ABI."
             echo 'Media and vendor scopes include their own first-stage build; full scope also requires the strict final artifact audit.'
             echo 'The job and step outcomes determine compilation success. An uploaded Image or diagnostics archive alone does not establish HarmonyOS 7 integration, device boot or full drivers.'
           } >> "$GITHUB_STEP_SUMMARY"

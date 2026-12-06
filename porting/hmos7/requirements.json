@@ -7,12 +7,12 @@
   "requirements": [
     {
       "id": "donor-identity",
-      "status": "unimplemented",
+      "status": "public-candidate-metadata-verified; full-package-hash-pending",
       "requires": "HMOS7 package, SHA-256, build and extraction provenance"
     },
     {
       "id": "kernel-ipc-token-abi",
-      "status": "unimplemented",
+      "status": "common-interface-candidate-implemented; full-compile-and-HMOS7-ABI-pending",
       "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests"
     },
     {

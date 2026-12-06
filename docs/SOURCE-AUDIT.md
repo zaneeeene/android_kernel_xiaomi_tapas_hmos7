@@ -9,8 +9,9 @@ https://consumer.huawei.com/cn/harmonyos-7/
 https://consumer.huawei.com/cn/support/content/zh-cn16103427/
 
 The FAQ records a September 7, 2026 launch. It distinguishes Huawei's product
-from the OpenHarmony source available to other manufacturers. A matching
-HarmonyOS 7 donor package/sysroot has not been identified for this project.
+from the OpenHarmony source available to other manufacturers. A public Mate 60 HarmonyOS 7 full-package candidate has now been metadata-
+inspected; see donor-research-2026-12-06.md. Full streaming acquisition and
+package digest verification are in progress; signature authenticity is unproven.
 OpenHarmony version numbers are not a mapping to Huawei product versions.
 
 ## Requested kernel

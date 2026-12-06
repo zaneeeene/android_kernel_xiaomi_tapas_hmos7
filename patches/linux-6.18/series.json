@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "compatibility_scope": "NEXT interface candidate; HarmonyOS7 donor ABI unverified",
+  "patches": [
+    {
+      "path": "0001-ohos-access-token-binder-6.18.patch",
+      "sha256": "4909fd59b2f2228d754a9c6874cd1e2b2a8f4a5962ba1037498d0b2794079a9f"
+    },
+    {
+      "path": "0002-ohos-binder-oneway-sender-info-6.18.patch",
+      "sha256": "3a4ed50157f9ec775fb455102139a4c65d342417dd1b1f579725e1ddc12e0ca8"
+    }
+  ],
+  "config": [
+    "ANDROID_BINDER_IPC",
+    "ACCESS_TOKENID",
+    "BINDER_SENDER_INFO"
+  ],
+  "config_disable": [
+    "ANDROID_BINDER_IPC_RUST"
+  ]
+}

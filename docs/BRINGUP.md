@@ -2,8 +2,10 @@
 
 ## Current state
 
-The repository, tooling and pinned baseline dependency exist. Portable checks
-are runnable. No local kernel compile, HarmonyOS 7 adaptation compile, Tapas
+The hosted full-baseline kernel compile is running. A checksum-pinned common
+NEXT access-token/Binder implementation candidate exists, with layout tests; its
+full compile and commercial-7 ABI validation remain pending. A metadata-verified
+public HarmonyOS 7 donor candidate is streaming to local storage. No Tapas
 boot or hardware-driver tests have been established.
 
 ## Required engineering sequence
@@ -31,10 +33,12 @@ boot or hardware-driver tests have been established.
 
 ## Inputs not supplied yet
 
-- An authenticated HarmonyOS 7 donor/complete product source and corresponding
-  redistributability information. Reference projects only establish HMOS5/5.1.
+- Completed donor acquisition and extraction, signature/authenticity assessment,
+  ABI inspection and redistributability review. A public Mate 60 HarmonyOS 7
+  candidate is identified and is being acquired without publishing firmware.
 - Actual stock images/geometry and boot logs from the user's Tapas unit.
-- A provisioned Linux x86-64 systemd/cgroup-v2 builder (host here is Termux ARM).
+- Successful results from the newly launched hosted Linux x86-64 build; the local
+  ARM Termux host stores and inspects sources/donor data.
 
 These are evidence/environment dependencies, not a request to repeat the
 original requirements. Until they are resolved the requested complete port

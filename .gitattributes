@@ -1,0 +1,3 @@
+# Unified-diff context contains significant space-prefixed blank/tab lines.
+# Actual added kernel lines are checked by git apply --whitespace=error-all.
+patches/linux-6.18/*.patch -whitespace

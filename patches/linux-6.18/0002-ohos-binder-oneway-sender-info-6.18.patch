@@ -1,0 +1,17 @@
+diff --git a/drivers/android/binder.c b/drivers/android/binder.c
+--- a/drivers/android/binder.c
++++ b/drivers/android/binder.c
+@@ -5412,8 +5412,11 @@
+ 		thread->tokens.first_tokenid = t->first_tokenid;
+ #endif
+ #ifdef CONFIG_BINDER_SENDER_INFO
+-		/* Match upstream OHOS: synchronous sender uses global TGID. */
+-		thread->sender_pid_nr = t_from ? task_tgid_nr(t_from->proc->tsk) : 0;
++		/* ACK snapshots from_pid before queuing, including one-way calls.
++		 * The OHOS extension uses global TGIDs; keep the Android transaction
++		 * payload's namespace-relative sender_pid behavior unchanged.
++		 */
++		thread->sender_pid_nr = t->from_pid;
+ #endif
+ 		binder_inner_proc_unlock(proc);
+ #endif

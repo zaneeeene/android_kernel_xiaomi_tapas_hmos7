@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Apply a pinned NEXT interface stack without editing the upstream integration."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SUB = ROOT / 'kernel/sm6225'
+STACK = ROOT / 'patches/linux-6.18'
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def git(root, *args, check=True):
+    return subprocess.run(['git', '-C', str(root), *map(str, args)], check=check,
+                          text=True, capture_output=True)
+
+
+def load_stack(directory, expected_base=None):
+    directory = Path(directory).resolve()
+    manifest_path = directory / 'series.json'
+    record = json.loads(manifest_path.read_text())
+    if record.get('schema') != 1 or not re.fullmatch('[0-9a-f]{40}', record.get('base_ack_commit', '')):
+        raise ValueError('Invalid stack schema or ACK base')
+    if expected_base is not None and record['base_ack_commit'] != expected_base:
+        raise ValueError('Stack targets a different ACK base')
+    if not record.get('compatibility_scope') or not record.get('patches'):
+        raise ValueError('A stack must declare its actual scope and include patches')
+    names = set()
+    for item in record['patches']:
+        name = item['path']
+        path = directory / name
+        if (Path(name).is_absolute() or path.is_symlink()
+                or not path.resolve().is_relative_to(directory) or name in names):
+            raise ValueError('Unsafe/duplicate patch path')
+        names.add(name)
+        if not re.fullmatch('[0-9a-f]{64}', item.get('sha256', '')) or digest(path) != item['sha256']:
+            raise ValueError('Patch checksum mismatch: ' + name)
+    config = record.get('config', [])
+    if not config or len(config) != len(set(config)) or any(not re.fullmatch('[A-Z][A-Z0-9_]*', name) for name in config):
+        raise ValueError('Invalid or missing kernel configuration symbols')
+    disabled = record.get('config_disable', [])
+    if (len(disabled) != len(set(disabled)) or set(disabled) & set(config)
+            or any(not re.fullmatch('[A-Z][A-Z0-9_]*', name) for name in disabled)):
+        raise ValueError('Invalid disabled kernel configuration symbols')
+    return record, digest(manifest_path)
+
+
+def apply_stack(kernel, directory):
+    kernel = Path(kernel).resolve()
+    directory = Path(directory).resolve()
+    record, identity = load_stack(directory)
+    if git(kernel, 'rev-parse', 'HEAD').stdout.strip() != record['base_ack_commit']:
+        raise ValueError('Kernel checkout differs from the stack ACK base')
+    applied = []
+    for item in record['patches']:
+        path = directory / item['path']
+        probe = git(kernel, 'apply', '--check', '--whitespace=error-all', '--', path, check=False)
+        if probe.returncode == 0:
+            git(kernel, 'apply', '--whitespace=error-all', '--', path)
+            outcome = 'applied'
+        elif git(kernel, 'apply', '--reverse', '--check', '--', path, check=False).returncode == 0:
+            outcome = 'already-applied'
+        else:
+            raise ValueError('Patch does not apply to the actual generated tree: '
+                             + item['path'] + '\n' + probe.stderr[-3000:])
+        applied.append({'path': item['path'], 'sha256': item['sha256'], 'outcome': outcome})
+    receipt = {'schema': 1, 'stack_sha256': identity, 'base_ack_commit': record['base_ack_commit'],
+               'patches': applied, 'compatibility_scope': record['compatibility_scope'],
+               'harmonyos7_abi_verified': False, 'harmonyos7_boot_verified': False}
+    (kernel / '.hmos-native-stack.json').write_text(json.dumps(receipt, indent=2) + '\n')
+    return receipt
+
+
+def verify_config(config, directory):
+    record, identity = load_stack(directory)
+    lines = set(Path(config).read_text().splitlines())
+    for name in record['config']:
+        if 'CONFIG_' + name + '=y' not in lines:
+            raise ValueError('Kconfig did not retain required native ABI option: ' + name)
+    for name in record.get('config_disable', []):
+        if 'CONFIG_' + name + '=y' in lines or 'CONFIG_' + name + '=m' in lines:
+            raise ValueError('Conflicting implementation enabled: ' + name)
+    return {'scope': 'native-interface-config-only', 'stack_sha256': identity,
+            'enabled': record['config'], 'disabled': record.get('config_disable', []),
+            'harmonyos7_abi_verified': False}
+
+
+def prepare_overlay(build_root, directory=STACK, integration=SUB):
+    """Generate an isolated copy so upstream Gate 4 resets cannot lose the stack."""
+    directory = Path(directory).resolve()
+    integration = Path(integration).resolve()
+    root = Path(build_root).resolve()
+    lock = json.loads((ROOT / 'sources.lock.json').read_text())
+    record, identity = load_stack(directory, lock['kernel_integration']['ack_commit'])
+    hook_source = digest(Path(__file__))
+    key = hashlib.sha256((lock['kernel_integration']['commit'] + identity + hook_source).encode()).hexdigest()[:20]
+    destination = root / ('hmos-native-integration-' + key)
+    marker = destination / '.hmos-overlay.json'
+    if destination.exists():
+        if not marker.is_file() or json.loads(marker.read_text()).get('key') != key:
+            raise ValueError('Refusing to overwrite an unrecognized integration overlay')
+        expected = json.loads(marker.read_text())['gki_script_sha256']
+        if digest(destination / 'kernel-6.18/k618_gki.sh') != expected:
+            raise ValueError('Generated GKI hook was modified')
+        return destination, identity
+    root.mkdir(parents=True, exist_ok=True)
+    temporary = Path(tempfile.mkdtemp(prefix='.hmos-overlay-', dir=root))
+    try:
+        for name in ('scripts', 'kernel-6.18', 'patches', 'profiles', 'provenance', 'tools'):
+            shutil.copytree(integration / name, temporary / name, symlinks=False)
+        script = temporary / 'kernel-6.18/k618_gki.sh'
+        text = script.read_text()
+        target = '$M gki_defconfig > $O/../gki-config.log 2>&1'
+        if text.count(target) != 1:
+            raise ValueError('Pinned upstream GKI hook point changed')
+        before = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
+                  + ' apply --kernel "$W/common" --stack ' + shlex.quote(str(directory)) + ' || exit 1')
+        after = ('"$W/common/scripts/config" --file "$O/.config" '
+                 + ' '.join('--enable ' + x for x in record['config'])
+                 + ' ' + ' '.join('--disable ' + x for x in record.get('config_disable', []))
+                 + ' || exit 1')
+        text = text.replace(target, before + '\n' + target + '\n' + after)
+        oldconfig = '$M olddefconfig >> $O/../gki-config.log 2>&1'
+        if text.count(oldconfig) != 1:
+            raise ValueError('Pinned upstream olddefconfig hook point changed')
+        verify = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
+                  + ' verify-config --config "$O/.config" --stack '
+                  + shlex.quote(str(directory)) + ' || exit 1')
+        script.write_text(text.replace(oldconfig, oldconfig + '\n' + verify))
+        marker_data = {'schema': 1, 'key': key, 'stack_sha256': identity,
+                       'integration_commit': lock['kernel_integration']['commit'],
+                       'gki_script_sha256': digest(script)}
+        (temporary / '.hmos-overlay.json').write_text(json.dumps(marker_data, indent=2) + '\n')
+        temporary.rename(destination)
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary)
+    return destination, identity
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest='action', required=True)
+    a = sub.add_parser('apply')
+    a.add_argument('--kernel', required=True)
+    a.add_argument('--stack', required=True)
+    v = sub.add_parser('verify-config')
+    v.add_argument('--config', required=True)
+    v.add_argument('--stack', required=True)
+    args = p.parse_args()
+    try:
+        result = (apply_stack(args.kernel, args.stack) if args.action == 'apply'
+                  else verify_config(args.config, args.stack))
+        print(json.dumps(result, indent=2))
+        return 0
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+        print('ERROR: ' + str(e), file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

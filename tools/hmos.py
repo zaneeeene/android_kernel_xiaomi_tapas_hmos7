@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SUB = ROOT / 'kernel/sm6225'
 PROFILE = ROOT / 'profiles/xiaomi/tapas'
 MARKER = 'Pinned upstream input reconstruction\n'
+
+
+def native_stack_tools():
+    name = '_tapas_native_stack'
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, ROOT / 'tools/kernel_stack.py')
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
 
 
 def read_json(path):
@@ -76,6 +87,9 @@ def check():
             raise ValueError('Working driver requires runtime evidence: ' + d['id'])
     if reqs['product'] != 'HarmonyOS' or reqs['major'] != 7:
         raise ValueError('Integration requirements version mismatch')
+    stack = ROOT / 'patches/linux-6.18/series.json'
+    if stack.exists():
+        native_stack_tools().load_stack(stack.parent, pin['ack_commit'])
     return {'scope': 'workspace-consistency-only', 'status': 'passed',
             'kernel_integration_commit': head, 'ack_version': pin['ack_version'],
             'driver_rows': len(ids), 'harmonyos7_boot_verified': reqs['boot_verified']}
@@ -161,7 +175,9 @@ def build_environment(root):
     return env
 
 
-def kernel(action, value):
+def kernel(action, value, native_abi=False):
+    if native_abi and action == 'bootstrap':
+        raise ValueError('Bootstrap baseline inputs first; use --native-abi on a compile stage')
     check()
     report = doctor(value)
     if report['errors']:
@@ -173,16 +189,21 @@ def kernel(action, value):
     env = build_environment(root)
     actions = {'bootstrap': ['bootstrap', '--only', 'sources'], 'gate4': ['gate4'],
                'vendor-modules': ['vendor-modules'], 'media': ['tapas-media']}
-    print('Building Android baseline only; HarmonyOS 7 integration is not implemented.', flush=True)
-    rc = subprocess.run(['bash', str(SUB / 'scripts/run-limited.sh'), *actions[action]],
-                        cwd=SUB, env=env, check=False).returncode
+    project, stack_identity = SUB, None
+    if native_abi:
+        project, stack_identity = native_stack_tools().prepare_overlay(root)
+    scope = 'NEXT-interface-candidate; HarmonyOS7 donor ABI unverified' if native_abi else 'Android-baseline-only'
+    print('Building ' + scope, flush=True)
+    rc = subprocess.run(['bash', str(project / 'scripts/run-limited.sh'), *actions[action]],
+                        cwd=project, env=env, check=False).returncode
     if rc == 0:
         records = validate_inputs(root)
         receipt = {'schema': 1, 'action': action, 'exit_code': rc,
                    'integration_commit': read_json(ROOT / 'sources.lock.json')['kernel_integration']['commit'],
-                   'inputs': records, 'scope': 'Android-baseline-only; generated worktree content not authenticated',
+                   'inputs': records, 'scope': scope + '; generated worktree content not authenticated',
+                   'native_stack_sha256': stack_identity,
                    'harmonyos7_boot_verified': False}
-        (root / ('hmos-baseline-' + action + '.json')).write_text(json.dumps(receipt, indent=2) + '\n')
+        (root / (('hmos-native-' if native_abi else 'hmos-baseline-') + action + '.json')).write_text(json.dumps(receipt, indent=2) + '\n')
     return rc
 
 
@@ -387,7 +408,7 @@ def main():
     s.add_parser('check')
     s.add_parser('status')
     d = s.add_parser('doctor'); d.add_argument('--build-root', required=True)
-    k = s.add_parser('kernel'); k.add_argument('action', choices=['bootstrap', 'gate4', 'vendor-modules', 'media']); k.add_argument('--build-root', required=True)
+    k = s.add_parser('kernel'); k.add_argument('action', choices=['bootstrap', 'gate4', 'vendor-modules', 'media']); k.add_argument('--build-root', required=True); k.add_argument('--native-abi', action='store_true')
     a = s.add_parser('audit-kernel'); a.add_argument('--build-root', required=True)
     d = s.add_parser('donor'); d.add_argument('root'); d.add_argument('--metadata', required=True)
     c = s.add_parser('collect'); c.add_argument('--serial', required=True); c.add_argument('--output', required=True)
@@ -401,7 +422,7 @@ def main():
         elif args.cmd == 'doctor':
             report = doctor(args.build_root); emit(report)
             return 2 if report['errors'] else 0
-        elif args.cmd == 'kernel': return kernel(args.action, args.build_root)
+        elif args.cmd == 'kernel': return kernel(args.action, args.build_root, args.native_abi)
         elif args.cmd == 'donor': emit(donor(args.root, args.metadata))
         elif args.cmd == 'audit-kernel': emit(audit_kernel(args.build_root))
         elif args.cmd == 'collect': emit(collect(args.serial, args.output))

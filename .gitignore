@@ -7,3 +7,5 @@ firmware/
 *.zip
 *.ko
 *.tar*
+
+work/
