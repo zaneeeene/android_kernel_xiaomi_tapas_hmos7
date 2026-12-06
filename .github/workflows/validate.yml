@@ -1,0 +1,16 @@
+name: Workspace validation (not a kernel build)
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify source pins and profile
+        run: python3 tools/hmos.py check
+      - name: Test portable tools
+        run: python3 -B -m unittest discover -s tests -v

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "product": "HarmonyOS",
+  "major": 7,
+  "donor_available": false,
+  "boot_verified": false,
+  "requirements": [
+    {
+      "id": "donor-identity",
+      "status": "unimplemented",
+      "requires": "HMOS7 package, SHA-256, build and extraction provenance"
+    },
+    {
+      "id": "kernel-ipc-token-abi",
+      "status": "unimplemented",
+      "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests"
+    },
+    {
+      "id": "hdf-6.18",
+      "status": "unimplemented",
+      "requires": "Reviewed HDF forward port with build/runtime evidence"
+    },
+    {
+      "id": "security-abi",
+      "status": "unimplemented",
+      "requires": "Actual integrity/identity semantics, no fake success"
+    },
+    {
+      "id": "init-mount-policy",
+      "status": "unimplemented",
+      "requires": "Tapas boot images/geometry and donor init/policy"
+    },
+    {
+      "id": "userspace-hdi",
+      "status": "unimplemented",
+      "requires": "Version-matched device BSP/HDI implementations"
+    },
+    {
+      "id": "module-abi",
+      "status": "unimplemented",
+      "requires": "Complete rebuilt modules and symbol/CRC dependency closure"
+    },
+    {
+      "id": "hardware-runtime",
+      "status": "unimplemented",
+      "requires": "Per-subsystem physical Tapas evidence"
+    }
+  ]
+}

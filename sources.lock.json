@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "target": {
+    "device": "tapas",
+    "product": "HarmonyOS",
+    "major": 7
+  },
+  "kernel_integration": {
+    "path": "kernel/sm6225",
+    "url": "https://github.com/SanketRohilla/android_kernel_xiaomi_sm6225_6.18.git",
+    "commit": "1f827a7e2a48521534a1e8eccf115a56d91b0246",
+    "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+    "ack_version": "6.18.32"
+  },
+  "references": [
+    {
+      "repo": "tsryzenstech/hmos2sweet",
+      "commit": "1be080c325fee50622d4fdbd996e1dc96717feba",
+      "role": "HarmonyOS 5.1 design reference, not compatible by assertion"
+    },
+    {
+      "repo": "furangelz/hmos2lemonadep",
+      "commit": "caa249573213fc145e83dd1753daf40434aa7b78",
+      "role": "Uncompiled 5.4 patch reference"
+    },
+    {
+      "repo": "palazik/hmos5dodge",
+      "commit": "9c2305f873da8705c1c0a25e9d659198369a3d43",
+      "role": "HarmonyOS 5/OnePlus13 reference"
+    },
+    {
+      "repo": "UniOHOS-Devices/.github",
+      "commit": "00a5223fbb86c8713bf893d1cde53129608cb221",
+      "role": "Repository organization"
+    },
+    {
+      "repo": "openharmony/kernel_linux_patches",
+      "commit": "319b5baf182949a4fff0fbc3e1e713e641d6f752",
+      "role": "Kernel/HDF reference; not selected commercial product"
+    },
+    {
+      "repo": "openharmony/drivers_hdf_core",
+      "commit": "e14801f662a84540349248d843e7143dbb927b40",
+      "role": "HDF reference"
+    },
+    {
+      "repo": "openharmony/drivers_interface",
+      "commit": "74caef74888bc73eecd3719e59f09b7e4b4e9d6f",
+      "role": "HDI reference"
+    }
+  ],
+  "donor": null
+}

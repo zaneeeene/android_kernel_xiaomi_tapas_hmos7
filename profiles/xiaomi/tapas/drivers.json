@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "device": "tapas",
+  "product": "HarmonyOS 7",
+  "definitions": {
+    "source_reference_only": "Upstream path exists; no compile/runtime result for this project",
+    "blocked": "Native HarmonyOS 7 adaptation not implemented",
+    "source_unconfirmed": "Specific target-device implementation not yet established"
+  },
+  "drivers": [
+    {
+      "id": "boot",
+      "kernel_component": "ACK GKI / Qualcomm boot chain",
+      "source_reference": "kernel-6.18/k618_tapas_base.sh",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "boot/init/IPC and security integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "clock-pinctrl-interconnect",
+      "kernel_component": "khaje/bengal platform drivers",
+      "source_reference": "kernel-6.18/k618_khaje.py",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "clock, regulator, interconnect and suspend validation",
+      "runtime_evidence": null
+    },
+    {
+      "id": "storage",
+      "kernel_component": "UFS / SDHCI",
+      "source_reference": "kernel-6.18/k618_khaje.py",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "mount, encryption and removable storage integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "usb",
+      "kernel_component": "DWC3 / Qualcomm PHY",
+      "source_reference": "provenance/tapas-boot-critical-bindings.json",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "gadget/host and native recovery integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "display",
+      "kernel_component": "msm_drm",
+      "source_reference": "patches/display-drivers.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "display/composer/buffer HDI implementation",
+      "runtime_evidence": null
+    },
+    {
+      "id": "gpu",
+      "kernel_component": "msm_kgsl",
+      "source_reference": "patches/graphics-kernel.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "graphics userspace ABI and allocator",
+      "runtime_evidence": null
+    },
+    {
+      "id": "touch",
+      "kernel_component": "FocalTech / Goodix candidates",
+      "source_reference": "kernel-6.18/k618_tp.sh",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "variant confirmation and native input integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "audio",
+      "kernel_component": "Qualcomm audio / wcd937x / AW87xxx",
+      "source_reference": "patches/audio-kernel.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "codec routing, audio HDI and DSP firmware",
+      "runtime_evidence": null
+    },
+    {
+      "id": "camera",
+      "kernel_component": "Qualcomm camera",
+      "source_reference": "patches/camera-kernel.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "sensor inventory, ISP firmware and camera HDI",
+      "runtime_evidence": null
+    },
+    {
+      "id": "video",
+      "kernel_component": "Qualcomm video",
+      "source_reference": "patches/video-driver.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "codec service/firmware/userspace integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "wifi",
+      "kernel_component": "qcacld / icnss2",
+      "source_reference": "patches/wlan_qcacld-3.0.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "WLAN HDI, firmware and regulatory validation",
+      "runtime_evidence": null
+    },
+    {
+      "id": "bluetooth",
+      "kernel_component": "Qualcomm BT",
+      "source_reference": "kernel-6.18/k618_tp.sh",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "BT HDI/firmware and audio routing",
+      "runtime_evidence": null
+    },
+    {
+      "id": "cellular",
+      "kernel_component": "RMNet / modem IPC",
+      "source_reference": "patches/datarmnet.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "RIL/telephony data, calls and modem firmware",
+      "runtime_evidence": null
+    },
+    {
+      "id": "sensors",
+      "kernel_component": "Qualcomm sensor DSP",
+      "source_reference": "kernel-6.18/k618_tp.sh",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "actual sensor inventory and sensor HDI",
+      "runtime_evidence": null
+    },
+    {
+      "id": "charging-thermal",
+      "kernel_component": "Tapas nopmi stack",
+      "source_reference": "kernel-6.18/k618_tapas_power.py",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "battery/power/thermal HDI and safe charge behavior",
+      "runtime_evidence": null
+    },
+    {
+      "id": "fingerprint",
+      "kernel_component": "Goodix / FPC candidates",
+      "source_reference": "patches/tapas-extra/",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "actual variant and secure biometric stack",
+      "runtime_evidence": null
+    },
+    {
+      "id": "haptics-rtc",
+      "kernel_component": "vibrator / PM8xxx RTC",
+      "source_reference": "patches/tapas-extra/",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "native haptics/RTC integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "security-tee",
+      "kernel_component": "Qualcomm securemsm",
+      "source_reference": "patches/securemsm-kernel.patch",
+      "kernel_status": "source_reference_only",
+      "harmonyos7_status": "blocked",
+      "required_work": "TEE/keystore/identity ABI; no bypass stubs",
+      "runtime_evidence": null
+    },
+    {
+      "id": "gnss-location",
+      "kernel_component": "Qualcomm GNSS/location stack",
+      "source_reference": null,
+      "kernel_status": "source_unconfirmed",
+      "harmonyos7_status": "blocked",
+      "required_work": "Inventory firmware/daemon contracts and implement native location integration",
+      "runtime_evidence": null
+    },
+    {
+      "id": "infrared",
+      "kernel_component": "Tapas IR transmitter; source not yet established",
+      "source_reference": null,
+      "kernel_status": "source_unconfirmed",
+      "harmonyos7_status": "blocked",
+      "required_work": "Confirm actual hardware, locate matching Linux driver and implement native service",
+      "runtime_evidence": null
+    },
+    {
+      "id": "physical-keys",
+      "kernel_component": "Power and volume keys",
+      "source_reference": null,
+      "kernel_status": "source_unconfirmed",
+      "harmonyos7_status": "blocked",
+      "required_work": "Verify GPIO/PMIC key driver bindings and native input/power actions",
+      "runtime_evidence": null
+    },
+    {
+      "id": "nfc-variant",
+      "kernel_component": "NFC is not expected for non-NFC Tapas; actual unit unverified",
+      "source_reference": null,
+      "kernel_status": "source_unconfirmed",
+      "harmonyos7_status": "blocked",
+      "required_work": "Confirm exact unit; mark not applicable only with device identity evidence",
+      "runtime_evidence": null
+    }
+  ]
+}

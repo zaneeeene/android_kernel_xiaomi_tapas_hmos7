@@ -1,0 +1,41 @@
+name: Android kernel baseline (not HarmonyOS 7)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kernel-baseline-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: [self-hosted, linux, x64, hmos-build]
+    timeout-minutes: 360
+    env:
+      BUILD_ROOT: ${{ runner.temp }}/hmos7-tapas-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: python3 tools/hmos.py check
+      - run: python3 tools/hmos.py doctor --build-root "$BUILD_ROOT"
+      - run: python3 tools/hmos.py kernel bootstrap --build-root "$BUILD_ROOT"
+      - run: python3 tools/hmos.py kernel gate4 --build-root "$BUILD_ROOT"
+      - run: python3 tools/hmos.py kernel media --build-root "$BUILD_ROOT"
+      - run: python3 tools/hmos.py kernel vendor-modules --build-root "$BUILD_ROOT"
+      - name: Audit compiled outputs
+        run: python3 tools/hmos.py audit-kernel --build-root "$BUILD_ROOT" > baseline-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-reports-not-a-rom
+          path: |
+            baseline-audit.json
+            ${{ env.BUILD_ROOT }}/hmos-baseline-*.json
+            ${{ env.BUILD_ROOT }}/vendor-module-coverage.json
+            ${{ env.BUILD_ROOT }}/gate4-coverage.json
+            ${{ env.BUILD_ROOT }}/gate4-binding-audit.json
+            ${{ env.BUILD_ROOT }}/k618/out-gki/.config
+            ${{ env.BUILD_ROOT }}/k618/out-gki/Module.symvers
+            ${{ env.BUILD_ROOT }}/k618/gki-build.log
+          if-no-files-found: warn

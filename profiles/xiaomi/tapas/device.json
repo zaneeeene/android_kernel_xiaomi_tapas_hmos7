@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "vendor": "xiaomi",
+  "model": "Redmi Note 12 4G",
+  "codename": "tapas",
+  "variant": "non-NFC; verify actual unit",
+  "soc": "SM6225-AD",
+  "platform": "khaje",
+  "board_reference": {
+    "msm_id": "0x24a",
+    "board_id": "0x20022",
+    "pmic_id": "0x2d",
+    "dtb_index": 1,
+    "dtbo_index": 45,
+    "evidence": "kernel/sm6225/profiles/tapas-stock.json",
+    "verified_on_user_device": false
+  },
+  "partition_geometry": null,
+  "boot_header_version": null,
+  "target": {
+    "product": "HarmonyOS",
+    "major": 7
+  },
+  "kernel_baseline": "6.18.32",
+  "hardware_tested": false
+}
