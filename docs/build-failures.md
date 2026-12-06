@@ -1,0 +1,158 @@
+# Build failures and recovery evidence
+
+These records describe actual build attempts. A fixed host problem or successful
+Android baseline compile does not establish HarmonyOS 7 compatibility, device
+boot, or complete hardware support.
+
+## 2026-12-06 — Rust bindgen loaded the host libclang
+
+### Attempt and outcome
+
+| Item | Observed value |
+| --- | --- |
+| Workflow run | [47660653613](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47660653613) |
+| Project commit | `29f0dfe3c9201fb6ef66c5ffecd255657c27d22a` |
+| Requested scope | `full`, Android kernel baseline |
+| Integration source | `SanketRohilla/android_kernel_xiaomi_sm6225_6.18` at `1f827a7e2a48521534a1e8eccf115a56d91b0246` |
+| ACK source | `ff4a6c3bb0f471a9dd186293a47b62c83829b97d`, Linux 6.18.32 |
+| Started / completed | `2026-12-06T14:24:29Z` / `2026-12-06T14:36:51Z` |
+| First failing step | `Build display and KGSL baseline (includes Gate 4)` |
+| Result | Failure during kernel Rust binding generation; no Image produced |
+
+Checkout, hosted-runner cleanup, dependencies, host preflight and pinned source
+bootstrap completed successfully. Host preflight recorded Linux x86-64, no
+reported prerequisite errors and 115.84 GiB free disk. Kernel configuration and
+the resource-limited make invocation started. The failure occurred in the GKI
+kernel build, before the SoC, display or KGSL compile results could be established.
+
+### Decisive evidence
+
+The retained `build/k618/gki-build.log` reports:
+
+```text
+1214: ***   libclang version: 18.1.3
+1215: ***   Clang version:    22.0.1
+1225: error: unknown warning option '-Wno-default-const-init-unsafe' [-Werror,-Wunknown-warning-option]
+1226: error: unknown warning option '-Wno-unterminated-string-initialization'
+1235: ... rust/Makefile:377: rust/bindings/bindings_generated.rs] Error 1
+1241: ... rust/Makefile:397: rust/bindings/bindings_helpers_generated.rs] Error 1
+```
+
+`build/k618/gki-rust.log` independently records the same version mismatch.
+The mismatched library is a host toolchain selection problem: bindgen selected
+libclang 18.1.3 although the pinned compiler is Clang 22.0.1. The older parser
+does not understand warning options accepted by the selected compiler. No
+hardware-driver failure is established by this attempt.
+
+### Pinned library location and required correction
+
+The pinned compiler repository is
+`platform/prebuilts/clang/host/linux-x86` at
+`4a7d0a5e443c27d8f68fbd46abfab464e1355a69`. Its
+[Gitiles library inventory](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/4a7d0a5e443c27d8f68fbd46abfab464e1355a69/clang-r584948c/lib/)
+contains a regular `libclang.so`, Git blob
+`bb897f647cb12fd16d57678549bce51bad4c3322`. The directory also includes
+`libLLVM.so`, `libc++.so.1` and `libc++abi.so.1`; it is named `lib`, not `lib64`.
+
+The minimal correction is to supply this exact directory to bindgen:
+
+```sh
+LIBCLANG_PATH="$BUILD_ROOT/k618/ws/prebuilts/clang/host/linux-x86/clang-r584948c/lib"
+```
+
+Pass it explicitly to the build environment **after the sudo/systemd boundary**
+in every resource-wrapper execution branch. Merely setting it on the outer
+workflow process is insufficient when sudo filters the environment. Preserve
+the pinned integration source by applying the correction in a recorded build
+overlay. Do not disable Rust, remove `-Werror`, or suppress the unknown-warning
+diagnostics to conceal this mismatch.
+
+A retry must use the corrected project commit and retain its own run identity.
+Verify matching Clang/libclang versions in `gki-rust.log`, successful Rust
+binding generation, and the actual subsequent compile results. The original
+run remains failed; this record does not claim the correction has passed a
+kernel build.
+
+### Preserved diagnostics
+
+| Item | Value |
+| --- | --- |
+| Artifact | `baseline-full-47660653613-not-a-rom` |
+| Artifact ID | `15992514334` |
+| Archive size | 77,243 bytes |
+| GitHub-reported archive digest | `sha256:6177bba2a6813208e84c8e875625dbc136b3d488956095ae1b45c5b2690fdac6` |
+| Hosted artifact expiry | `2026-12-20T14:36:37Z` |
+| Ignored local copy | `local/builds/47660653613/` |
+
+The artifact was downloaded locally and all 13 files listed in its
+`SHA256SUMS` were verified. Those checks validate the retained file digests;
+they do not authenticate a kernel build that did not complete. The local copy
+includes bootstrap, host-preflight, configuration, Rust and make diagnostics,
+the generated kernel release, and scope/source receipts. It contains no Image
+or rebuilt module payload.
+
+Read-only retrieval commands:
+
+```sh
+gh run view 47660653613 --repo zaneeeene/android_kernel_xiaomi_tapas_hmos7 --log-failed
+gh run download 47660653613 --repo zaneeeene/android_kernel_xiaomi_tapas_hmos7 \
+  --name baseline-full-47660653613-not-a-rom --dir local/builds/47660653613
+```
+
+Choose an empty download directory if retrieving the artifact again. Raw
+diagnostics remain ignored local evidence and are not committed into source.
+
+## 2026-12-06 — Native patch conflicted with generated KernelSU entries
+
+### Attempt and outcome
+
+| Item | Observed value |
+| --- | --- |
+| Workflow run | [47661759762](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47661759762) |
+| Project commit | `84db08e2a076dfb8790fbf9d116e6183952a4989` |
+| Requested scope | `gate4`, `native_abi: true` |
+| Started / completed | `2026-12-06T14:35:30Z` / `2026-12-06T14:46:08Z` |
+| First failing step | `Build first-stage baseline` |
+| Result | Native patch application failed before native kernel compilation |
+
+This run completed pinned source bootstrap and reached the generated integration
+hook. At `2026-12-06T14:46:02Z`, `gate4.log` reported:
+
+```text
+ERROR: Patch does not apply to the actual generated tree: 0001-ohos-access-token-binder-6.18.patch
+error: patch failed: drivers/Kconfig:251
+error: drivers/Kconfig: patch does not apply
+error: patch failed: drivers/Makefile:197
+error: drivers/Makefile: patch does not apply
+```
+
+The native patch used end-of-file context in those two files. Before the native
+hook, the pinned `kernel-6.18/k618_gki.sh` adds KernelSU's Kconfig source and
+Makefile object entry at their ends. Consequently, a patch applicable to the
+pristine ACK files no longer applied to the actual generated files. The hook
+stopped the build rather than continuing with a baseline kernel, as required.
+This failure did not reach Rust binding generation, so it does not verify or
+disprove the separate libclang correction above.
+
+The narrow correction is to anchor these two native patch hunks to stable
+interior context unaffected by the KernelSU insertion. Test application against
+both pristine ACK files and files with the actual generated KernelSU additions.
+Keep the native hook after upstream transformations: moving the complete stack
+earlier without checking the upstream reset/check-out steps could erase changes
+to other patched files. Update the patch SHA in `series.json` after a reviewed
+change, and retain a new run ID for its compile result.
+
+### Preserved diagnostics
+
+| Item | Value |
+| --- | --- |
+| Artifact | `baseline-gate4-47661759762-not-a-rom` |
+| Artifact ID | `15993545966` |
+| Archive size | 5,822 bytes |
+| GitHub-reported archive digest | `sha256:7da457f099149061d446997dba06484e541a88303d17e55ffb817d3633526d02` |
+| Hosted artifact expiry | `2026-12-20T14:46:02Z` |
+| Ignored local copy | `local/builds/47661759762/` |
+
+The diagnostics were downloaded locally and all eight files listed in their
+`SHA256SUMS` were verified. There is no native Image or native ABI compile-success
+claim from this attempt.

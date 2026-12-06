@@ -15,6 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SUB = ROOT / 'kernel/sm6225'
 STACK = ROOT / 'patches/linux-6.18'
+CLANG_LIB = 'k618/ws/prebuilts/clang/host/linux-x86/clang-r584948c/lib'
 
 
 def digest(path):
@@ -96,23 +97,27 @@ def verify_config(config, directory):
             'harmonyos7_abi_verified': False}
 
 
-def prepare_overlay(build_root, directory=STACK, integration=SUB):
-    """Generate an isolated copy so upstream Gate 4 resets cannot lose the stack."""
+def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=True):
+    """Pin bindgen's library and optionally add the native stack after resets."""
     directory = Path(directory).resolve()
     integration = Path(integration).resolve()
     root = Path(build_root).resolve()
     lock = json.loads((ROOT / 'sources.lock.json').read_text())
-    record, identity = load_stack(directory, lock['kernel_integration']['ack_commit'])
+    record, identity = (load_stack(directory, lock['kernel_integration']['ack_commit'])
+                        if native_abi else (None, None))
     hook_source = digest(Path(__file__))
-    key = hashlib.sha256((lock['kernel_integration']['commit'] + identity + hook_source).encode()).hexdigest()[:20]
-    destination = root / ('hmos-native-integration-' + key)
+    key = hashlib.sha256((lock['kernel_integration']['commit'] + (identity or 'baseline')
+                          + hook_source).encode()).hexdigest()[:20]
+    destination = root / (('hmos-native-' if native_abi else 'hmos-baseline-')
+                          + 'integration-' + key)
     marker = destination / '.hmos-overlay.json'
     if destination.exists():
         if not marker.is_file() or json.loads(marker.read_text()).get('key') != key:
             raise ValueError('Refusing to overwrite an unrecognized integration overlay')
-        expected = json.loads(marker.read_text())['gki_script_sha256']
-        if digest(destination / 'kernel-6.18/k618_gki.sh') != expected:
-            raise ValueError('Generated GKI hook was modified')
+        receipt = json.loads(marker.read_text())
+        for name, expected in receipt['generated_scripts'].items():
+            if digest(destination / name) != expected:
+                raise ValueError('Generated integration script was modified: ' + name)
         return destination, identity
     root.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix='.hmos-overlay-', dir=root))
@@ -121,26 +126,45 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB):
             shutil.copytree(integration / name, temporary / name, symlinks=False)
         script = temporary / 'kernel-6.18/k618_gki.sh'
         text = script.read_text()
-        target = '$M gki_defconfig > $O/../gki-config.log 2>&1'
-        if text.count(target) != 1:
-            raise ValueError('Pinned upstream GKI hook point changed')
-        before = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
-                  + ' apply --kernel "$W/common" --stack ' + shlex.quote(str(directory)) + ' || exit 1')
-        after = ('"$W/common/scripts/config" --file "$O/.config" '
-                 + ' '.join('--enable ' + x for x in record['config'])
-                 + ' ' + ' '.join('--disable ' + x for x in record.get('config_disable', []))
-                 + ' || exit 1')
-        text = text.replace(target, before + '\n' + target + '\n' + after)
-        oldconfig = '$M olddefconfig >> $O/../gki-config.log 2>&1'
-        if text.count(oldconfig) != 1:
-            raise ValueError('Pinned upstream olddefconfig hook point changed')
-        verify = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
-                  + ' verify-config --config "$O/.config" --stack '
-                  + shlex.quote(str(directory)) + ' || exit 1')
-        script.write_text(text.replace(oldconfig, oldconfig + '\n' + verify))
+        if native_abi:
+            target = '$M gki_defconfig > $O/../gki-config.log 2>&1'
+            if text.count(target) != 1:
+                raise ValueError('Pinned upstream GKI hook point changed')
+            before = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
+                      + ' apply --kernel "$W/common" --stack ' + shlex.quote(str(directory)) + ' || exit 1')
+            after = ('"$W/common/scripts/config" --file "$O/.config" '
+                     + ' '.join('--enable ' + x for x in record['config'])
+                     + ' ' + ' '.join('--disable ' + x for x in record.get('config_disable', []))
+                     + ' || exit 1')
+            text = text.replace(target, before + '\n' + target + '\n' + after)
+            oldconfig = '$M olddefconfig >> $O/../gki-config.log 2>&1'
+            if text.count(oldconfig) != 1:
+                raise ValueError('Pinned upstream olddefconfig hook point changed')
+            verify = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
+                      + ' verify-config --config "$O/.config" --stack '
+                      + shlex.quote(str(directory)) + ' || exit 1')
+            script.write_text(text.replace(oldconfig, oldconfig + '\n' + verify))
+        wrapper = temporary / 'scripts/run-limited.sh'
+        text = wrapper.read_text()
+        boundary = 'env BUILD_ROOT="$BUILD_ROOT" '
+        if text.count(boundary) != 3:
+            raise ValueError('Pinned upstream resource-wrapper environment branches changed')
+        environment = '. "$here/project-env.sh"\n'
+        if text.count(environment) != 1:
+            raise ValueError('Pinned upstream project environment hook changed')
+        text = text.replace(environment, environment
+                            + '[ -r "$BUILD_ROOT/' + CLANG_LIB + '/libclang.so" ] || '
+                            + '{ echo "Missing pinned bindgen libclang" >&2; exit 2; }\n')
+        # sudo discards outer variables. Set this on the inner env invocation in
+        # all three execution branches, without adding a host-library fallback.
+        text = text.replace(boundary, boundary + 'LIBCLANG_PATH="$BUILD_ROOT/' + CLANG_LIB + '" ')
+        wrapper.write_text(text)
         marker_data = {'schema': 1, 'key': key, 'stack_sha256': identity,
                        'integration_commit': lock['kernel_integration']['commit'],
-                       'gki_script_sha256': digest(script)}
+                       'libclang_path_relative_to_build_root': CLANG_LIB,
+                       'generated_scripts': {
+                           'kernel-6.18/k618_gki.sh': digest(script),
+                           'scripts/run-limited.sh': digest(wrapper)}}
         (temporary / '.hmos-overlay.json').write_text(json.dumps(marker_data, indent=2) + '\n')
         temporary.rename(destination)
     finally:

@@ -127,6 +127,7 @@ jobs:
           root = Path(os.environ['BUILD_ROOT'])
           dest = Path(os.environ['ARTIFACTS'])
           paths = set(root.glob('*.json'))
+          paths.update(root.glob('hmos-*-integration-*/.hmos-overlay.json'))
           out = root / 'k618/out-gki'
           paths.update(out / name for name in (
               'arch/arm64/boot/Image', '.config', 'Module.symvers',

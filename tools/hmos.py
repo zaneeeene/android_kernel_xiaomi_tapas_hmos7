@@ -190,8 +190,8 @@ def kernel(action, value, native_abi=False):
     actions = {'bootstrap': ['bootstrap', '--only', 'sources'], 'gate4': ['gate4'],
                'vendor-modules': ['vendor-modules'], 'media': ['tapas-media']}
     project, stack_identity = SUB, None
-    if native_abi:
-        project, stack_identity = native_stack_tools().prepare_overlay(root)
+    if action != 'bootstrap':
+        project, stack_identity = native_stack_tools().prepare_overlay(root, native_abi=native_abi)
     scope = 'NEXT-interface-candidate; HarmonyOS7 donor ABI unverified' if native_abi else 'Android-baseline-only'
     print('Building ' + scope, flush=True)
     rc = subprocess.run(['bash', str(project / 'scripts/run-limited.sh'), *actions[action]],

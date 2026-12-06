@@ -120,3 +120,14 @@ and real Binder two-process synchronous/one-way/nested/reply propagation tests.
 Finally inspect the actual HarmonyOS 7 donor's libipc/token library calls,
 passwd/uevent ownership, SELinux rules, token bit layout and init expectations.
 The provided historical refs do not prove those commercial-7 contracts.
+
+## KernelSU integration anchor repair
+
+The initial native build (Actions run `47661759762`) stopped before compilation
+because KernelSU edits the ends of `drivers/Kconfig` and `drivers/Makefile`.
+Patch 0001 now inserts access-token integration beside the existing interior
+Android Kconfig and Makefile entries. Only those two hunks changed; the native
+implementation and patch 0002 are unchanged. The regression test applies the
+whole series after reproducing the pinned bootstrap's exact KernelSU edits,
+including validation against the SHA-256 checked sparse ACK inputs when present.
+This repairs patch application; it does not establish a successful kernel build.

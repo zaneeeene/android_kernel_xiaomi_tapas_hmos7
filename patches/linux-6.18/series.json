@@ -5,7 +5,7 @@
   "patches": [
     {
       "path": "0001-ohos-access-token-binder-6.18.patch",
-      "sha256": "4909fd59b2f2228d754a9c6874cd1e2b2a8f4a5962ba1037498d0b2794079a9f"
+      "sha256": "42eb3d7adf2622c20e70aea77f34ca8f7cc9465b9037cfc4b15e40dbae676016"
     },
     {
       "path": "0002-ohos-binder-oneway-sender-info-6.18.patch",

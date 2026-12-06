@@ -1,22 +1,26 @@
 diff --git a/drivers/Kconfig b/drivers/Kconfig
 --- a/drivers/Kconfig
 +++ b/drivers/Kconfig
-@@ -251,4 +251,6 @@
+@@ -217,6 +217,8 @@
  
- source "drivers/cdx/Kconfig"
+ source "drivers/android/Kconfig"
  
 +source "drivers/accesstokenid/Kconfig"
 +
- endmenu
+ source "drivers/nvdimm/Kconfig"
+ 
+ source "drivers/dax/Kconfig"
 diff --git a/drivers/Makefile b/drivers/Makefile
 --- a/drivers/Makefile
 +++ b/drivers/Makefile
-@@ -197,3 +197,5 @@
- 
- obj-$(CONFIG_DIBS)		+= dibs/
- obj-$(CONFIG_S390)		+= s390/
-+
+@@ -179,6 +179,7 @@
+ obj-$(CONFIG_STM)		+= hwtracing/stm/
+ obj-$(CONFIG_HISI_PTT)		+= hwtracing/ptt/
+ obj-y				+= android/
 +obj-$(CONFIG_ACCESS_TOKENID)	+= accesstokenid/
+ obj-$(CONFIG_NVMEM)		+= nvmem/
+ obj-$(CONFIG_FPGA)		+= fpga/
+ obj-$(CONFIG_FSI)		+= fsi/
 diff --git a/drivers/accesstokenid/Kconfig b/drivers/accesstokenid/Kconfig
 new file mode 100644
 --- /dev/null

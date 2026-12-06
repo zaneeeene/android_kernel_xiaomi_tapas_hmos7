@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -102,3 +103,58 @@ class KernelStackTests(unittest.TestCase):
             record['config'] = ['TOKEN;touch /tmp/x']
             (stack / 'series.json').write_text(json.dumps(record))
             with self.assertRaises(ValueError): k.load_stack(stack)
+
+    def test_baseline_overlay_pins_bindgen_after_all_resource_boundaries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source_wrapper = k.digest(k.SUB / 'scripts/run-limited.sh')
+            source_gki = k.digest(k.SUB / 'kernel-6.18/k618_gki.sh')
+            destination, identity = k.prepare_overlay(tmp, native_abi=False)
+            self.assertIsNone(identity)
+            wrapper = (destination / 'scripts/run-limited.sh').read_text()
+            self.assertEqual(wrapper.count('env BUILD_ROOT="$BUILD_ROOT" LIBCLANG_PATH="$BUILD_ROOT/'
+                                           + k.CLANG_LIB + '" '), 3)
+            subprocess.run(['bash', '-n', str(destination / 'scripts/run-limited.sh')], check=True)
+            self.assertEqual(k.digest(destination / 'kernel-6.18/k618_gki.sh'), source_gki)
+            self.assertEqual(k.digest(k.SUB / 'scripts/run-limited.sh'), source_wrapper)
+            self.assertEqual(k.prepare_overlay(tmp, native_abi=False), (destination, None))
+            receipt = json.loads((destination / '.hmos-overlay.json').read_text())
+            self.assertEqual(receipt['libclang_path_relative_to_build_root'], k.CLANG_LIB)
+
+    def test_modified_generated_resource_wrapper_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            destination, _ = k.prepare_overlay(tmp, native_abi=False)
+            wrapper = destination / 'scripts/run-limited.sh'
+            wrapper.write_text(wrapper.read_text() + '\n# unexpected edit\n')
+            with self.assertRaisesRegex(ValueError, 'modified'):
+                k.prepare_overlay(tmp, native_abi=False)
+
+    def test_pinned_libclang_survives_sudo_environment_filter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            destination, _ = k.prepare_overlay(root, native_abi=False)
+            scripts = destination / 'scripts'
+            # Execute the real generated wrapper with simulated resource tools;
+            # the fake sudo deliberately filters the parent LIBCLANG_PATH.
+            (scripts / 'project-env.sh').write_text('export BUILD_ROOT\n')
+            (scripts / 'cgroup-check.sh').write_text('#!/bin/sh\nexec "$@"\n')
+            (scripts / 'gate4.sh').write_text('#!/bin/sh\nprintf "%s\\n" "$LIBCLANG_PATH"\n')
+            lib = root / k.CLANG_LIB; lib.mkdir(parents=True)
+            (lib / 'libclang.so').touch()
+            fake = root / 'bin'; fake.mkdir()
+            commands = {
+                'id': '#!/bin/sh\nprintf "1000\\n"\n',
+                'sudo': '#!/bin/sh\nif [ "$1" = -n ]; then exit 0; fi\nexec env -i PATH="$PATH" "$@"\n',
+                'systemd-run': '#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != env ]; do shift; done\nexec "$@"\n',
+            }
+            for name, content in commands.items():
+                path = fake / name; path.write_text(content); path.chmod(0o700)
+            env = dict(os.environ, BUILD_ROOT=str(root), LIBCLANG_PATH='/wrong/host/lib',
+                       PATH=str(fake) + os.pathsep + os.environ['PATH'])
+            result = subprocess.run(['bash', str(scripts / 'run-limited.sh'), 'gate4'],
+                                    env=env, check=True, capture_output=True, text=True)
+            self.assertEqual(result.stdout.strip(), str(lib))
+            (lib / 'libclang.so').unlink()
+            result = subprocess.run(['bash', str(scripts / 'run-limited.sh'), 'gate4'],
+                                    env=env, check=False, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('Missing pinned bindgen libclang', result.stderr)

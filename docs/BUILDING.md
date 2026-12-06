@@ -41,6 +41,17 @@ checked before compilation and after successful steps. Generated dirty worktrees
 are expected; these checks do not authenticate every generated file.
 A kernel command refuses source pin drift or a dirty submodule.
 
+Compile stages use a recorded copy of the integration scripts under the dedicated
+build root. It pins bindgen's `LIBCLANG_PATH` to the fetched
+`clang-r584948c/lib` in all resource-wrapper branches, including after sudo's
+environment filtering. A missing pinned library stops the build. Bootstrap
+still uses the pristine dependency. With `--native-abi`, the same copy also
+applies the native interface stack after upstream transformations and checks
+the resulting configuration. Generated script digests are recorded in
+`.hmos-overlay.json` and retained by CI. The dependency itself stays pristine.
+Actual failed attempts and their narrow corrections are recorded in
+[build failures](build-failures.md).
+
 **Build root ownership:** choose a dedicated empty directory outside this
 repository. Upstream bootstrap marks it `.tapas-k618-upstream`; later baseline
 gates reset/clean generated source trees within that directory. Do not put
