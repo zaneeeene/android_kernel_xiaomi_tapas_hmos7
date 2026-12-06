@@ -1,41 +1,162 @@
 name: Android kernel baseline (not HarmonyOS 7)
+run-name: Android baseline / ${{ inputs.scope }} / ${{ github.ref_name }}
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Compile scope; media/vendor-modules include their own Gate 4'
+        type: choice
+        required: true
+        default: media
+        options:
+          - media
+          - gate4
+          - vendor-modules
+          - full
 permissions:
   contents: read
 concurrency:
-  group: kernel-baseline-${{ github.ref }}
+  group: kernel-baseline-${{ github.ref }}-${{ inputs.scope }}
   cancel-in-progress: false
 jobs:
   baseline:
-    runs-on: [self-hosted, linux, x64, hmos-build]
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILD_SCOPE: ${{ inputs.scope }}
+      DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Select dedicated build root
-        run: echo "BUILD_ROOT=$RUNNER_TEMP/hmos7-tapas-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+        run: |
+          echo "BUILD_ROOT=$RUNNER_TEMP/hmos7-tapas-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          echo "ARTIFACTS=$RUNNER_TEMP/hmos7-baseline-artifacts" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           submodules: true
           persist-credentials: false
-      - run: python3 tools/hmos.py check
-      - run: python3 tools/hmos.py doctor --build-root "$BUILD_ROOT"
-      - run: python3 tools/hmos.py kernel bootstrap --build-root "$BUILD_ROOT"
-      - run: python3 tools/hmos.py kernel gate4 --build-root "$BUILD_ROOT"
-      - run: python3 tools/hmos.py kernel media --build-root "$BUILD_ROOT"
-      - run: python3 tools/hmos.py kernel vendor-modules --build-root "$BUILD_ROOT"
-      - name: Audit compiled outputs
-        run: python3 tools/hmos.py audit-kernel --build-root "$BUILD_ROOT" > baseline-audit.json
+      # The runner is a disposable GitHub-hosted VM. Never use this cleanup on
+      # a self-hosted machine. This is the pinned action used by upstream CI.
+      - name: Free ephemeral hosted-runner disk
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: false
+          swap-storage: false
+      - name: Install upstream build-host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential git python3 rsync make bc bison flex \
+            libssl-dev libelf-dev libdw-dev libncurses-dev zlib1g-dev \
+            cpio lz4 zstd kmod zip unzip file binutils perl curl wget tar patch \
+            systemd util-linux pkg-config erofs-utils python3-zstandard
+          mkdir -p "$ARTIFACTS"
+          df -h "$RUNNER_TEMP"
+          free -h
+      - name: Validate source pins and host
+        run: |
+          set -o pipefail
+          /usr/bin/python3 tools/hmos.py check | tee "$ARTIFACTS/workspace-check.json"
+          /usr/bin/python3 -B -m unittest discover -s tests -v 2>&1 | tee "$ARTIFACTS/tool-tests.log"
+          /usr/bin/python3 tools/hmos.py doctor --build-root "$BUILD_ROOT" | tee "$ARTIFACTS/host-preflight.json"
+      - name: Bootstrap pinned build inputs
+        run: |
+          set -o pipefail
+          /usr/bin/python3 tools/hmos.py kernel bootstrap --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/bootstrap.log"
+      - name: Build first-stage baseline
+        if: inputs.scope == 'gate4'
+        run: |
+          set -o pipefail
+          /usr/bin/python3 tools/hmos.py kernel gate4 --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/gate4.log"
+      - name: Build display and KGSL baseline (includes Gate 4)
+        if: inputs.scope == 'media' || inputs.scope == 'full'
+        run: |
+          set -o pipefail
+          /usr/bin/python3 tools/hmos.py kernel media --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/media.log"
+      # This must follow media in full scope: vendor-modules reruns Gate 4 and
+      # cleans common/soc, but leaves the media payload in k618/tpmods intact.
+      - name: Build public vendor module expansion (includes Gate 4)
+        if: inputs.scope == 'vendor-modules' || inputs.scope == 'full'
+        run: |
+          set -o pipefail
+          /usr/bin/python3 tools/hmos.py kernel vendor-modules --build-root "$BUILD_ROOT" 2>&1 | tee "$ARTIFACTS/vendor-modules.log"
+      - name: Require final full-baseline artifact coverage
+        if: inputs.scope == 'full'
+        run: |
+          /usr/bin/python3 tools/hmos.py audit-kernel --build-root "$BUILD_ROOT" > "$ARTIFACTS/baseline-audit.json" 2> "$ARTIFACTS/baseline-audit-errors.log"
+      - name: Collect Image, modules and diagnostics
+        if: always()
+        run: |
+          mkdir -p "$ARTIFACTS"
+          /usr/bin/python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import tarfile
+
+          root = Path(os.environ['BUILD_ROOT'])
+          dest = Path(os.environ['ARTIFACTS'])
+          paths = set(root.glob('*.json'))
+          out = root / 'k618/out-gki'
+          paths.update(out / name for name in (
+              'arch/arm64/boot/Image', '.config', 'Module.symvers',
+              'System.map', 'include/config/kernel.release'))
+          paths.update((root / 'k618').glob('*.log'))
+          paths.update((root / 'k618').glob('*errors*.txt'))
+          paths.update((root / 'k618/tp-log').glob('*.log'))
+          paths.update((root / 'k618/tp-log').glob('*.symvers'))
+          for path in sorted(paths):
+              if path.is_file() and not path.is_symlink():
+                  target = dest / 'build' / path.relative_to(root)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(path, target)
+
+          modules = []
+          for tree in (out, root / 'k618/soc', root / 'k618/tpmods'):
+              if tree.is_dir():
+                  modules.extend(p for p in tree.rglob('*.ko') if p.is_file() and not p.is_symlink())
+          if modules:
+              with tarfile.open(dest / 'rebuilt-modules.tar.gz', 'w:gz') as archive:
+                  for path in sorted(modules):
+                      archive.add(path, arcname=path.relative_to(root), recursive=False)
+          (dest / 'module-names.txt').write_text(''.join(str(p.relative_to(root)) + '\n' for p in sorted(modules)))
+          (dest / 'run-scope.json').write_text(json.dumps({
+              'scope': os.environ['BUILD_SCOPE'], 'commit': os.environ['GITHUB_SHA'],
+              'meaning': 'Android kernel baseline compile attempt; inspect job/step outcomes',
+              'harmonyos7_boot_verified': False, 'all_drivers_verified': False,
+          }, indent=2) + '\n')
+          sums = []
+          for path in sorted(dest.rglob('*')):
+              if path.is_file() and path.name != 'SHA256SUMS':
+                  with path.open('rb') as stream:
+                      digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+                  sums.append(digest + '  ' + str(path.relative_to(dest)) + '\n')
+          (dest / 'SHA256SUMS').write_text(''.join(sums))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: baseline-reports-not-a-rom
-          path: |
-            baseline-audit.json
-            ${{ env.BUILD_ROOT }}/hmos-baseline-*.json
-            ${{ env.BUILD_ROOT }}/vendor-module-coverage.json
-            ${{ env.BUILD_ROOT }}/gate4-coverage.json
-            ${{ env.BUILD_ROOT }}/gate4-binding-audit.json
-            ${{ env.BUILD_ROOT }}/k618/out-gki/.config
-            ${{ env.BUILD_ROOT }}/k618/out-gki/Module.symvers
-            ${{ env.BUILD_ROOT }}/k618/gki-build.log
+          name: baseline-${{ inputs.scope }}-${{ github.run_id }}-not-a-rom
+          path: ${{ env.ARTIFACTS }}/
+          include-hidden-files: true
+          compression-level: 1
           if-no-files-found: warn
+          retention-days: 14
+      - name: Record compile scope
+        if: always()
+        run: |
+          {
+            echo '## Android kernel baseline attempt'
+            echo "Requested scope: \`$BUILD_SCOPE\`."
+            echo 'Media and vendor scopes include their own first-stage build; full scope also requires the strict final artifact audit.'
+            echo 'The job and step outcomes determine compilation success. An uploaded Image or diagnostics archive alone does not establish HarmonyOS 7 integration, device boot or full drivers.'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -15,12 +15,28 @@ spec.loader.exec_module(h)
 
 def elf(machine=183, bits=64):
     data = bytearray(64 if bits == 64 else 52)
-    data[:7] = b'\x7fELF' + bytes([2 if bits == 64 else 1, 1, 1])
+    data[:7] = bytes.fromhex('7f454c46') + bytes([2 if bits == 64 else 1, 1, 1])
     struct.pack_into('<H', data, 18, machine)
     return data
 
 
 class EvidenceTests(unittest.TestCase):
+
+    def test_real_host_elf_independent_of_fixture(self):
+        import sys
+        executable = Path(sys.executable).resolve()
+        if executable.read_bytes()[:4] != bytes.fromhex('7f454c46'):
+            self.skipTest('Host Python is not an ELF executable')
+        report = h.elf_info(executable)
+        self.assertIn(report['bits'], (32, 64))
+        self.assertTrue(report['machine'] > 0)
+        self.assertTrue(report['interpreters'])
+
+    def test_marker_matches_upstream_bytes(self):
+        # Bootstrap uses ordinary write_text with a newline, not a backslash-n.
+        self.assertEqual(h.MARKER.encode().hex(),
+                         '50696e6e656420757073747265616d20696e707574207265636f6e737472756374696f6e0a')
+
     def test_elf_aarch64(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / 'elf'; p.write_bytes(elf())

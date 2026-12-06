@@ -16,7 +16,10 @@ python3 tools/hmos.py status
 Use x86-64 Linux, systemd-run, unified cgroup v2, a usable user systemd manager or
 passwordless sudo, at least 16 GiB RAM and 80 GiB recommended free disk. Preflight
 requires 40 GiB free and four build CPUs are selected by the dependency. These
-are project resource budgets, not measured peak build requirements.
+are project resource budgets, not measured peak build requirements. The manual
+GitHub workflow provisions an `ubuntu-24.04` x86 runner and these dependencies;
+no self-hosted runner is required. Its cleanup runs only in that disposable
+hosted VM and removes unused preinstalled SDKs/packages before host preflight.
 
 Debian/Ubuntu host packages matching the upstream workflow:
 
@@ -91,7 +94,20 @@ values; local/ is ignored. Do not commit captures without review.
 
 `validate.yml` runs metadata/source-pin checks and portable regression tests on
 push and pull request. Passing it means the workspace is consistent, not that a
-kernel or ROM compiled. `kernel-baseline.yml` is manual and uses a suitably
-provisioned self-hosted Linux x64 runner labelled `hmos-build`. It performs the
-real upstream baseline build and uploads diagnostic reports. No such runner is
-provisioned by this repository; a queued run is not a build result.
+kernel or ROM compiled. `kernel-baseline.yml` is manually dispatched on a
+GitHub-hosted `ubuntu-24.04` x86 runner. Choose its compile scope:
+
+- `media` (default): the upstream Gate 4 plus display/KGSL compile path.
+- `gate4`: first-stage kernel/platform module compile and binding checks.
+- `vendor-modules`: Gate 4 plus the public SoC vendor-module expansion.
+- `full`: media followed by vendor expansion, then the strict final artifact
+  audit. Any remaining vendor coverage gaps fail this audit.
+
+The workflow avoids a redundant standalone Gate 4 before media/vendor stages,
+which already run it. Full scope keeps media before vendor expansion to preserve
+the final SoC outputs. Each attempt bootstraps pinned sources freshly; there is
+no source cache that could conceal generated or stale input state. The workflow
+retains an available Image, modules, config, symvers, coverage reports and logs
+for 14 days, including after a compile/audit failure. Check the actual job/step
+outcomes and scope: artifact upload does not establish successful compilation,
+HarmonyOS 7 integration, hardware boot or full driver support.
