@@ -2,7 +2,7 @@
   "schema": 1,
   "scope": "real HDF core/transport source candidate; kernel compile, donor runtime and hardware unverified",
   "patch": "0003-hdf-core-6.18.patch",
-  "sha256": "b3a159ffc3c3dabad9788bcb3e84da93b89035b5a9acc038da7a058467206941",
+  "sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
   "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
   "upstreams": [
     {
@@ -173,13 +173,18 @@
     },
     {
       "path": "drivers/hdf/framework/core/common/src/buildin_config_entry.c",
-      "bytes": 369,
-      "sha256": "f7826677a6049c9e6eae68c2eb17940b7cb98e14eaad3de1188bf76e28781efa",
+      "bytes": 404,
+      "sha256": "837261514e37c918b57ba669c71c7ba1fb85d6ba0cf41e986969930cf542a1a8",
       "source": "drivers_hdf_core/framework/core/common/src/buildin_config_entry.c",
       "source_sha256": "a946a7688a3c0f97fc0725d33e1bcaf677ba66658275d564f6e7eac6be5ee8ad",
       "source_git_blob_sha1": "cbf8ca2e95c86d245d7b5bda52fac5485e5573ef",
       "modified": true,
-      "normalization_only": true
+      "normalization_only": false,
+      "local_adaptation": "Include the existing HCS-root getter declaration; function body unchanged.",
+      "visible_declaration_adaptation": {
+        "before_sha256": "f7826677a6049c9e6eae68c2eb17940b7cb98e14eaad3de1188bf76e28781efa",
+        "scope": "Include the existing HCS-root getter declaration; function body unchanged."
+      }
     },
     {
       "path": "drivers/hdf/framework/core/common/src/devlite_object_config.c",
@@ -605,14 +610,18 @@
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
-      "bytes": 6388,
-      "sha256": "3633d4df3983e8d97bf5c5281df2d8b69b30fbb5a69b63931f482724de8226fb",
+      "bytes": 6433,
+      "sha256": "fc73f5622cb2e39c903c72dfb77518f44d128d05d458e554d018a23b25617b79",
       "source": "drivers_hdf_core/framework/core/manager/src/devsvc_manager_ext.c",
       "source_sha256": "554a3705bb410296e5f532ee934a66e3a09dc0d6ee7ea5833763a4ba4d2d1be9",
       "source_git_blob_sha1": "195cb1983a0fe4a0c6ddedc41c142f5370416cc5",
       "modified": true,
       "normalization_only": false,
-      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration. Include the existing extension API header. Match the existing object-creator release callback signature. Pass the actual embedded IDevSvcManager parent to its release routine; cleanup order is unchanged.",
+      "visible_declaration_adaptation": {
+        "before_sha256": "3633d4df3983e8d97bf5c5281df2d8b69b30fbb5a69b63931f482724de8226fb",
+        "scope": "Include the existing extension API header. Match the existing object-creator release callback signature. Pass the actual embedded IDevSvcManager parent to its release routine; cleanup order is unchanged."
+      }
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/driver_manager.c",
@@ -817,13 +826,18 @@
     },
     {
       "path": "drivers/hdf/framework/core/shared/src/service_status.c",
-      "bytes": 1707,
-      "sha256": "1ad9c7590682f34c5b0a30579cb4a1a2bc23dd6e3ec8c31ae67f0592ab594a64",
+      "bytes": 1713,
+      "sha256": "3299b6510b7b3986ac80e54529992abb5f895332e96dc8ea0d2786a1123f2455",
       "source": "drivers_hdf_core/framework/core/shared/src/service_status.c",
       "source_sha256": "1ad9c7590682f34c5b0a30579cb4a1a2bc23dd6e3ec8c31ae67f0592ab594a64",
       "source_git_blob_sha1": "1f02323c88bcdf97750e4093b43cb9452a5c8b41",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Include the existing declaration-bearing inner API header; serialization bodies unchanged.",
+      "visible_declaration_adaptation": {
+        "before_sha256": "1ad9c7590682f34c5b0a30579cb4a1a2bc23dd6e3ec8c31ae67f0592ab594a64",
+        "scope": "Include the existing declaration-bearing inner API header; serialization bodies unchanged."
+      }
     },
     {
       "path": "drivers/hdf/framework/include/osal/osal_cdev.h",
@@ -1372,13 +1386,18 @@
     },
     {
       "path": "drivers/hdf/khdf/manager/src/devmgr_pm_reg.c",
-      "bytes": 2438,
-      "sha256": "e924d87e4fa43e11acf9b6a85254da1a5ca1e557573c384d95b74102f81c1f58",
+      "bytes": 2462,
+      "sha256": "77a2b023035acb4bbfc5379dd22d15e05cd2fd32574957e37574eda7e29c63fc",
       "source": "drivers_hdf_core/adapter/khdf/linux/manager/src/devmgr_pm_reg.c",
       "source_sha256": "e924d87e4fa43e11acf9b6a85254da1a5ca1e557573c384d95b74102f81c1f58",
       "source_git_blob_sha1": "902b5454c690d98accbf8b096f25bcf6df02c6d1",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Include the existing PM registration declaration; notifier and registration bodies unchanged.",
+      "visible_declaration_adaptation": {
+        "before_sha256": "e924d87e4fa43e11acf9b6a85254da1a5ca1e557573c384d95b74102f81c1f58",
+        "scope": "Include the existing PM registration declaration; notifier and registration bodies unchanged."
+      }
     },
     {
       "path": "drivers/hdf/khdf/manager/src/hdf_abi_check.c",
@@ -1479,13 +1498,18 @@
     },
     {
       "path": "drivers/hdf/khdf/osal/src/osal_deal_log_format.c",
-      "bytes": 1865,
-      "sha256": "2f5bd68523c51517062dec94e005f7f620f5929c9e60ad8a9b3985b709bfacc9",
+      "bytes": 1868,
+      "sha256": "19e14b970e62f136cd0a6e216a678d36452dbaa9c2d93422c6bbdd392babffb7",
       "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_deal_log_format.c",
       "source_sha256": "2f5bd68523c51517062dec94e005f7f620f5929c9e60ad8a9b3985b709bfacc9",
       "source_git_blob_sha1": "7036bae4b218d3b6fa531cd8d4661cc5892e46e2",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Include the actual exported log-format API header, which also supplies printk; function body unchanged.",
+      "visible_declaration_adaptation": {
+        "before_sha256": "2f5bd68523c51517062dec94e005f7f620f5929c9e60ad8a9b3985b709bfacc9",
+        "scope": "Include the actual exported log-format API header, which also supplies printk; function body unchanged."
+      }
     },
     {
       "path": "drivers/hdf/khdf/osal/src/osal_mem.c",
@@ -1599,13 +1623,18 @@
     },
     {
       "path": "drivers/hdf/securec/src/input.inl",
-      "bytes": 78458,
-      "sha256": "227a7e0c659861e7dcf90c398f178c75001647e064856b046f72127cd4886279",
+      "bytes": 78574,
+      "sha256": "9379099a71765c0fe8ed9fd8073c9327c4cc3484771722b9f7bd279103c5b759",
       "source": "bounds_checking_function/src/input.inl",
       "source_sha256": "25380a0a54019f20518220f3f75c6c58236303e07f92f06aaade6aa52b90d82e",
       "source_git_blob_sha1": "41d401cfd2e80e3b05a6b0623f0f2e85db6a16f5",
       "modified": true,
-      "normalization_only": true
+      "normalization_only": false,
+      "local_adaptation": "Annotate the existing kernel scanf switch fall-through without changing parsing operations or nonkernel tokens.",
+      "visible_declaration_adaptation": {
+        "before_sha256": "227a7e0c659861e7dcf90c398f178c75001647e064856b046f72127cd4886279",
+        "scope": "Annotate the existing kernel scanf switch fall-through without changing parsing operations or nonkernel tokens. "
+      }
     },
     {
       "path": "drivers/hdf/securec/src/memcpy_s.c",
@@ -1814,7 +1843,9 @@
     "Give 23 source-private helpers/callbacks internal linkage after complete pinned-source reference checks",
     "Force-include a private prototype for the hc-gen entry point; generated C and HCB bytes remain unchanged",
     "Exclude non-kernel-only SBuf constructor lookup, map and weak IPC declarations from the Linux branch; preserve every function body and non-kernel branch",
-    "Annotate the existing device-node destructor fall-through only under __KERNEL__, preserving launched-to-initialized cleanup and nonkernel tokens"
+    "Annotate the existing device-node destructor fall-through only under __KERNEL__, preserving launched-to-initialized cleanup and nonkernel tokens",
+    "Include declaration-bearing headers for seven actual external definitions; match the service-manager extension release callback to its existing object API and embedded parent",
+    "Annotate two existing secure C input switch fall-through paths only in the Linux kernel branch"
   ],
   "api_header_inspection": {
     "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",

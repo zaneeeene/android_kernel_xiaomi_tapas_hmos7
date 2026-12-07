@@ -364,3 +364,65 @@ passed. The ZIP digest is GitHub's reported value; no separate ZIP was retained.
 The retained `build/k618/gki-hdf-precompile.log` contains the exact compiler
 output; `work/build-failures/47769958295-failed.log` preserves the failed-step
 log. The module list is empty, consistent with stopping before a full build.
+
+## 2026-12-07 — Complete HDF compile exposed declaration visibility and secure-C annotations
+
+Native run
+[47772689381](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47772689381)
+used commit `335b7ecc97ab3cfcc5c76bdd04b56602072a5c95` and HDF digest
+`b3a159ffc3c3dabad9788bcb3e84da93b89035b5a9acc038da7a058467206941`.
+It was created at `2026-12-07T07:32:52Z` and reached terminal failure at
+`2026-12-07T07:45:09Z`. Hosted validation ran 127 tests with one offline-cache
+skip and no failures. Bootstrap and native patch application passed. The `-k` early target
+attempted all 77 selected HDF compilation units, retaining the independent
+errors instead of stopping at the first file. The prior destructor diagnostic
+did not recur.
+
+The compiler reported seven missing prior prototypes across five units:
+
+| Unit | Existing API declarations that were not included |
+| --- | --- |
+| `framework/core/manager/src/devsvc_manager_ext.c` | `DevSvcManagerExtCreate`, `DevSvcManagerExtRelease` |
+| `framework/core/shared/src/service_status.c` | `ServiceStatusMarshalling`, `ServiceStatusUnMarshalling` |
+| `framework/core/common/src/buildin_config_entry.c` | `HdfGetHcsRootNode` |
+| `khdf/osal/src/osal_deal_log_format.c` | `deal_format` |
+| `khdf/manager/src/devmgr_pm_reg.c` | `DevMgrPmRegister` |
+
+The correction includes each existing owning header. In addition,
+`DevSvcManagerExtRelease`'s definition took `struct IDevSvcManager *` while
+both its public declaration and `HdfObjectCreator.Release` required
+`struct HdfObject *`. Its definition now matches that existing object API and
+passes `&instance->super.super` to the base manager's typed release routine.
+The nested first members are the extension, `DevSvcManager`, `IDevSvcManager`
+and `HdfObject`. The release order is unchanged; the public callback is not
+made static or given a conflicting new declaration.
+
+The same attempt also reported two `-Wimplicit-fallthrough` errors in secure-C
+`input.inl`, at the original lines 1909 and 1974. The character conversion
+intentionally sets its default width before sharing string parsing; pointer
+conversion intentionally sets integer width before sharing numeric parsing.
+Both paths now have real `fallthrough;` annotations under
+`SECUREC_IN_KERNEL`. No `break`, numeric/string operation, or nonkernel token
+is changed. The resulting patch-0003 digest is
+`0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e`.
+
+The host source audit now follows project include reachability rather than
+accepting a prototype in any unrelated imported header. Strict host checks
+compile the complete real manager extension and service-status/config getter
+units with the actual project headers. The complete real secure-input source
+also compiles in its kernel profile with strict fall-through diagnostics;
+minimal standard-C declarations supply host types/macros, not Linux runtime
+behavior. Negative inputs reproduce the original manager and input errors,
+and preprocessing verifies the unchanged nonkernel secure-input source.
+These regressions are separate from the required next real kernel build.
+All four patches again apply to fresh exact ACK inputs after KernelSU edits
+with `--whitespace=error-all`; all 173 HDF file hashes are read back.
+
+Artifact `baseline-gate4-47772689381-not-a-rom`, ID `16039985995`, is 108,575
+bytes with GitHub-reported ZIP digest
+`sha256:a8e994ae172756319a3a5b83fc57a0465b6f17a0be7ea169f2f13b3d3af7a762`.
+It expires `2026-12-21T07:45:02Z`. The artifact was downloaded once to
+`local/builds/47772689381/`, and all 16 listed `SHA256SUMS` entries passed.
+There is no separately retained ZIP, Image, completed module payload, executed
+UAPI test or VM result. The failed-step log is retained at
+`work/build-failures/47772689381-failed.log`.

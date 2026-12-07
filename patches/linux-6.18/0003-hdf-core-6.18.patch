@@ -1834,7 +1834,7 @@ diff --git a/drivers/hdf/framework/core/common/src/buildin_config_entry.c b/driv
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/core/common/src/buildin_config_entry.c
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,15 @@
 +/*
 + * Copyright (c) 2020-2021 Huawei Device Co., Ltd.
 + *
@@ -1844,6 +1844,7 @@ new file mode 100644
 + */
 +
 +#include "hcs_tree_if.h"
++#include "hdf_attribute_manager.h"
 +
 +const struct DeviceResourceNode *HdfGetHcsRootNode(void)
 +{
@@ -6658,7 +6659,7 @@ diff --git a/drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c b/drive
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,216 @@
 +/*
 + * Copyright (c) 2021-2026 Huawei Device Co., Ltd.
 + *
@@ -6669,6 +6670,7 @@ new file mode 100644
 +
 +#include "devsvc_listener_holder.h"
 +#include "devsvc_manager.h"
++#include "devsvc_manager_ext.h"
 +#include "hdf_base.h"
 +#include "hdf_device_node.h"
 +#include "hdf_io_service.h"
@@ -6860,7 +6862,7 @@ new file mode 100644
 +    return (struct HdfObject *)instance;
 +}
 +
-+void DevSvcManagerExtRelease(struct IDevSvcManager *inst)
++void DevSvcManagerExtRelease(struct HdfObject *inst)
 +{
 +    struct DevSvcManagerExt *instance = (struct DevSvcManagerExt *)inst;
 +    if (instance == NULL) {
@@ -6871,7 +6873,7 @@ new file mode 100644
 +        instance->serv = NULL;
 +    }
 +    OsalMutexDestroy(&instance->mutex);
-+    DevSvcManagerRelease(inst);
++    DevSvcManagerRelease(&instance->super.super);
 +    instance->started = false;
 +}
 diff --git a/drivers/hdf/framework/core/manager/src/driver_manager.c b/drivers/hdf/framework/core/manager/src/driver_manager.c
@@ -7882,7 +7884,7 @@ new file mode 100644
 +
 +#include "hdf_core_log.h"
 +#include "hdf_sbuf.h"
-+#include "hdf_service_status.h"
++#include "hdf_service_status_inner.h"
 +
 +int ServiceStatusMarshalling(struct ServiceStatus *status, struct HdfSBuf *buf)
 +{
@@ -16434,7 +16436,7 @@ diff --git a/drivers/hdf/khdf/manager/src/devmgr_pm_reg.c b/drivers/hdf/khdf/man
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/khdf/manager/src/devmgr_pm_reg.c
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,95 @@
 +/*
 + * devmgr_pm.c
 + *
@@ -16458,6 +16460,7 @@ new file mode 100644
 +
 +#include "devmgr_service.h"
 +#include "hdf_base.h"
++#include "hdf_pm_reg.h"
 +#include "hdf_core_log.h"
 +
 +#define HDF_LOG_TAG devmgr_pm
@@ -17667,7 +17670,7 @@ new file mode 100644
 + *
 + */
 +
-+#include <linux/printk.h>
++#include "hdf_log_adapter.h"
 +#include "securec.h"
 +
 +#define NUMBER 2
@@ -20153,7 +20156,7 @@ diff --git a/drivers/hdf/securec/src/input.inl b/drivers/hdf/securec/src/input.i
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/securec/src/input.inl
-@@ -0,0 +1,2228 @@
+@@ -0,0 +1,2234 @@
 +/*
 + * Copyright (c) Huawei Technologies Co., Ltd. 2014-2021. All rights reserved.
 + * Licensed under Mulan PSL v2.
@@ -22062,6 +22065,9 @@ new file mode 100644
 +                    spec.width = 1;
 +                }
 +                /* fall-through */ /* FALLTHRU */
++#if SECUREC_IN_KERNEL
++                fallthrough;
++#endif
 +            case 's': /* Also 'S': */
 +                /* fall-through */ /* FALLTHRU */
 +            case SECUREC_BRACE:
@@ -22127,6 +22133,9 @@ new file mode 100644
 +                spec.numberArgType = 1;
 +#endif
 +                /* fall-through */ /* FALLTHRU */
++#if SECUREC_IN_KERNEL
++                fallthrough;
++#endif
 +            case 'o': /* fall-through */ /* FALLTHRU */
 +            case 'u': /* fall-through */ /* FALLTHRU */
 +            case 'd': /* fall-through */ /* FALLTHRU */

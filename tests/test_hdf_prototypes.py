@@ -49,6 +49,23 @@ class HdfPrototypeSourceAuditTests(unittest.TestCase):
         securec = texts['drivers/hdf/securec/src/securecutil.h']
         self.assertIn('#define SECUREC_INLINE static inline', securec)
         self.assertIn('#define SECUREC_INLINE static', securec)
+        def visible_headers(unit):
+            # Follow actual project includes, rather than accepting a matching
+            # declaration in an unrelated header. Kernel preprocessor and API
+            # correctness still require the real native build.
+            seen = set()
+            pending = [unit, 'drivers/hdf/config/hdf_config.h']
+            while pending:
+                path = pending.pop()
+                if path in seen:
+                    continue
+                seen.add(path)
+                for include in re.findall(r'^\s*#\s*include\s*[<\"]([^>\"]+)[>\"]', texts[path], re.M):
+                    found = [name for name in headers if name == include or name.endswith('/' + include)]
+                    if len(found) == 1:
+                        pending.extend(found)
+            return [headers[path] for path in seen if path in headers]
+
         inspected = 0
         for unit in units:
             source = texts[unit]
@@ -66,7 +83,7 @@ class HdfPrototypeSourceAuditTests(unittest.TestCase):
                 prototype = re.compile(r'\b' + re.escape(name) + r'\s*\([^;{}]*?\)\s*'
                                        r'(?:__attribute__\(\([^;]*?\)\)\s*)?;')
                 previous = prototype.search(source[:match.start()])
-                declared = any(prototype.search(header) for header in headers.values())
+                declared = any(prototype.search(header) for header in visible_headers(unit))
                 self.assertTrue(previous or declared, unit + ': missing prototype for ' + name)
         # Guard against an accidentally vacuous scanner. Conditional source
         # coverage and include visibility still require the real compiler.
@@ -156,6 +173,92 @@ class HdfPrototypeCompileTests(unittest.TestCase):
                 self.compile([original], before, ['-E', '-P'], defines=defines)
                 self.compile([source], after, ['-E', '-P'], defines=defines)
                 self.assertEqual(before.read_bytes(), after.read_bytes())
+
+    def test_actual_manager_extension_sees_its_callback_header(self):
+        # Declarations only: compile the complete real translation unit, never
+        # implement or execute kernel atomics in this host visibility test.
+        linux = self.tree / 'host-only/linux'
+        linux.mkdir(exist_ok=True)
+        (linux / 'atomic.h').write_text(
+            '#include <stdint.h>\ntypedef struct { int32_t counter; } atomic_t;\n'
+            'int atomic_read(const atomic_t *value);\n'
+            'void atomic_set(atomic_t *value, int counter);\n')
+        directories = sorted({path.parent for path in self.hdf.rglob('*.h')})
+        self.compile([self.hdf / 'framework/core/manager/src/devsvc_manager_ext.c'],
+                     self.tree / 'devsvc_manager_ext.o',
+                     ['-c', *['-I' + str(path) for path in directories]])
+        source = self.files['drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c'].decode()
+        original = (source.replace('#include "devsvc_manager_ext.h"\n', '')
+                    .replace('void DevSvcManagerExtRelease(struct HdfObject *inst)',
+                             'void DevSvcManagerExtRelease(struct IDevSvcManager *inst)')
+                    .replace('DevSvcManagerRelease(&instance->super.super);',
+                             'DevSvcManagerRelease(inst);'))
+        receipt = json.loads((PATCH.parent / 'hdf-core-source-sha256.json').read_text())
+        entry = next(item for item in receipt['files'] if item['path'].endswith('/devsvc_manager_ext.c'))
+        self.assertEqual(hashlib.sha256(original.encode()).hexdigest(),
+                         entry['visible_declaration_adaptation']['before_sha256'])
+        before = self.tree / 'original-devsvc-manager-ext.c'
+        before.write_text(original)
+        result = self.compile_result([before], self.tree / 'original-ext.o',
+                                     ['-c', *['-I' + str(path) for path in directories]])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DevSvcManagerExtCreate', result.stderr)
+        self.assertIn('DevSvcManagerExtRelease', result.stderr)
+        self.assertRegex(result.stderr, r'-W(?:error=)?missing-prototypes')
+
+    def test_actual_kernel_profile_input_has_strict_fallthrough_annotations(self):
+        # Minimal standard-C type/macro declarations for the actual secure C
+        # kernel profile. No Linux API operation or kernel runtime is imitated.
+        linux = self.tree / 'host-only/linux'
+        linux.mkdir(exist_ok=True)
+        (linux / 'kernel.h').write_text(
+            '#include <stddef.h>\n#include <stdint.h>\n#include <stdbool.h>\n'
+            '#include <stdarg.h>\n#include <string.h>\n#include <stdlib.h>\n'
+            '#include <limits.h>\n'
+            '#define fallthrough __attribute__((__fallthrough__))\n')
+        (linux / 'module.h').write_text('#define EXPORT_SYMBOL(name)\n')
+        (linux / 'ctype.h').write_text('#include <ctype.h>\n')
+        (linux / 'stdarg.h').write_text('#include <stdarg.h>\n')
+        self.compile([self.hdf / 'securec/src/secureinput_a.c'],
+                     self.tree / 'secureinput-kernel.o',
+                     ['-c', '-Wimplicit-fallthrough', '-DSECUREC_IN_KERNEL=1'])
+        path = 'drivers/hdf/securec/src/input.inl'
+        source = self.files[path].decode()
+        annotation = '#if SECUREC_IN_KERNEL\n                fallthrough;\n#endif\n'
+        self.assertEqual(source.count(annotation), 2)
+        original = source.replace(annotation, '')
+        receipt = json.loads((PATCH.parent / 'hdf-core-source-sha256.json').read_text())
+        entry = next(item for item in receipt['files'] if item['path'] == path)
+        self.assertEqual(hashlib.sha256(original.encode()).hexdigest(),
+                         entry['visible_declaration_adaptation']['before_sha256'])
+        previous = self.tree / 'original-input'
+        previous.mkdir(exist_ok=True)
+        before_source = previous / 'secureinput_a.c'
+        before_source.write_bytes(self.files['drivers/hdf/securec/src/secureinput_a.c'])
+        (previous / 'input.inl').write_text(original)
+        version = subprocess.run(self.compiler + ['--version'], text=True, capture_output=True,
+                                 check=True, timeout=10).stdout.lower()
+        # GCC's default level accepts comments; level 5, like Clang's strict
+        # warning, requires an actual annotation rather than a comment.
+        warning = '-Wimplicit-fallthrough' if 'clang' in version else '-Wimplicit-fallthrough=5'
+        result = self.compile_result([before_source], self.tree / 'original-input.o',
+                                     ['-c', warning, '-DSECUREC_IN_KERNEL=1'])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertRegex(result.stderr, r'-W(?:error=)?implicit-fallthrough')
+        # The nonkernel preprocessed real source remains identical.
+        before, after = self.tree / 'input-before.i', self.tree / 'input-after.i'
+        self.compile([before_source], before, ['-E', '-P'])
+        self.compile([self.hdf / 'securec/src/secureinput_a.c'], after, ['-E', '-P'])
+        self.assertEqual(before.read_bytes(), after.read_bytes())
+
+    def test_actual_service_status_and_config_getter_see_their_declarations(self):
+        directories = sorted({path.parent for path in self.hdf.rglob('*.h')})
+        flags = ['-I' + str(path) for path in directories]
+        for relative in ('framework/core/shared/src/service_status.c',
+                         'framework/core/common/src/buildin_config_entry.c'):
+            with self.subTest(source=relative):
+                self.compile([self.hdf / relative], self.tree / (Path(relative).stem + '.o'),
+                             ['-c', *flags])
 
     def test_generated_entry_point_uses_a_real_declaration_without_editing_generated_c(self):
         header = self.hdf / 'config/hdf_config.h'

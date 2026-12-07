@@ -156,6 +156,7 @@ class HdfSourcePackageTests(unittest.TestCase):
                       if entry.get('modified') and not entry.get('normalization_only')}
         self.assertEqual(functional, {
             'drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c',
+            'drivers/hdf/framework/core/common/src/buildin_config_entry.c',
             'drivers/hdf/framework/core/common/src/devmgr_service_start.c',
             'drivers/hdf/framework/core/common/src/hdf_device_node_ext.c',
             'drivers/hdf/framework/core/host/include/devsvc_manager_clnt.h',
@@ -166,15 +167,19 @@ class HdfSourcePackageTests(unittest.TestCase):
             'drivers/hdf/framework/core/manager/src/devsvc_manager.c',
             'drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c',
             'drivers/hdf/framework/core/manager/src/servstat_listener_holder.c',
+            'drivers/hdf/framework/core/shared/src/service_status.c',
             'drivers/hdf/framework/utils/include/hdf_sbuf_impl.h',
             'drivers/hdf/framework/utils/src/hdf_sbuf.c',
             'drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c',
             'drivers/hdf/inner_api/host/shared/hdf_device_object.h',
             'drivers/hdf/inner_api/utils/hdf_sbuf.h',
+            'drivers/hdf/khdf/manager/src/devmgr_pm_reg.c',
             'drivers/hdf/khdf/manager/src/hdf_kevent.c',
             'drivers/hdf/khdf/osal/src/osal_cdev.c',
+            'drivers/hdf/khdf/osal/src/osal_deal_log_format.c',
             'drivers/hdf/khdf/osal/src/osal_thread.c',
             'drivers/hdf/securec/include/securec.h',
+            'drivers/hdf/securec/src/input.inl',
         })
         host_patch = self.record['hcs']['host_patch']
         self.assertEqual(hashlib.sha256((STACK / host_patch['path']).read_bytes()).hexdigest(),
