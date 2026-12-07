@@ -128,6 +128,69 @@ class KernelStackTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'modified'):
                 k.prepare_overlay(tmp, native_abi=False)
 
+    def test_vendor_expansion_late_config_uses_real_parser_after_gate_reset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            original = k.digest(k.SUB / 'scripts/vendor-modules.sh')
+            destination, _ = k.prepare_overlay(root, native_abi=False)
+            scripts = destination / 'scripts'
+            (scripts / 'project-env.sh').write_text(
+                'PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"\n'
+                'K618="$BUILD_ROOT/k618"\nexport PROJECT_ROOT K618\n')
+            # Execute the actual generated script. Its prerequisite deliberately
+            # deletes configs, as the real Gate 4 resets/imports the soc tree.
+            (scripts / 'gate4.sh').write_text(
+                '#!/bin/bash\nset -eu\n'
+                'rm -rf "$K618/soc/configs"\nmkdir -p "$K618/soc/configs"\n'
+                'cp "$PROJECT_ROOT/kernel-6.18/"k618_sm6225_*.bzl "$K618/soc/configs/"\n'
+                'printf \'canoe_config = {"CONFIG_QTI_BATTERY_CHARGER": "m", "CONFIG_QTI_PMIC_GLINK": "m", "CONFIG_TEST_SENTINEL": "y"}\\n\' > "$K618/soc/configs/canoe_perf.bzl"\n')
+            (destination / 'kernel-6.18/k618_soc_stock_select.py').write_text(
+                'print("drivers/power/supply/qti_battery_charger")\n')
+            # Run the integration's unchanged config parser on the exact config
+            # argument passed to the vendor build, retaining all other options.
+            (destination / 'kernel-6.18/k618_soc_build.sh').write_text(
+                '#!/bin/bash\nset -eu\ncd "$K618/soc"\n'
+                'python3 "$PROJECT_ROOT/kernel-6.18/k618_soc_kbuild.py" fragment "$PWD" "$1" > "$BUILD_ROOT/evaluated-fragment"\n')
+            (destination / 'tools/tapas/module_coverage.py').write_text('')
+            source_configs = ','.join(str(destination / 'kernel-6.18' / name) for name in (
+                'k618_sm6225_overrides.bzl', 'k618_sm6225_compat.bzl',
+                'k618_sm6225_daily.bzl', 'k618_sm6225_power.bzl'))
+            reference_spec = importlib.util.spec_from_file_location(
+                'vendor_config_parser', destination / 'kernel-6.18/k618_soc_kbuild.py')
+            parser = importlib.util.module_from_spec(reference_spec)
+            reference_spec.loader.exec_module(parser)
+            for power in ('0', '1'):
+                with self.subTest(power=power):
+                    selected = source_configs if power == '1' else source_configs.rsplit(',', 1)[0]
+                    before = {'CONFIG_QTI_BATTERY_CHARGER': 'm', 'CONFIG_QTI_PMIC_GLINK': 'm',
+                              'CONFIG_TEST_SENTINEL': 'y'}
+                    before.update(parser.load_dicts(selected))
+                    self.assertEqual(before['CONFIG_QTI_BATTERY_CHARGER'], 'n')
+                    env = dict(os.environ, BUILD_ROOT=str(root), K618_LIMITS_VERIFIED='1',
+                               SM6225_POWER=power)
+                    subprocess.run(['bash', str(scripts / 'vendor-modules.sh')],
+                                   check=True, capture_output=True, text=True, env=env)
+                    after = parser.read_config(root / 'evaluated-fragment')
+                    # The real fragment command disables OPLUS/HYBRIDSWAP flags.
+                    expected = {key: ('n' if parser.vendor_only(key) else value)
+                                for key, value in before.items()}
+                    expected['CONFIG_QTI_BATTERY_CHARGER'] = 'm'
+                    self.assertEqual(after, expected)
+                    self.assertEqual(after['CONFIG_QTI_PMIC_GLINK'], 'm')
+            self.assertEqual(k.digest(k.SUB / 'scripts/vendor-modules.sh'), original)
+            self.assertFalse((k.SUB / 'kernel-6.18' / k.VENDOR_FRAGMENT).exists())
+
+    def test_vendor_generated_script_and_fragment_drift_rejected(self):
+        for name in ('scripts/vendor-modules.sh', 'kernel-6.18/' + k.VENDOR_FRAGMENT):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                destination, _ = k.prepare_overlay(tmp, native_abi=False)
+                receipt = json.loads((destination / '.hmos-overlay.json').read_text())
+                self.assertEqual(receipt['generated_scripts'][name], k.digest(destination / name))
+                with (destination / name).open('a') as stream:
+                    stream.write('\n# unexpected edit\n')
+                with self.assertRaisesRegex(ValueError, 'modified'):
+                    k.prepare_overlay(tmp, native_abi=False)
+
     def test_pinned_libclang_survives_sudo_environment_filter(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

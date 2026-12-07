@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUB = ROOT / 'kernel/sm6225'
 STACK = ROOT / 'patches/linux-6.18'
 CLANG_LIB = 'k618/ws/prebuilts/clang/host/linux-x86/clang-r584948c/lib'
+VENDOR_FRAGMENT = 'k618_hmos7_vendor_expansion.bzl'
 
 
 def digest(path):
@@ -98,7 +99,7 @@ def verify_config(config, directory):
 
 
 def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=True):
-    """Pin bindgen's library and optionally add the native stack after resets."""
+    """Apply reviewed build fixes and optional native hooks after resets."""
     directory = Path(directory).resolve()
     integration = Path(integration).resolve()
     root = Path(build_root).resolve()
@@ -159,12 +160,34 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         # all three execution branches, without adding a host-library fallback.
         text = text.replace(boundary, boundary + 'LIBCLANG_PATH="$BUILD_ROOT/' + CLANG_LIB + '" ')
         wrapper.write_text(text)
+        vendor = temporary / 'scripts/vendor-modules.sh'
+        text = vendor.read_text()
+        before_build = '\nset +e\nconfigs=configs/canoe_perf.bzl,'
+        after_power = '[ "$SM6225_POWER" != 1 ] || configs=$configs,k618_sm6225_power.bzl\n'
+        if text.count(before_build) != 1 or text.count(after_power) != 1:
+            raise ValueError('Pinned upstream vendor-expansion hook points changed')
+        # Gate 4 resets soc/configs. Copy only after it has finished, while
+        # errexit is still enabled; append last so the initial gate stays n.
+        text = text.replace(before_build,
+                            '\n# The expanded scope selects the real charger implementation.\n'
+                            'cp "$PROJECT_ROOT/kernel-6.18/' + VENDOR_FRAGMENT + '" "$soc/configs/"\n'
+                            + before_build)
+        text = text.replace(after_power, after_power
+                            + 'configs=$configs,' + VENDOR_FRAGMENT + '\n')
+        vendor.write_text(text)
+        fragment = temporary / 'kernel-6.18' / VENDOR_FRAGMENT
+        fragment.write_text('# Public vendor compile scope only; runtime remains unverified.\n'
+                            'k618_hmos7_vendor_expansion_config = {\n'
+                            '    "CONFIG_QTI_BATTERY_CHARGER": "m",\n'
+                            '}\n')
         marker_data = {'schema': 1, 'key': key, 'stack_sha256': identity,
                        'integration_commit': lock['kernel_integration']['commit'],
                        'libclang_path_relative_to_build_root': CLANG_LIB,
                        'generated_scripts': {
                            'kernel-6.18/k618_gki.sh': digest(script),
-                           'scripts/run-limited.sh': digest(wrapper)}}
+                           'scripts/run-limited.sh': digest(wrapper),
+                           'scripts/vendor-modules.sh': digest(vendor),
+                           'kernel-6.18/' + VENDOR_FRAGMENT: digest(fragment)}}
         (temporary / '.hmos-overlay.json').write_text(json.dumps(marker_data, indent=2) + '\n')
         temporary.rename(destination)
     finally:
