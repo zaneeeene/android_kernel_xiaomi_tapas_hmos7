@@ -61,6 +61,17 @@ PINNED_CONFIG = {
     'config/bengalauto.conf': '998175db168c089537573ce9358cf4414143b851d7a52743bcb36295b591edd0',
     'config/bengalautoconf.h': '97270320b119411f69fdd6f84ef5199418669855cba183398ec4284a8eeb309d',
 }
+# This OEM-only link leaves the Qualcomm subtree. It is recorded and omitted,
+# never followed or materialized; the four scope edits below remove its build
+# and configuration consumers. No other link or gitlink is accepted.
+EXCLUDED_SOURCE_LINKS = {
+    'oplus': {
+        'mode': '120000', 'type': 'blob',
+        'git_blob': '7376bd1c65c0da378ef8caacbbafdc093fa05a13',
+        'bytes': 27, 'target': '../../../oplus/kernel/audio',
+        'reason': 'OPlus device extensions excluded by the four exact scope edits',
+    },
+}
 # These are the four exact OEM-scope exclusions already carried by the pinned
 # integration. No generic compatibility functions or API-success stubs follow.
 SCOPE_EDITS = (
@@ -160,30 +171,59 @@ def export_source(repository, destination, revision=OPLUS, subtree=AUDIO):
     tree = git(repository, 'rev-parse', revision + ':' + subtree).decode().strip()
     entries = git(repository, 'ls-tree', '-r', '-z', revision + ':' + subtree)
     expected = {}
+    excluded = {}
     for entry in entries.split(b'\0'):
         if not entry:
             continue
         meta, raw_path = entry.split(b'\t', 1)
         mode, kind, oid = meta.decode().split()
         name = raw_path.decode('utf-8')
-        path = Path(name)
-        if (mode not in ('100644', '100755') or kind != 'blob'
-                or path.is_absolute() or '..' in path.parts or name in expected):
+        if (not name or '\\' in name or '\0' in name
+                or any(part in ('', '.', '..') for part in name.split('/'))
+                or name in expected or name in excluded):
+            raise ValueError('Unsupported/unsafe audio Git entry: ' + name)
+        omission = EXCLUDED_SOURCE_LINKS.get(name) if revision == OPLUS and subtree == AUDIO else None
+        if omission is not None:
+            if (mode, kind, oid) != (omission['mode'], omission['type'], omission['git_blob']):
+                raise ValueError('Pinned excluded audio link changed: ' + name)
+            data = git(repository, 'cat-file', 'blob', oid)
+            actual = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+            if (len(data) != omission['bytes'] or data != omission['target'].encode('utf-8')
+                    or actual != oid):
+                raise ValueError('Pinned excluded audio link payload changed: ' + name)
+            excluded[name] = {'path': name, **omission, 'payload_sha256': hashlib.sha256(data).hexdigest()}
+            continue
+        if mode not in ('100644', '100755') or kind != 'blob':
             raise ValueError('Unsupported/unsafe audio Git entry: ' + name)
         expected[name] = (mode, oid)
     if not expected:
         raise ValueError('Pinned audio subtree is empty')
+    if revision == OPLUS and subtree == AUDIO and excluded.keys() != EXCLUDED_SOURCE_LINKS.keys():
+        raise ValueError('Missing pinned excluded audio link')
     archive = destination.parent / 'source.tar'
     with archive.open('wb') as output:
         subprocess.run(['git', '-C', str(repository), 'archive', '--format=tar',
                         revision + ':' + subtree], stdout=output, check=True)
     destination.mkdir()
     seen = set()
+    directories = {'/'.join(name.split('/')[:index]) for name in (*expected, *excluded)
+                   for index in range(1, len(name.split('/')))}
+    seen_entries = set()
     with tarfile.open(archive, 'r:') as stream:
         for member in stream:
+            name = member.name.removesuffix('/') if member.isdir() else member.name
+            if name in seen_entries:
+                raise ValueError('Unsupported/duplicate audio archive entry: ' + name)
+            seen_entries.add(name)
             if member.isdir():
+                if name not in directories:
+                    raise ValueError('Unexpected audio archive directory: ' + name)
                 continue
-            name = member.name
+            if name in excluded:
+                if not member.issym() or member.linkname != excluded[name]['target'] or member.size != 0:
+                    raise ValueError('Pinned excluded audio archive link changed: ' + name)
+                seen.add(name)
+                continue
             if not member.isfile() or name not in expected or name in seen:
                 raise ValueError('Unsupported/duplicate audio archive entry: ' + name)
             data = stream.extractfile(member).read()
@@ -196,10 +236,11 @@ def export_source(repository, destination, revision=OPLUS, subtree=AUDIO):
             path.write_bytes(data)
             path.chmod(0o755 if mode == '100755' else 0o644)
             seen.add(name)
-    if seen != expected.keys():
+    if seen != expected.keys() | excluded.keys():
         raise ValueError('Incomplete pinned audio export')
     return {'commit': head, 'subtree': subtree, 'git_tree': tree,
-            'archive_sha256': digest(archive), 'files': inventory(destination)}
+            'archive_sha256': digest(archive), 'files': inventory(destination),
+            'excluded_entries': [excluded[name] for name in sorted(excluded)]}
 
 
 def inventory(root):

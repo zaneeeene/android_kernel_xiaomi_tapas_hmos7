@@ -75,8 +75,17 @@ Previous display/graphics runs may have adapted the bootstrap worktree; their
 working files and old `.ko`, `.cmd` or `Module.symvers` files are never used as
 audio source or output. Every exported regular file is checked against its
 Git blob ID. The source receipt retains the subtree ID, archive SHA-256 and
-the SHA-256 of every exported source file. Links and duplicate/unsafe archive
-entries fail closed.
+the SHA-256 of every exported source file. The pinned tree also contains one
+OEM-only `oplus` symlink (Git mode `120000`, blob
+`7376bd1c65c0da378ef8caacbbafdc093fa05a13`, 27 target bytes
+`../../../oplus/kernel/audio`). It points outside the Qualcomm source subtree.
+The exporter verifies that exact mode, blob and payload at the pinned commit
+and subtree, checks the archive link matches, and records it under
+`excluded_entries` with its target, hashes and exclusion reason. It never
+creates or follows the link. The four existing scope edits remove its Kbuild
+and configuration consumers before compilation. Changed or additional links,
+gitlinks, unexpected directories and duplicate/unsafe archive entries fail
+closed; a working checkout's external OPlus tree is never substituted.
 
 The real external Kbuild command uses `MODNAME=audio_dlkm`,
 `CONFIG_ARCH_KHAJE=y` and `AUDIO_ROOT` pointing to that fresh source tree.

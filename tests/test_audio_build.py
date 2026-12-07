@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Host logic/ELF-fixture tests. These do not claim a kernel/audio compilation."""
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
 import struct
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -39,6 +41,24 @@ def elf_fixture(path, name=None, release='6.18.32-test', depends='', machine=183
 
 
 class AudioBuildTests(unittest.TestCase):
+    def export_fixture(self, root):
+        """Real Git tree with the upstream link bytes/mode and scope anchors."""
+        repo = Path(root) / 'work/repo'
+        repo.mkdir(parents=True)
+        def git(*args):
+            return subprocess.run(['git', '-C', str(repo), *args], check=True,
+                                  text=True, capture_output=True).stdout.strip()
+        git('init', '-q'); git('config', 'user.name', 'Audio fixture')
+        git('config', 'user.email', 'fixture@invalid')
+        source = repo / 'audio'
+        for relative, before, _ in a.SCOPE_EDITS:
+            path = source / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(before)
+        (source / 'oplus').symlink_to('../../../oplus/kernel/audio')
+        git('add', '.'); git('commit', '-qm', 'pinned link layout fixture')
+        return repo, source, git, git('rev-parse', 'HEAD')
+
     def selected_fixture(self, root):
         root = Path(root)
         for module, (descriptor, option) in a.REQUIRED.items():
@@ -207,6 +227,98 @@ class AudioBuildTests(unittest.TestCase):
             self.assertEqual((source / 'Kbuild').read_text(), 'dirty prior adaptations\n')
             with self.assertRaises(ValueError): a.export_source(repo, root / 'fresh', revision, 'audio')
             with self.assertRaises(ValueError): a.export_source(repo, root / 'other', '0' * 40, 'audio')
+
+    def test_export_omits_exact_oplus_link_with_provenance_without_dereferencing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo, source, git, revision = self.export_fixture(root)
+            outside = root / 'oplus/kernel/audio'; outside.mkdir(parents=True)
+            (outside / 'Kbuild').write_text('outside destination must remain untouched\n')
+            before = a.inventory(outside)
+            parent = root / 'work/export'; parent.mkdir()
+            destination = parent / 'audio-kernel'
+            with patch.object(a, 'OPLUS', revision), patch.object(a, 'AUDIO', 'audio'):
+                result = a.export_source(repo, destination, revision, 'audio')
+            self.assertFalse((destination / 'oplus').exists())
+            self.assertFalse((destination / 'oplus').is_symlink())
+            self.assertTrue((source / 'oplus').is_symlink())
+            self.assertEqual(a.inventory(outside), before)
+            self.assertEqual(set(result['files']), {item[0] for item in a.SCOPE_EDITS})
+            expected = {'path': 'oplus', **a.EXCLUDED_SOURCE_LINKS['oplus'],
+                        'payload_sha256': hashlib.sha256(
+                            b'../../../oplus/kernel/audio').hexdigest()}
+            self.assertEqual(result['excluded_entries'], [expected])
+            self.assertEqual(git('ls-tree', revision + ':audio', 'oplus'),
+                             '120000 blob 7376bd1c65c0da378ef8caacbbafdc093fa05a13\toplus')
+            self.assertEqual(len(a.adapt_scope(destination)), 4)
+            self.assertNotIn('oplus/', (destination / 'Kbuild').read_text())
+            self.assertNotIn('/oplus/', (destination / 'asoc/Kbuild').read_text())
+
+    def test_export_rejects_changed_extra_links_and_gitlinks(self):
+        for changed in ('target', 'regular', 'extra-link', 'gitlink', 'missing'):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                repo, source, git, revision = self.export_fixture(root)
+                if changed in ('target', 'regular', 'missing'):
+                    (source / 'oplus').unlink()
+                    if changed == 'target':
+                        (source / 'oplus').symlink_to('../../../different/audio')
+                    elif changed == 'regular':
+                        (source / 'oplus').write_text('../../../oplus/kernel/audio')
+                    git('add', '-A')
+                elif changed == 'extra-link':
+                    (source / 'unreviewed').symlink_to('../../../oplus/kernel/audio')
+                    git('add', '-A')
+                else:
+                    git('update-index', '--add', '--cacheinfo', '160000,' + revision + ',audio/gitlink')
+                git('commit', '-qm', 'changed entry fixture')
+                revision = git('rev-parse', 'HEAD')
+                with patch.object(a, 'OPLUS', revision), patch.object(a, 'AUDIO', 'audio'):
+                    with self.assertRaisesRegex(ValueError, 'excluded audio link|unsafe audio Git entry'):
+                        a.export_source(repo, root / 'fresh', revision, 'audio')
+                self.assertFalse((root / 'fresh').exists())
+
+    def test_export_omission_requires_pinned_context_and_exact_blob_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo, _, _, revision = self.export_fixture(root)
+            with self.assertRaisesRegex(ValueError, 'unsafe audio Git entry'):
+                a.export_source(repo, root / 'unapproved-context', revision, 'audio')
+            real_git = a.git
+            def altered_blob(repository, *args):
+                return b'../../../changed/audio' if args[:2] == ('cat-file', 'blob') else real_git(repository, *args)
+            with patch.object(a, 'OPLUS', revision), patch.object(a, 'AUDIO', 'audio'), \
+                    patch.object(a, 'git', side_effect=altered_blob):
+                with self.assertRaisesRegex(ValueError, 'excluded audio link payload changed'):
+                    a.export_source(repo, root / 'altered-blob', revision, 'audio')
+
+    def test_export_rejects_changed_archive_links_and_unexpected_directories(self):
+        for changed in ('target', 'hardlink', 'duplicate', 'traversal', 'missing'):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                repo, _, _, revision = self.export_fixture(root)
+                member = tarfile.TarInfo('oplus')
+                member.type = tarfile.SYMTYPE
+                member.linkname = '../../../oplus/kernel/audio'
+                members = [member]
+                if changed == 'target':
+                    member.linkname = '../../../different/audio'
+                elif changed == 'hardlink':
+                    member.type = tarfile.LNKTYPE
+                elif changed == 'duplicate':
+                    members.append(member)
+                elif changed == 'traversal':
+                    member.name = '../outside'; member.type = tarfile.DIRTYPE
+                else:
+                    members = []
+                with patch.object(a, 'OPLUS', revision), patch.object(a, 'AUDIO', 'audio'), \
+                        patch.object(a.tarfile, 'open') as archive:
+                    archive.return_value.__enter__.return_value = members
+                    with self.assertRaisesRegex(ValueError, 'archive link changed|duplicate audio archive|'
+                                                'Unexpected audio archive directory|Incomplete pinned'):
+                        a.export_source(repo, root / 'fresh', revision, 'audio')
+                self.assertFalse((root / 'fresh/oplus').exists())
+                self.assertFalse((root / 'fresh/oplus').is_symlink())
 
     def test_partial_outputs_nonzero_make_or_warning_modpost_never_pass(self):
         with tempfile.TemporaryDirectory() as temporary:
