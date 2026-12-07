@@ -61,6 +61,9 @@ unresolved; the live-client/service-lifetime preconditions still apply.
 
 The pending real validation sequence is a new native kernel build, the basic
 QEMU test using that exact successful artifact, and separately reviewed queued
-event/PM/concurrency tests. The inactive PM guest candidate is still absent
-from the ordinary harness. No phone write, donor execution, working hardware
+event/PM/concurrency tests. The basic harness remains separate from the
+new default-off `pm_cycle` workflow route; `hdf-pm-test.md` describes its own
+real-producer freezer guest and actual-basic-pass admission. Preparing that
+route does not establish a queued-event or PM runtime result. No phone write,
+donor execution, working hardware
 claim or complete HarmonyOS 7 ABI claim follows from this source integration.

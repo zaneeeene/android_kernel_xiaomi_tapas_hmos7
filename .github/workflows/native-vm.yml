@@ -7,6 +7,11 @@ on:
         description: 'Successful same-repository native kernel-baseline run ID; current stack required'
         type: string
         required: true
+      pm_cycle:
+        description: 'Opt-in separate real HDF PM freezer cycle after basic VM pass; not device suspend'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
   actions: read
@@ -201,8 +206,35 @@ jobs:
             --output "$VM_EVIDENCE/run" \
             --qemu qemu-system-aarch64 --timeout 180 \
             --disposable-test-kernel 2>&1 | tee "$VM_EVIDENCE/run.log"
+      - name: Prepare opt-in real HDF PM freezer guest
+        if: ${{ success() && inputs.pm_cycle }}
+        run: |
+          set -euo pipefail
+          python3 tools/native_pm_vm.py prepare \
+            --kernel "$CANDIDATE_DIR/build/k618/out-gki/arch/arm64/boot/Image" \
+            --config "$CANDIDATE_DIR/build/k618/out-gki/.config" \
+            --stack-receipt "$CANDIDATE_DIR/build/k618/ws/common/.hmos-native-stack.json" \
+            --basic-bundle "$VM_EVIDENCE/bundle" \
+            --basic-run "$VM_EVIDENCE/run" \
+            --cc aarch64-linux-gnu-gcc \
+            --output "$VM_EVIDENCE/pm-bundle" \
+            --disposable-pm-freezer-test 2>&1 | tee "$VM_EVIDENCE/pm-prepare.log"
+      - name: Run opt-in real HDF PM freezer cycle
+        if: ${{ success() && inputs.pm_cycle }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 tools/native_pm_vm.py run \
+            --bundle "$VM_EVIDENCE/pm-bundle" \
+            --basic-bundle "$VM_EVIDENCE/bundle" \
+            --basic-run "$VM_EVIDENCE/run" \
+            --output "$VM_EVIDENCE/pm-run" \
+            --qemu qemu-system-aarch64 --timeout 180 \
+            --disposable-pm-freezer-test 2>&1 | tee "$VM_EVIDENCE/pm-run.log"
       - name: Record narrow evidence boundary
         if: always()
+        env:
+          PM_CYCLE_REQUESTED: ${{ inputs.pm_cycle }}
         run: |
           python3 - <<'PY'
           import json
@@ -211,10 +243,14 @@ jobs:
           evidence = Path(os.environ['VM_EVIDENCE'])
           result = evidence / 'run/result.json'
           status = json.loads(result.read_text()).get('status', 'unknown') if result.is_file() else 'not completed'
+          pm_result = evidence / 'pm-run/result.json'
+          pm_status = json.loads(pm_result.read_text()).get('status', 'unknown') if pm_result.is_file() else 'not completed'
           with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
               summary.write('## Disposable native-interface QEMU test\n\n')
               summary.write('Source kernel workflow run: `' + os.environ['SOURCE_RUN_ID'].replace('`', '') + '`.\n\n')
               summary.write('VM result: **' + status + '**. Inspect the job outcome and retained receipts/logs.\n\n')
+              if os.environ.get('PM_CYCLE_REQUESTED') == 'true':
+                  summary.write('Separate opt-in HDF PM freezer result: **' + pm_status + '**. This tests one preparation/freezer/notification cycle, not device/platform suspend.\n\n')
               summary.write('The selected Image and final config are unchanged. The guest uses enforcing=0 and no SELinux policy. '
                             'This is no proof of SELinux enforcement, physical Tapas boot, working drivers, '
                             'full Binder transaction identity propagation or commercial HarmonyOS 7 compatibility. '

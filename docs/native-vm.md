@@ -158,6 +158,12 @@ See `hdf-runtime-test.md` for the exact source-derived checks and boundaries.
 
 ## Manual GitHub Actions workflow
 
+The `pm_cycle` input defaults to false, preserving the basic test below.
+Opting in adds a separate real HDF PM freezer guest **after** this basic VM
+passes. Its separate launcher revalidates the basic receipt/console and uses
+identical Image/config/stack bytes; see `hdf-pm-test.md`. PM preparation or a
+basic PASS cannot establish that separate guest's PM runtime result.
+
 Run `.github/workflows/native-vm.yml` with the decimal `run_id` of a completed,
 successful `kernel-baseline.yml` run in this same repository. That source build
 must have selected `native_abi: true` and must have used the current reviewed

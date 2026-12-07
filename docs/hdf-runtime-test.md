@@ -146,10 +146,12 @@ There is no userspace event-injection ioctl in this candidate. Consequently,
 the basic PASS does not claim real queued `0xfade` events, their 24-byte object,
 error 208 with required-size writeback, event retry/ordering, queue overflow,
 synchronous token completion or the five-second kernel acknowledgement timeout.
-A later extension needs an actual reviewed kernel event producer in disposable
-QEMU, with an explicit timeout and no real host power operation. Synthetic
-userspace payloads or successful zero-token acknowledgements do not close that
-gap.
+The separate default-off `pm_cycle` workflow route now uses the real HDF PM
+notifier as its producer in a distinct nonce-bound freezer-test guest. It
+requires this basic VM to pass first against identical kernel bytes; see
+`hdf-pm-test.md`. Preparing that route is not a PM runtime result. Synthetic
+userspace payloads or successful zero-token acknowledgements do not close the
+gap, and the basic test itself retains no power-write path.
 
 Review also identified an internal-pointer reply hazard in the original vnode
 path: service calls preseed an internal client pointer into the reply, while
