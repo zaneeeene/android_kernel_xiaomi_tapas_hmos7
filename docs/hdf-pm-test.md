@@ -120,16 +120,25 @@ string length `0`. There is no Binder header, extra eight-byte alignment or
 userspace pointer interpretation. Parsing copies the object from byte offset
 4 rather than casting an unaligned pointer.
 
-The candidate opens one `hdf_kevent` file and STARTs its listener. It checks an
-empty queue first, then forks one child to perform the real state write. The
-parent performs this bounded sequence:
+The candidate opens one `hdf_kevent` file and STARTs its listener. The actual
+kevent producer uses `HdfDeviceSendEventToClient()`, which unconditionally
+selects the per-client ring via `HdfVNodeAdapterSendDevEventNoLock()`; it does
+not use the separate mutex-backed linked `eventQueue`, even for PM callbacks.
+Here “queued” describes a pending event, not that separate linked-list path.
+The candidate checks an empty event stream first, then forks one child to
+perform the real state write. The parent performs this bounded sequence:
 
 1. Wait for real `POLLIN`; request the queued suspend event with capacity 1.
 2. Require ioctl failure with **errno 208**, descriptor `read_size=32`, and
    every other descriptor/output byte unchanged. The exact source is
    `HDF_DEV_ERR_START=-200` plus `HDF_DEV_ERR_NUM(-8)=-208`, returned directly
    by `EventDataProcess()` through the vnode ioctl. It is not a guessed POSIX
-   error name. The failed queue read retains the same head event.
+   error name. `ReadDeviceEventInRingBuffer()` first advances `readCursor` with
+   a CAS, calls `EventDataProcess()`, then on this error CAS-restores that cursor
+   if no other reader has changed it. This candidate has exactly one reader:
+   the child closes the inherited HDF description and never reads it. Its
+   short read therefore retains the pending ring event for retry. This is not
+   a guarantee for concurrent readers or ring wraparound.
 3. Require persistent readiness; retry with exactly 32 bytes; require command
    `0xfade`, `read_consumed=32`, the expected suspend object, nonzero token,
    null content, intact canaries and untouched output tail. Require immediate
@@ -152,6 +161,12 @@ parent performs this bounded sequence:
    descriptor/output. This checks no duplicate remains after this one cycle;
    it does not test or claim token deduplication, replay protection, queue
    overflow, multiple clients, listener races or completion lifetime races.
+
+The cursor rollback above preserves the candidate's exact errno/descriptor
+assertions for its one-reader sequence; no C or parser-test change is implied
+by correcting the transport attribution. The ring's publication and lifetime
+properties still require separate review; this inactive candidate does not
+certify them. See `hdf-kevent-concurrency.md` for the bounded source audit.
 
 The acknowledgement also requires `read_consumed=0` and an untouched nonzero
 reply buffer. It depends on the reviewed private-reply-prefix fix already
