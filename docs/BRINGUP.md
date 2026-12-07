@@ -8,6 +8,13 @@ baseline run `47667020276` passed media, then failed vendor-module expansion.
 Those results do not compile or validate the newly added HDF and donor-wire
 patches; the expanded four-patch stack needs its own build. Earlier failures
 and their source corrections are recorded in [build evidence](build-failures.md).
+The vendor failure has a source-backed charger config correction in the
+generated overlay; see [vendor recovery](vendor-build-recovery.md). HDF reply
+context/padding repairs and actual-ioctl VM tests are now included, but host
+regressions do not establish that the compiled kernel passes those VM tests.
+The [parent-token investigation](parent-token-registry.md) identifies a separate
+setter wire contract while leaving allocation, authorization and lifetime
+semantics unresolved.
 The selected HarmonyOS 7 BASE
 package and all seven extracted images passed their complete SHA-256 checks.
 [Static donor analysis](donor-abi.md) and [IPC analysis](donor-ipc-abi.md)
@@ -16,6 +23,10 @@ auxiliary-mount requirements. Matching-model auxiliary images are acquired;
 their independent versions and pairing limits are recorded in
 [auxiliary evidence](donor-auxiliary.md). No Tapas
 boot or hardware-driver tests have been established.
+The [public Tapas OTA reference](tapas-boot-reference.md) now establishes its
+v4 split boot-container layout, static DT identities and Android ramdisk mount
+declarations. It does not establish the user's GPT or runtime board selection;
+six of its eight selected images differ from the upstream stock pins.
 
 ## Required engineering sequence
 
@@ -46,6 +57,7 @@ boot or hardware-driver tests have been established.
   redistributability review. BASE and auxiliary acquisition is complete;
   OEM auxiliary pairing and Tapas storage adaptation remain unverified.
 - Actual stock images/geometry and boot logs from the user's Tapas unit.
+  The public OTA reference supplies source material, not those device observations.
 - A successful expanded HDF/IPC stack build, full vendor coverage and native
   runtime results. The local ARM Termux host stores and inspects sources/data.
 

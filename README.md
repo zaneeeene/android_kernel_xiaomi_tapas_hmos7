@@ -26,6 +26,10 @@ Android build or OpenHarmony release to HarmonyOS 7.
   verified local donor images, with read-only init/HDF contract analysis.
 - Verified auxiliary version/preload images with their independent build
   identities recorded; OEM pairing and Tapas storage adaptation remain open.
+- A byte-verified public Tapas OTA boot-layout/DT reference, separate from the
+  user's unverified partition geometry and board selection.
+- A disposable ARM64 VM harness that requires real token/Binder and HDF ioctl
+  tests against the selected compiled kernel; no VM runtime pass is recorded yet.
 
 **Remaining:** complete donor IPC/token compatibility, HDF compile/runtime
 validation, HarmonyOS 7 security adaptation, boot/init integration, native display/audio/camera/
@@ -91,6 +95,9 @@ explicitly reported so the donor selects its legacy permission path.
 See [IPC observations](docs/donor-ipc-abi.md) and [HDF source port](docs/hdf-port.md).
 Complete ABI and runtime behavior remain unverified. It includes no forced
 permissive mode or fabricated verification-success handlers.
+The [VM test](docs/native-vm.md) uses an explicit permissive, no-policy guest
+and provides no device or enforcement proof. Known parent-token registry gaps
+are recorded in [the source investigation](docs/parent-token-registry.md).
 
 ```sh
 # After ordinary baseline bootstrap, on the Linux build host:
@@ -102,6 +109,11 @@ selects C Binder and required options, and checks those options after
 olddefconfig. Every module must be rebuilt against this configuration. Do not
 mix baseline and patched-kernel artifacts. The manual hosted workflow exposes
 `native_abi=true` for this compile attempt.
+
+The charger configuration correction for the broader vendor build is recorded
+in [vendor recovery](docs/vendor-build-recovery.md). Boot-image observations and
+the public reference's differing stock hashes are recorded in
+[Tapas boot reference](docs/tapas-boot-reference.md).
 
 For the actual donor candidate and streaming acquisition command, see
 [donor research](docs/donor-research-2026-12-06.md). Firmware stays under ignored

@@ -1,0 +1,617 @@
+{
+  "schema": 1,
+  "purpose": "Public Tapas OTA boot reference for source bring-up; not a bootable HarmonyOS image",
+  "source_url": "https://bigota.d.miui.com/OS2.0.209.0.VMTMIXM/tapas_global-ota_full-OS2.0.209.0.VMTMIXM-user-15.0-e4778deae7.zip",
+  "resolved_url": "https://cdnorg.d.miui.com/OS2.0.209.0.VMTMIXM/tapas_global-ota_full-OS2.0.209.0.VMTMIXM-user-15.0-e4778deae7.zip",
+  "ota_metadata": {
+    "ota-property-files": "payload_metadata.bin:4795:194172,payload.bin:4795:4854177694,payload_properties.txt:4854182547:156,apex_info.pb:2357:1344,care_map.pb:3748:980,metadata:69:692,metadata.pb:829:1480",
+    "ota-required-cache": "0",
+    "ota-streaming-property-files": "payload.bin:4795:4854177694,payload_properties.txt:4854182547:156,apex_info.pb:2357:1344,care_map.pb:3748:980,metadata:69:692,metadata.pb:829:1480",
+    "ota-type": "AB",
+    "post-build": "Redmi/tapas_global/tapas:15/AQ3A.240829.003/OS2.0.209.0.VMTMIXM:user/release-keys",
+    "post-build-incremental": "OS2.0.209.0.VMTMIXM",
+    "post-sdk-level": "35",
+    "post-security-patch-level": "2026-08-01",
+    "post-timestamp": "1788959983",
+    "pre-device": "tapas",
+    "FILE_HASH": "U7HOLfrTz5XvohPkvTWMCw6vF6NGyAS1YOU8w9Fjdl8=",
+    "FILE_SIZE": "4854177694",
+    "METADATA_HASH": "POk5spFQFOZfP6nma+biborBNCrAvKDERtsZt6zJiFk=",
+    "METADATA_SIZE": "193905"
+  },
+  "payload_metadata_sha256": "3ce939b2915014e65f3fa9e66be6e26e8ac1342ac0bca0c446db19b7acc98859",
+  "payload_metadata_bytes_verified": true,
+  "selected_images": [
+    {
+      "name": "boot",
+      "bytes": 100663296,
+      "sha256": "dcdabe280990a7d6f26e2aa4512a49558bc496a91e6ab6215b95d70f01aab6b0",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": false
+    },
+    {
+      "name": "dtbo",
+      "bytes": 8388608,
+      "sha256": "5be03ef45e2c4e359625af4b0c616291f8b2e3c3ba30600fee7f8f72132a05f8",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": false
+    },
+    {
+      "name": "init_boot",
+      "bytes": 8388608,
+      "sha256": "84444ddf5e6ad85550e507c2437da92e4ee50ff01ea0364d50a91cf3e2b01632",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": false
+    },
+    {
+      "name": "system_dlkm",
+      "bytes": 348160,
+      "sha256": "7682e773ca307b38e828984950bf63228ff44109bf2895a292711c8085391e25",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": true
+    },
+    {
+      "name": "vbmeta",
+      "bytes": 8192,
+      "sha256": "b3378be08db76483f063bbc4fd43e5d7c05de13c091030d142e060e7f2e890b1",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": false
+    },
+    {
+      "name": "vbmeta_system",
+      "bytes": 4096,
+      "sha256": "c35abdfa7c686689c821b4ff4e6763f15a668ad3f59c797558d1be6c42af2224",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": false
+    },
+    {
+      "name": "vendor_boot",
+      "bytes": 100663296,
+      "sha256": "d953d13962c15e103f2f742402ec3eff2426a8eaf4624afac6dd7dbc9f59598f",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": false
+    },
+    {
+      "name": "vendor_dlkm",
+      "bytes": 423911424,
+      "sha256": "616076a174d3bf330ed677b1052b2bdd32c17fa141f16d381767dcb4bd47072a",
+      "manifest_digest_verified": true,
+      "matches_upstream_stock_pin": true
+    }
+  ],
+  "upstream_reference_comparison": [
+    {
+      "name": "boot",
+      "matches": false,
+      "upstream": {
+        "size": 100663296,
+        "sha256": "816029b9afac6adb640195e35f4bcea5f6f844eabea1c31115892525c2d0ac2b"
+      },
+      "public_ota": {
+        "size": 100663296,
+        "sha256": "dcdabe280990a7d6f26e2aa4512a49558bc496a91e6ab6215b95d70f01aab6b0"
+      }
+    },
+    {
+      "name": "dtbo",
+      "matches": false,
+      "upstream": {
+        "size": 8388608,
+        "sha256": "6a600bc087af08879d79fe8270e9ad72fbcdbf29a2b11c68cf30cdc88c4f02ba"
+      },
+      "public_ota": {
+        "size": 8388608,
+        "sha256": "5be03ef45e2c4e359625af4b0c616291f8b2e3c3ba30600fee7f8f72132a05f8"
+      }
+    },
+    {
+      "name": "init_boot",
+      "matches": false,
+      "upstream": {
+        "size": 8388608,
+        "sha256": "828d3bb72990345d0eae44684fefae5f0f8960596920b0b2c7a3e84c0fbfabcd"
+      },
+      "public_ota": {
+        "size": 8388608,
+        "sha256": "84444ddf5e6ad85550e507c2437da92e4ee50ff01ea0364d50a91cf3e2b01632"
+      }
+    },
+    {
+      "name": "system_dlkm",
+      "matches": true,
+      "upstream": {
+        "size": 348160,
+        "sha256": "7682e773ca307b38e828984950bf63228ff44109bf2895a292711c8085391e25"
+      },
+      "public_ota": {
+        "size": 348160,
+        "sha256": "7682e773ca307b38e828984950bf63228ff44109bf2895a292711c8085391e25"
+      }
+    },
+    {
+      "name": "vbmeta",
+      "matches": false,
+      "upstream": {
+        "size": 8192,
+        "sha256": "a3d7e3512cd3751f27dc47c41d78e765fecd1e6549ad11f38eb6cc77afa8d167"
+      },
+      "public_ota": {
+        "size": 8192,
+        "sha256": "b3378be08db76483f063bbc4fd43e5d7c05de13c091030d142e060e7f2e890b1"
+      }
+    },
+    {
+      "name": "vbmeta_system",
+      "matches": false,
+      "upstream": {
+        "size": 4096,
+        "sha256": "fbf16cb6ecbdf8dcbeaa551d3d80fb2589352fe828541cc1847af9891f97d1c0"
+      },
+      "public_ota": {
+        "size": 4096,
+        "sha256": "c35abdfa7c686689c821b4ff4e6763f15a668ad3f59c797558d1be6c42af2224"
+      }
+    },
+    {
+      "name": "vendor_boot",
+      "matches": false,
+      "upstream": {
+        "size": 100663296,
+        "sha256": "29ff1732bdcdc4e208e3c57c94b85c178b31e0118bdb84c31433682fdebb874f"
+      },
+      "public_ota": {
+        "size": 100663296,
+        "sha256": "d953d13962c15e103f2f742402ec3eff2426a8eaf4624afac6dd7dbc9f59598f"
+      }
+    },
+    {
+      "name": "vendor_dlkm",
+      "matches": true,
+      "upstream": {
+        "size": 423911424,
+        "sha256": "616076a174d3bf330ed677b1052b2bdd32c17fa141f16d381767dcb4bd47072a"
+      },
+      "public_ota": {
+        "size": 423911424,
+        "sha256": "616076a174d3bf330ed677b1052b2bdd32c17fa141f16d381767dcb4bd47072a"
+      }
+    }
+  ],
+  "dynamic_partition_declarations": {
+    "groups": [
+      {
+        "name": "qti_dynamic_partitions",
+        "size": 7505707008,
+        "partitions": [
+          "odm",
+          "product",
+          "system",
+          "system_dlkm",
+          "system_ext",
+          "vendor",
+          "vendor_dlkm",
+          "mi_ext"
+        ]
+      }
+    ],
+    "snapshot_enabled": true,
+    "vabc_enabled": true,
+    "vabc_compression": "gz",
+    "cow_version": 2
+  },
+  "boot_container_layouts": {
+    "boot": {
+      "schema": 1,
+      "scope": "static-container-layout-only",
+      "image_bytes": 100663296,
+      "image_sha256": "dcdabe280990a7d6f26e2aa4512a49558bc496a91e6ab6215b95d70f01aab6b0",
+      "header": {
+        "kind": "boot",
+        "version": 4,
+        "bytes": 1584,
+        "page_size": 4096,
+        "os_version_encoded": 0,
+        "cmdline": "",
+        "reserved_hex": "00000000000000000000000000000000"
+      },
+      "components": [
+        {
+          "name": "kernel",
+          "offset": 4096,
+          "bytes": 47577600,
+          "sha256": "89762cce5bae8c653fabd878ad1f8991b8a63379abbfb3496fd5a7cfd069605e"
+        },
+        {
+          "name": "ramdisk",
+          "offset": 47583232,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "boot_signature",
+          "offset": 47583232,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "content_end_offset": 47583232,
+      "trailing_bytes_not_interpreted": 53080064,
+      "physical_partition_geometry_verified": false,
+      "signature_authenticity_verified": false,
+      "target_device_verified": false,
+      "firmware_executed": false,
+      "format_reference": {
+        "repository": "https://android.googlesource.com/platform/system/tools/mkbootimg",
+        "commit": "d2bb0af5ba6d3198a3e99529c97eda1be0b5a093",
+        "path": "include/bootimg/bootimg.h",
+        "sha256": "9adba595989e15b3343969cdc508df666e0c05d3b8a38aa362bd9945302c814e"
+      }
+    },
+    "init_boot": {
+      "schema": 1,
+      "scope": "static-container-layout-only",
+      "image_bytes": 8388608,
+      "image_sha256": "84444ddf5e6ad85550e507c2437da92e4ee50ff01ea0364d50a91cf3e2b01632",
+      "header": {
+        "kind": "boot",
+        "version": 4,
+        "bytes": 1584,
+        "page_size": 4096,
+        "os_version_encoded": 0,
+        "cmdline": "",
+        "reserved_hex": "00000000000000000000000000000000"
+      },
+      "components": [
+        {
+          "name": "kernel",
+          "offset": 4096,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "ramdisk",
+          "offset": 4096,
+          "bytes": 2233951,
+          "sha256": "234e95e698c6381bb5085d11de00bef3befe36b9a137df084b22193f104b2317"
+        },
+        {
+          "name": "boot_signature",
+          "offset": 2240512,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "content_end_offset": 2240512,
+      "trailing_bytes_not_interpreted": 6148096,
+      "physical_partition_geometry_verified": false,
+      "signature_authenticity_verified": false,
+      "target_device_verified": false,
+      "firmware_executed": false,
+      "format_reference": {
+        "repository": "https://android.googlesource.com/platform/system/tools/mkbootimg",
+        "commit": "d2bb0af5ba6d3198a3e99529c97eda1be0b5a093",
+        "path": "include/bootimg/bootimg.h",
+        "sha256": "9adba595989e15b3343969cdc508df666e0c05d3b8a38aa362bd9945302c814e"
+      }
+    },
+    "vendor_boot": {
+      "schema": 1,
+      "scope": "static-container-layout-only",
+      "image_bytes": 100663296,
+      "image_sha256": "d953d13962c15e103f2f742402ec3eff2426a8eaf4624afac6dd7dbc9f59598f",
+      "header": {
+        "kind": "vendor_boot",
+        "version": 4,
+        "bytes": 2128,
+        "page_size": 4096,
+        "kernel_address": 32768,
+        "ramdisk_address": 16777216,
+        "dtb_address": 32505856,
+        "tags_address": 256,
+        "name": "",
+        "cmdline": "video=vfb:640x400,bpp=32,memsize=3072000 no_debug_objects qcom_geni_serial.con_enabled=0 bootconfig"
+      },
+      "components": [
+        {
+          "name": "vendor_ramdisk",
+          "offset": 4096,
+          "bytes": 15021224,
+          "sha256": "e5f2f8cc138d099563e7aa28393b47df45def9036bedfd20a5318f97024a301e"
+        },
+        {
+          "name": "dtb",
+          "offset": 15028224,
+          "bytes": 1305231,
+          "sha256": "e402556fb0e86ada81dbc3e2b63fab3652cfb95ff399a51f2750892dae97afd4"
+        },
+        {
+          "name": "vendor_ramdisk_table",
+          "offset": 16334848,
+          "bytes": 108,
+          "sha256": "776e8e6f1a2ec8e4cd236e4617b0bea3dd9b48f27e0f5afac1042507d2f44546"
+        },
+        {
+          "name": "bootconfig",
+          "offset": 16338944,
+          "bytes": 125,
+          "sha256": "ce54f8a523c5778ae838c597c149be4c061a91971b7201fcb4eeb7f0ddb1eeec"
+        }
+      ],
+      "content_end_offset": 16339069,
+      "trailing_bytes_not_interpreted": 84324227,
+      "physical_partition_geometry_verified": false,
+      "signature_authenticity_verified": false,
+      "target_device_verified": false,
+      "firmware_executed": false,
+      "format_reference": {
+        "repository": "https://android.googlesource.com/platform/system/tools/mkbootimg",
+        "commit": "d2bb0af5ba6d3198a3e99529c97eda1be0b5a093",
+        "path": "include/bootimg/bootimg.h",
+        "sha256": "9adba595989e15b3343969cdc508df666e0c05d3b8a38aa362bd9945302c814e"
+      },
+      "vendor_ramdisk_fragments": [
+        {
+          "index": 0,
+          "offset_in_vendor_ramdisk": 0,
+          "bytes": 15021224,
+          "type": 1,
+          "name": "",
+          "board_id": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sha256": "e5f2f8cc138d099563e7aa28393b47df45def9036bedfd20a5318f97024a301e"
+        }
+      ],
+      "vendor_ramdisk_unreferenced_bytes": 0,
+      "vendor_ramdisk_entry_bytes": 108,
+      "bootconfig_text": "androidboot.hardware=qcom\nandroidboot.memcg=1\nandroidboot.load_modules_parallel=false\nandroidboot.usbcontroller=4e00000.dwc3\n"
+    }
+  },
+  "static_structure": {
+    "scope": "static-public-ota-reference-only",
+    "base_dtbs": [
+      {
+        "index": 0,
+        "sha256": "d9c2455c2d9bf4269d390249ca2ca1e544c73c07a68814c916cc83d4177d5670",
+        "bytes": 282466,
+        "model": "Qualcomm Technologies, Inc. Khaje SoC",
+        "compatible": [
+          "qcom,khaje"
+        ],
+        "qcom,msm-id": [
+          518,
+          65536
+        ],
+        "qcom,board-id": [
+          0,
+          0
+        ]
+      },
+      {
+        "index": 1,
+        "sha256": "80178083ca03f9c6726a85d863dd5b6500a270a84779b5e765477fa27afc00c4",
+        "bytes": 282466,
+        "model": "Qualcomm Technologies, Inc. Khaje SoC",
+        "compatible": [
+          "qcom,khaje"
+        ],
+        "qcom,msm-id": [
+          586,
+          65536
+        ],
+        "qcom,board-id": [
+          0,
+          0
+        ]
+      },
+      {
+        "index": 2,
+        "sha256": "d8d3b8744a33db83240dd86f43c04f0c293b686d7c99a38cf2c44277ecf0094a",
+        "bytes": 264262,
+        "model": "Qualcomm Technologies, Inc. Khajeg SoC",
+        "compatible": [
+          "qcom,khajeg"
+        ],
+        "qcom,msm-id": [
+          585,
+          65536
+        ],
+        "qcom,board-id": [
+          0,
+          0
+        ]
+      },
+      {
+        "index": 3,
+        "sha256": "63d9ae4aa2e87bf395eb31d148b96db8b820cfdfd9c90da5874521cff0af0b40",
+        "bytes": 59256,
+        "model": "Qualcomm Technologies, Inc. Khajep QRD",
+        "compatible": [
+          "qcom,khajep-qrd",
+          "qcom,khajep",
+          "qcom,qrd"
+        ],
+        "qcom,msm-id": [
+          561,
+          65536
+        ],
+        "qcom,board-id": [
+          65547,
+          0
+        ],
+        "qcom,pmic-id": [
+          45,
+          46,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 4,
+        "sha256": "838bba4476df80568ab2d00eb92647efd1f22616897984cb5d2bf6d4bb12432f",
+        "bytes": 209366,
+        "model": "Qualcomm Technologies, Inc. Khajep SoC",
+        "compatible": [
+          "qcom,khajep"
+        ],
+        "qcom,msm-id": [
+          561,
+          65536
+        ],
+        "qcom,board-id": [
+          0,
+          0
+        ]
+      },
+      {
+        "index": 5,
+        "sha256": "bd8b32605e0ff4efccb842b50ce04f99039192fa325cd35239b4992827646e7b",
+        "bytes": 207415,
+        "model": "Qualcomm Technologies, Inc. Khajeq SoC",
+        "compatible": [
+          "qcom,khajeq"
+        ],
+        "qcom,msm-id": [
+          562,
+          65536
+        ],
+        "qcom,board-id": [
+          0,
+          0
+        ]
+      }
+    ],
+    "dtbo_header": {
+      "total_size": 3423313,
+      "header_size": 32,
+      "entry_size": 32,
+      "entry_count": 49,
+      "entries_offset": 32,
+      "page_size": 4096,
+      "version": 0
+    },
+    "selected_dtbo45": {
+      "table": {
+        "index": 45,
+        "offset": 3077731,
+        "size": 120765,
+        "id": 0,
+        "revision": 0,
+        "custom": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "file": "045.dtbo"
+      },
+      "sha256": "6cb9772ae09463f9e31efbd0613efd910da330de9823c36ef5d6a5fe23649fce",
+      "bytes": 120765,
+      "model": "Qualcomm Technologies, Inc. KHAJE IDP nopmi tapas",
+      "compatible": [
+        "qcom,khaje-idp",
+        "qcom,khaje",
+        "qcom,idp"
+      ],
+      "qcom,msm-id": [
+        518,
+        65536
+      ],
+      "qcom,board-id": [
+        131106,
+        0
+      ],
+      "qcom,pmic-id": [
+        45,
+        0,
+        0,
+        0
+      ]
+    },
+    "physical_device_verified": false,
+    "firmware_executed": false,
+    "ramdisks": [
+      {
+        "label": "init_boot",
+        "cpio_sha256": "e810fa173d4d8c5aafd92368e62e443798dd3afc736a0cbd7af03e9246fb6521",
+        "cpio_bytes": 4165632,
+        "entry_count": 16,
+        "selected_text_count": 1,
+        "init_entries": [
+          {
+            "path": "init",
+            "mode": "0o100750",
+            "bytes": 2849144,
+            "sha256": "f601be6abf090ba70e5a4b9c3aa0414a0e120d6ce18c458c6925fb0c272c2b73"
+          }
+        ]
+      },
+      {
+        "label": "vendor_boot",
+        "cpio_sha256": "4e9d1f255d10369a0fa92c320d8f28b0a337681730da17e2a7bbd71f6bd27c3d",
+        "cpio_bytes": 41210880,
+        "entry_count": 269,
+        "selected_text_count": 2,
+        "init_entries": []
+      }
+    ]
+  },
+  "selected_ramdisk_text_identities": {
+    "init_boot": [
+      {
+        "path": "system/etc/init/snapuserd.rc",
+        "mode": "0o100644",
+        "bytes": 507,
+        "sha256": "d983d2376490c9731133419a3dce07a9b2500da9897307f431a11b73530bdc24"
+      }
+    ],
+    "vendor_boot": [
+      {
+        "path": "first_stage_ramdisk/fstab.default",
+        "mode": "0o100644",
+        "bytes": 11844,
+        "sha256": "9cfd597f9a9d8277469c1ad96caa35ff020dd05b680110f102a61d198267b882"
+      },
+      {
+        "path": "first_stage_ramdisk/fstab.emmc",
+        "mode": "0o100644",
+        "bytes": 10191,
+        "sha256": "5c320d346006d4f6b280928ae162a0f742f8828026356ab5431189ee3562a43c"
+      }
+    ]
+  },
+  "tool_sources": {
+    "integration_commit": "1f827a7e2a48521534a1e8eccf115a56d91b0246",
+    "format_reference": {
+      "repository": "https://android.googlesource.com/platform/system/tools/mkbootimg",
+      "commit": "d2bb0af5ba6d3198a3e99529c97eda1be0b5a093",
+      "path": "include/bootimg/bootimg.h",
+      "sha256": "9adba595989e15b3343969cdc508df666e0c05d3b8a38aa362bd9945302c814e",
+      "bytes": 17317
+    },
+    "boot_layout_sha256": "0452bb432072ae7e4d0e11e7fbf63a9f6e32e24b2acf727dd182621015a22e0c",
+    "structure_inspection_script_sha256": "a0612eba3ad015d1a2a5fe4c9c70fbf25bc06be47a93cf48381b93b8f68cb3a0"
+  },
+  "whole_ota_zip_sha256_verified": false,
+  "signature_authenticity_verified": false,
+  "physical_partition_geometry_verified": false,
+  "physical_device_selection_verified": false,
+  "firmware_executed": false,
+  "harmonyos7_boot_verified": false,
+  "images_assembled": false
+}
