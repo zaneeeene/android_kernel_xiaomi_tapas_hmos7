@@ -83,3 +83,9 @@ retained locally under ignored `work/module-abi-audit/`:
 `alternative-provider-comparison.json`. The earlier 394-module ELF/release
 result remains valid for its stated limited scope. Complete CRC/provider
 closure and full-vendor coverage remain unverified.
+
+The subsequent [explicit metadata audit](module-abi-audit.md) implements a
+read-only check for a caller-selected load set from one checksum-indexed build
+artifact. It checks actual module export metadata and selected-provider CRC,
+namespace/license and dependency closure. Its passing small same-run examples
+do not constitute a complete Tapas load set or an executed module-load test.
