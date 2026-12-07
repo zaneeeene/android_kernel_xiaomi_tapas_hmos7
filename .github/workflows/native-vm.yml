@@ -1,0 +1,227 @@
+name: Disposable native QEMU runtime (not Tapas boot)
+run-name: Native VM / source run ${{ inputs.run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Successful same-repository native kernel-baseline run ID; current stack required'
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: native-vm-${{ github.ref }}-${{ inputs.run_id }}
+  cancel-in-progress: false
+jobs:
+  native-vm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      SOURCE_RUN_ID: ${{ inputs.run_id }}
+      CANDIDATE_DIR: ${{ runner.temp }}/native-vm-candidate
+      VM_EVIDENCE: ${{ runner.temp }}/native-vm-evidence
+      GH_TOKEN: ${{ github.token }}
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve successful same-repository source run
+        id: source
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$VM_EVIDENCE"
+          [[ "$SOURCE_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]] || { echo 'Invalid source run ID' >&2; exit 2; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > "$VM_EVIDENCE/source-run.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts?per_page=100" > "$VM_EVIDENCE/source-artifacts.json"
+          python3 - <<'PY'
+          # BEGIN source-run-verifier
+          import json
+          import os
+          from pathlib import Path
+          import re
+
+          evidence = Path(os.environ['VM_EVIDENCE'])
+          run_id = os.environ['SOURCE_RUN_ID']
+          repository = os.environ['GITHUB_REPOSITORY']
+          if not re.fullmatch(r'[1-9][0-9]{0,19}', run_id):
+              raise ValueError('Invalid source run ID')
+          source = json.loads((evidence / 'source-run.json').read_text())
+          if (str(source.get('id')) != run_id
+                  or source.get('repository', {}).get('full_name') != repository
+                  or source.get('head_repository', {}).get('full_name') != repository
+                  or source.get('path') != '.github/workflows/kernel-baseline.yml'
+                  or source.get('event') != 'workflow_dispatch'
+                  or source.get('status') != 'completed'
+                  or source.get('conclusion') != 'success'
+                  or not re.fullmatch(r'[0-9a-f]{40}', source.get('head_sha', ''))):
+              raise ValueError('Require a successful same-repository manual kernel-baseline run')
+          pages = json.loads((evidence / 'source-artifacts.json').read_text())
+          artifacts = [item for page in pages for item in page['artifacts']]
+          pattern = rf'baseline-(gate4|media|vendor-modules|full)-{run_id}-not-a-rom'
+          candidates = [item for item in artifacts if re.fullmatch(pattern, item.get('name', ''))]
+          if len(candidates) != 1:
+              raise ValueError('Require exactly one unambiguous source-run baseline artifact')
+          artifact = candidates[0]
+          origin = artifact.get('workflow_run', {})
+          if (artifact.get('expired') is not False
+                  or not isinstance(artifact.get('id'), int) or artifact['id'] <= 0
+                  or not isinstance(artifact.get('size_in_bytes'), int) or artifact['size_in_bytes'] <= 0
+                  or str(origin.get('id')) != run_id
+                  or origin.get('head_sha') != source['head_sha']):
+              raise ValueError('Artifact is expired, invalid, or belongs to another source run')
+          selection = {'schema': 1, 'repository': repository, 'run_id': run_id,
+                       'source_sha': source['head_sha'], 'source_run_attempt': source['run_attempt'],
+                       'workflow': 'kernel-baseline.yml', 'artifact_id': artifact['id'],
+                       'artifact_name': artifact['name'],
+                       'scope': re.fullmatch(pattern, artifact['name']).group(1)}
+          (evidence / 'selection.json').write_text(json.dumps(selection, indent=2) + '\n')
+          with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
+              for key in ('artifact_name', 'artifact_id', 'scope', 'source_sha'):
+                  output.write(f'{key}={selection[key]}\n')
+          print(json.dumps(selection, indent=2))
+          # END source-run-verifier
+          PY
+      - name: Download selected source-run artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.source.outputs.artifact_name }}
+          path: ${{ env.CANDIDATE_DIR }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.run_id }}
+      - name: Verify checksums, source identity and current native stack
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          # BEGIN candidate-verifier
+          import hashlib
+          import importlib.util
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+
+          evidence = Path(os.environ['VM_EVIDENCE'])
+          candidate = Path(os.environ['CANDIDATE_DIR']).absolute()
+          if candidate.is_symlink() or not candidate.is_dir():
+              raise ValueError('Candidate must be a regular downloaded artifact directory')
+          selection = json.loads((evidence / 'selection.json').read_text())
+          if (selection['repository'] != os.environ['GITHUB_REPOSITORY']
+                  or selection['run_id'] != os.environ['SOURCE_RUN_ID']):
+              raise ValueError('Source selection does not match this workflow request')
+          files = {}
+          for path in candidate.rglob('*'):
+              if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                  raise ValueError('Artifact contains a symlink or non-regular entry')
+              if path.is_file() and path.relative_to(candidate).as_posix() != 'SHA256SUMS':
+                  files[path.relative_to(candidate).as_posix()] = path
+          checksum_file = candidate / 'SHA256SUMS'
+          if not checksum_file.is_file() or checksum_file.stat().st_size > 8 * 1024 * 1024:
+              raise ValueError('Missing or excessive SHA256SUMS')
+          expected = {}
+          for line in checksum_file.read_text().splitlines():
+              match = re.fullmatch(r'([0-9a-f]{64})  (.+)', line)
+              if not match:
+                  raise ValueError('Malformed checksum record')
+              checksum, name = match.groups()
+              if (PurePosixPath(name).is_absolute() or '\\' in name or '\x00' in name
+                      or any(part in ('', '.', '..') for part in name.split('/'))
+                      or name in expected or name == 'SHA256SUMS'):
+                  raise ValueError('Unsafe or duplicate checksum path')
+              expected[name] = checksum
+          if not expected or set(expected) != set(files):
+              raise ValueError('Checksum index must cover exactly every downloaded artifact file')
+          for name, path in files.items():
+              with path.open('rb') as stream:
+                  observed = hashlib.file_digest(stream, 'sha256').hexdigest()
+              if observed != expected[name]:
+                  raise ValueError('Artifact checksum mismatch: ' + name)
+          scope = json.loads((candidate / 'run-scope.json').read_text())
+          if (scope.get('native_abi_candidate') is not True
+                  or scope.get('scope') != selection['scope']
+                  or str(scope.get('run_id')) != selection['run_id']
+                  or scope.get('commit') != selection['source_sha']
+                  or scope.get('repository') != selection['repository']
+                  or scope.get('workflow') != selection['workflow']):
+              raise ValueError('Require matching native candidate/run ID/repository/source SHA metadata')
+          spec = importlib.util.spec_from_file_location('workflow_native_vm',
+                     Path(os.environ['GITHUB_WORKSPACE']) / 'tools/native_vm.py')
+          vm = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(vm)
+          kernel = candidate / 'build/k618/out-gki/arch/arm64/boot/Image'
+          config = candidate / 'build/k618/out-gki/.config'
+          receipt = candidate / 'build/k618/ws/common/.hmos-native-stack.json'
+          native = vm.verify_native(config, receipt)
+          image = vm.kernel_image(kernel)
+          for name in ('linux/access_tokenid.h', 'linux/android/binder.h'):
+              vm.regular(candidate / 'exported-uapi/include' / name)
+          result = {'schema': 1, 'status': 'source-validated-not-run', **selection,
+                    'harness_source_sha': os.environ['GITHUB_SHA'],
+                    'checksum_index_sha256': vm.digest(checksum_file),
+                    'verified_file_count': len(files), 'kernel': image, 'native_stack': native,
+                    'kernel_config_modified': False, 'native_runtime_test_passed': False,
+                    'physical_tapas_tested': False, 'harmonyos7_abi_verified': False,
+                    'selinux_enforcement_tested': False}
+          (evidence / 'source-validation.json').write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result, indent=2))
+          # END candidate-verifier
+          PY
+      - name: Install disposable ARM64 VM build and runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-arm gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+      - name: Prepare static guest programs using unchanged native candidate
+        run: |
+          set -euo pipefail
+          python3 tools/native_vm.py prepare \
+            --kernel "$CANDIDATE_DIR/build/k618/out-gki/arch/arm64/boot/Image" \
+            --config "$CANDIDATE_DIR/build/k618/out-gki/.config" \
+            --stack-receipt "$CANDIDATE_DIR/build/k618/ws/common/.hmos-native-stack.json" \
+            --uapi-include "$CANDIDATE_DIR/exported-uapi/include" \
+            --cc aarch64-linux-gnu-gcc \
+            --output "$VM_EVIDENCE/bundle" \
+            --disposable-test-kernel 2>&1 | tee "$VM_EVIDENCE/prepare.log"
+      - name: Run permissive disposable QEMU native-interface test
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 tools/native_vm.py run \
+            --bundle "$VM_EVIDENCE/bundle" \
+            --output "$VM_EVIDENCE/run" \
+            --qemu qemu-system-aarch64 --timeout 180 \
+            --disposable-test-kernel 2>&1 | tee "$VM_EVIDENCE/run.log"
+      - name: Record narrow evidence boundary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          evidence = Path(os.environ['VM_EVIDENCE'])
+          result = evidence / 'run/result.json'
+          status = json.loads(result.read_text()).get('status', 'unknown') if result.is_file() else 'not completed'
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
+              summary.write('## Disposable native-interface QEMU test\n\n')
+              summary.write('Source kernel workflow run: `' + os.environ['SOURCE_RUN_ID'].replace('`', '') + '`.\n\n')
+              summary.write('VM result: **' + status + '**. Inspect the job outcome and retained receipts/logs.\n\n')
+              summary.write('The selected Image and final config are unchanged. The guest uses enforcing=0 and no SELinux policy. '
+                            'This is no proof of SELinux enforcement, physical Tapas boot, working drivers, '
+                            'full Binder transaction identity propagation or commercial HarmonyOS 7 compatibility. '
+                            'No phone, donor userspace or firmware is executed.\n')
+          PY
+      - name: Retain source selection, hashes, build diagnostics and VM console
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-vm-${{ github.run_id }}-not-device-proof
+          path: ${{ env.VM_EVIDENCE }}/
+          include-hidden-files: true
+          compression-level: 1
+          if-no-files-found: warn
+          retention-days: 14
