@@ -156,6 +156,8 @@ jobs:
               paths.update(attempt / name for name in (
                   'source-inventory.json', 'adapted-source-inventory.json',
                   'vendor-config.h', 'build.sh', 'build.log', 'result.json'))
+              paths.update(attempt / 'audio-kernel' / name for name in (
+                  'Module.symvers', 'modules.order'))
           paths.add(root / 'k618/ws/common/.hmos-native-stack.json')
           # Preserve actual source-only provider receipts and complete C/header
           # snapshots for both variants, including failed compile diagnostics.
@@ -175,6 +177,12 @@ jobs:
 
           modules = []
           for tree in (out, root / 'k618/soc', root / 'k618/tpmods'):
+              if tree.is_dir():
+                  modules.extend(p for p in tree.rglob('*.ko') if p.is_file() and not p.is_symlink())
+          # Retain fresh attempt outputs even when later validation fails.
+          # Archive presence is diagnostic evidence, never successful coverage.
+          for attempt in (root / 'k618/audio-attempts').glob('attempt-*'):
+              tree = attempt / 'audio-kernel'
               if tree.is_dir():
                   modules.extend(p for p in tree.rglob('*.ko') if p.is_file() and not p.is_symlink())
           if modules:

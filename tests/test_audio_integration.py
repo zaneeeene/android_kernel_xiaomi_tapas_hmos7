@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: MIT
 """Exercise the generated audio entry point without a compiler or kernel run."""
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
+import sys
+import tarfile
 import tempfile
+import textwrap
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +86,42 @@ class AudioIntegrationTests(unittest.TestCase):
         self.assertIn("inputs.scope == 'vendor-modules' || inputs.scope == 'audio' || inputs.scope == 'full'", text)
         self.assertLess(text.index('kernel vendor-modules'), text.index('kernel audio'))
         self.assertLess(text.index('kernel audio'), text.index('tools/hmos.py audit-kernel'))
+
+    def test_hosted_collector_keeps_actual_audio_symvers_and_unpublished_module_evidence(self):
+        text = (ROOT / '.github/workflows/kernel-baseline.yml').read_text()
+        block = text.split('      - name: Collect Image, modules and diagnostics\n', 1)[1]
+        script = textwrap.dedent(re.search(
+            r"(?ms)^          /usr/bin/python3 - <<'PY'\n(.*?)^          PY$", block)[1])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / 'build'; dest = Path(temporary) / 'artifact'; dest.mkdir()
+            attempt = root / 'k618/audio-attempts/attempt-fixture'
+            source = attempt / 'audio-kernel'; source.mkdir(parents=True)
+            # Explicit non-ELF evidence tests collection, never module validity.
+            (source / 'partial.ko').write_bytes(b'fixture partial output; never loaded')
+            (source / 'Module.symvers').write_text('fixture symbol table\n')
+            (source / 'modules.order').write_text(str(source / 'partial.ko') + '\n')
+            failed = {'status': 'compile-failed', 'all_required_modules_compiled': False}
+            (attempt / 'result.json').write_text(json.dumps(failed))
+            (root / 'tapas-audio-report.json').write_text(json.dumps(failed))
+            env = dict(os.environ, BUILD_ROOT=str(root), ARTIFACTS=str(dest), BUILD_SCOPE='audio',
+                       GITHUB_SHA='a' * 40, GITHUB_RUN_ID='123',
+                       GITHUB_REPOSITORY='fixture/tapas', NATIVE_ABI='true')
+            subprocess.run([sys.executable, '-c', script], cwd=ROOT, env=env,
+                           check=True, capture_output=True, text=True)
+            prefix = 'build/k618/audio-attempts/attempt-fixture/'
+            self.assertEqual((dest / (prefix + 'audio-kernel/Module.symvers')).read_bytes(),
+                             (source / 'Module.symvers').read_bytes())
+            self.assertEqual((dest / (prefix + 'audio-kernel/modules.order')).read_bytes(),
+                             (source / 'modules.order').read_bytes())
+            self.assertEqual(json.loads((dest / 'build/tapas-audio-report.json').read_text()), failed)
+            self.assertEqual(json.loads((dest / (prefix + 'result.json')).read_text()), failed)
+            with tarfile.open(dest / 'rebuilt-modules.tar.gz', 'r:gz') as archive:
+                member, = archive.getmembers()
+                self.assertEqual(member.name, 'k618/audio-attempts/attempt-fixture/audio-kernel/partial.ko')
+                self.assertEqual(archive.extractfile(member).read(), (source / 'partial.ko').read_bytes())
+            for line in (dest / 'SHA256SUMS').read_text().splitlines():
+                expected, name = line.split('  ', 1)
+                self.assertEqual(hashlib.sha256((dest / name).read_bytes()).hexdigest(), expected)
 
 
 if __name__ == '__main__':

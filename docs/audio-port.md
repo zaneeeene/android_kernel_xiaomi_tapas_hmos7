@@ -254,6 +254,13 @@ Other retained files include `source.tar`, `source-inventory.json`,
 `adapted-source-inventory.json`, `vendor-config.h`, `build.sh` and
 `build.log`. Successful compilation is not claimed in this document.
 
+The hosted collector also retains the actual attempt's `audio-kernel/Module.symvers`
+and `modules.order`, and includes its fresh `.ko` files in the diagnostic module
+archive even if a later validation step fails. This makes same-attempt offline
+export/import CRC review possible. Archive presence alone never satisfies the
+audio gate or the driver matrix. Build `47815297557` predates this retention
+change; inspect its actual retained members before assuming these inputs exist.
+
 Host validation commands are:
 
 ```sh
