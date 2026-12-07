@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/magic.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -14,11 +15,18 @@
 #include <sys/sysmacros.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
+#include <sys/vfs.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #ifndef HMOS_VM_NONCE
 #define HMOS_VM_NONCE "compile-only-unconfigured"
+#endif
+#ifndef HMOS_VM_BINDERFS
+#define HMOS_VM_BINDERFS 0
+#endif
+#if HMOS_VM_BINDERFS != 0 && HMOS_VM_BINDERFS != 1
+#error "HMOS_VM_BINDERFS must match the selected kernel configuration"
 #endif
 
 #define PREFIX "HMOS_NATIVE_VM_V1 "
@@ -70,6 +78,38 @@ static void class_device(const char *class_name, const char *name, const char *t
         fail("invalid-device-number");
     }
     device(target, major_number, minor_number);
+}
+
+static void binder_device(void)
+{
+#if HMOS_VM_BINDERFS
+    struct stat identity;
+    struct statfs filesystem;
+    int fd;
+
+    if (mkdir("/dev/binderfs", 0700) != 0)
+        fail("mkdir-binderfs");
+    mount_fs("binder", "/dev/binderfs", "binder", MS_NOSUID | MS_NOEXEC, NULL);
+    /* This ACK creates CONFIG_ANDROID_BINDER_DEVICES when binderfs mounts.
+     * Keep its real inode: mknod outside binderfs loses binder's i_private. */
+    fd = open("/dev/binderfs/binder", O_RDWR | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
+        fail("binderfs-open");
+    if (fstat(fd, &identity) != 0)
+        fail("binderfs-stat");
+    if (fstatfs(fd, &filesystem) != 0)
+        fail("binderfs-statfs");
+    if (!S_ISCHR(identity.st_mode) || filesystem.f_type != BINDERFS_SUPER_MAGIC) {
+        errno = ENODEV;
+        fail("binderfs-device-identity");
+    }
+    if (close(fd) != 0)
+        fail("binderfs-close");
+    if (symlink("binderfs/binder", "/dev/binder") != 0)
+        fail("binderfs-alias");
+#else
+    class_device("misc", "binder", "/dev/binder");
+#endif
 }
 
 static bool disposable_bootarg(void)
@@ -189,7 +229,7 @@ int main(void)
     }
     fclose(file);
     class_device("misc", "access_token_id", "/dev/access_token_id");
-    class_device("misc", "binder", "/dev/binder");
+    binder_device();
     if (mkdir("/dev/hdf", 0750) != 0)
         fail("mkdir-hdf");
     class_device("hdf", "dev_mgr", "/dev/hdf/dev_mgr");

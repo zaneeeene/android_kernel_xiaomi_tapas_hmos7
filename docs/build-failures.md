@@ -501,3 +501,84 @@ bytes with GitHub-reported ZIP digest
 It expires `2026-12-21T07:58:57Z`, was downloaded once to
 `local/builds/47775815633/`, and all four listed checksums passed. It contains
 only host/workspace/scope diagnostics and an empty module list.
+
+## 2026-12-07 — Native HDF compile passed; first VM exposed a Binderfs assumption
+
+Source run [47777240874](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47777240874)
+at `41142594abbefaba3aa2e9a47c0549849b0a3213` reached success at
+`2026-12-07T08:32:22Z`. Hosted validation ran 142 tests with one offline-cache
+skip and no failures. The early real Kbuild target compiled all 77 HDF C units,
+then the complete first-stage kernel build and exported-UAPI layout test passed.
+The four-patch stack digest is
+`203f8f5611b59bb6700c6230507a9619cc3fb40c7b452db581eb1e869b2046af`;
+HDF patch 0003 is `0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e`.
+The resulting ARM64 Image has 44,583,424 bytes and SHA-256
+`8c5239e0783cdc2a7e946564895ef80f1a7ae3316cc40e35131ecd97fb1d2c33`.
+Its final config digest is
+`52c3763e1174f5398aeedd6ff97fa38910422b067a175f9ae6fd6f15fcc03bde`.
+The structured compile-only record is `provenance/native-kernel-47777240874.json`.
+
+Artifact `baseline-gate4-47777240874-not-a-rom`, ID `16042133182`, is
+95,966,050 bytes with GitHub-reported ZIP digest
+`sha256:70291eb84494d2ff9745bb633fe8b3ebf705c1703d72519bed719da7fe12cd4c`.
+It expires `2026-12-21T08:32:13Z`, was downloaded once to
+`local/builds/47777240874/`, and all **1,046** checksums passed. The actual VM
+workflow's source-selection and candidate-verification scripts also passed
+against these local files. Native SoC/peripheral modules were not rebuilt by
+this first-stage scope.
+
+The first VM dispatch was rejected with HTTP 422 because `runner.temp` was
+used in job-level environment expressions. Commit `a16facb` moved directory
+selection into a shell step, with a regression executing that exact step.
+Actual VM run [47783328294](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47783328294)
+then passed source admission and static AArch64 guest compilation. Its console
+shows the real kernel reaching `/init` after registering HDF's `dev_mgr`,
+`hdf_kevent`, `devsvc_mgr` and power task queue. Guest initialization failed:
+
+```text
+operation=/sys/class/misc/binder/dev errno=2
+```
+
+The unchanged kernel enables Binderfs. Exact ACK `binder.c` suppresses static
+misc Binder registration in that mode, while `binderfs_fill_super()` creates
+the configured device names when mounted. The harness now selects its backend
+from the real config and mounts/validates Binderfs before aliasing its real
+inode. It does not change the Image or copy a Binderfs device number into a
+tmpfs device. See `native-vm.md` for source behavior and host-fixture limits.
+This correction needs a new VM result; neither interface child ran in the first
+attempt. QEMU's orderly zero exit did not turn its explicit guest FAIL into PASS.
+
+The failed VM artifact, ID `16043737240`, is 22,022,600 bytes with GitHub-reported
+ZIP digest `sha256:84d642ac1ab952c2fc7cb89498d3bbbc0c5799f46b27de16a96415c413d707b2`;
+expiry is `2026-12-21T08:46:04Z`. It was downloaded once to
+`local/builds/47783328294/`. All ten prepared bundle hashes, the preparation
+receipt and the 21,270-byte console hash were independently verified against
+its result. Console SHA-256 is
+`9a3ea9fcbaebd735b4c240f0908de7737b51cfc61c61407ff9f5c26ac9ba4a73`.
+
+## 2026-12-07 — Audio export rejected the already-excluded OEM link
+
+Run [47777247285](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47777247285),
+also at `41142594…`, passed vendor compilation and reached terminal failure at
+`2026-12-07T08:32:26Z`. Audio preparation reported
+`Unsupported/unsafe audio Git entry: oplus` before invoking make.
+The exact pinned subtree contains a mode-120000 link with 27 target bytes
+`../../../oplus/kernel/audio`, blob `7376bd1c65c0da378ef8caacbbafdc093fa05a13`.
+This is the OEM feature already excluded by four recorded scope edits.
+
+Commit `205f43c` verifies and records that exact pinned entry, omits it without
+following/materializing it, and continues rejecting changed/additional links,
+gitlinks and unsafe/duplicate entries. An actual export verified all 418 regular
+blobs from tree `3c8d0b48924443b53c15195677b6907a263c10d9`; all four scope
+anchors and exact 25-module selection passed. No selected Kbuild enters the
+omitted tree; remaining conditional source includes depend on options absent
+from the same-run GKI/SoC and selected Bengal config. This is source preparation,
+not an audio compiler or runtime result. One fresh audio run, `47783780352`,
+was dispatched at that corrected commit; mixer candidates remain inactive.
+
+Artifact `baseline-audio-47777247285-not-a-rom`, ID `16042656465`, is
+121,985,904 bytes with GitHub-reported ZIP digest
+`sha256:be9c1b6a4642fff4592941caf8bee3d62c24bd5b936068df5a8374570643a3ee`.
+It expires `2026-12-21T08:32:13Z`, was downloaded once to
+`local/builds/47777247285/`, and all 41 listed checksums passed. Its audio
+report has `build_exit_code=null` and no partial module paths.

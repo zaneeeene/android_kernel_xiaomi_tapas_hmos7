@@ -59,7 +59,10 @@ manifest, and its required config symbols must remain built in. The VM also
 requires built-in ARM64/OF/PSCI, initrd/ELF, procfs/sysfs/tmpfs, PL011 and its
 console, and SELinux DEVELOP support. `CONFIG_ANDROID_BINDER_DEVICES` must
 include `binder`; the Rust Binder alternative must remain disabled as required
-by the candidate stack. A forced kernel command line is refused.
+by the candidate stack. The unchanged `CONFIG_ANDROID_BINDERFS` selects the
+guest's Binder backend through the recorded `HMOS_VM_BINDERFS=0/1` compile
+argument. Preparation records that backend, and run admission rechecks the
+metadata against the actual configuration. A forced kernel command line is refused.
 
 ## Guest initialization and policy boundary
 
@@ -77,12 +80,26 @@ before mounting anything. It requires the disposable boot argument and QEMU
 virt's device-tree compatible string. It mounts procfs, sysfs and memory-backed
 `/dev` and `/tmp`. Because the unchanged GKI configuration disables devtmpfs,
 it obtains the actual major/minor numbers from
-`/sys/class/misc/access_token_id/dev`, `/sys/class/misc/binder/dev`,
-`/sys/class/hdf/dev_mgr/dev` and `/sys/class/hdf/hdf_kevent/dev` before creating
-the corresponding nodes in guest tmpfs. It creates `/dev/hdf` only inside that
-guest mount. It never guesses HDF's dynamic major or any dynamic minor number,
-or enables fake-success devices. The HDF child independently compares its
-opened character nodes against the real sysfs numbers.
+`/sys/class/misc/access_token_id/dev`, `/sys/class/hdf/dev_mgr/dev` and
+`/sys/class/hdf/hdf_kevent/dev` before creating the corresponding nodes in
+guest tmpfs. It creates `/dev/hdf` only inside that guest mount. The HDF child
+independently compares its opened character nodes against the real sysfs numbers.
+
+Binder uses its actual configured backend. With Binderfs disabled, the guest
+uses `/sys/class/misc/binder/dev` in the same way. With Binderfs enabled, this
+ACK deliberately omits static misc Binder registration. The guest mounts
+filesystem type `binder` at `/dev/binderfs`, with NOSUID and NOEXEC but not
+NODEV. The exact ACK's `binderfs_fill_super()` automatically creates the
+configured `binder,hwbinder,vndbinder` names. Its same-revision documentation
+and Kconfig help saying that only `binder-control` initially exists are stale
+relative to that implementation. No `BINDER_CTL_ADD` is needed for this config.
+The guest opens the actual `binder` node with `O_NOFOLLOW`, checks its character
+type and Binderfs superblock magic, closes it, then creates the relative alias
+`/dev/binder -> binderfs/binder` inside guest tmpfs. Copying a Binderfs device
+number into a tmpfs `mknod` would lose the inode-private Binder device context;
+the alias preserves the real inode. Any mount, open, identity or alias failure
+stops the test. The magic constant is compiled from the selected kernel's
+exported `linux/magic.h`; no major/minor number is guessed.
 
 This disposable VM deliberately loads no SELinux policy and passes
 `enforcing=0`. The inspected GKI config has SELinux DEVELOP enabled but
@@ -197,3 +214,30 @@ separate QEMU command above and its retained evidence.
 against local fixtures, including foreign/failed runs, stale stack receipts,
 false native metadata, source/run mismatches, tampering and unsafe checksum
 paths. Its Image fixture is never booted.
+
+`tests/test_vm_binder_device.py` compiles the actual guest Binder-selector
+function in both backend modes with explicit host syscall fixtures. It checks
+mount flags and ordering, the real-node/relative-alias paths, non-character and
+wrong-filesystem rejection and syscall failures. Both complete guest variants
+also compile without running. These fixtures are not a Binderfs runtime pass.
+
+## Recorded first runtime attempt
+
+Native source run `47777240874` successfully built the current four-patch
+candidate with HDF patch digest `0960dd91…`. All 1,046 artifact checksums and
+the actual current-stack admission passed locally and in VM run `47783328294`.
+The selected Image SHA-256 is
+`8c5239e0783cdc2a7e946564895ef80f1a7ae3316cc40e35131ecd97fb1d2c33`.
+The VM workflow initially could not dispatch because job-level environment
+expressions incorrectly used `runner.temp`. Commit `a16facb` moved directory
+selection into a shell step; the real run then passed source verification,
+dependency installation and static guest compilation.
+
+That first VM boot reached `/init`; the console records HDF class registration,
+the real `dev_mgr`, `hdf_kevent` and `devsvc_mgr` nodes and the HDF PM task queue.
+PID 1 then correctly failed at `/sys/class/misc/binder/dev` with errno 2: its
+old static-only expectation did not match the unchanged `BINDERFS=y` kernel.
+Neither self-test child ran, and the result remains **failed**, despite orderly
+QEMU poweroff with status zero. The config-selected Binderfs handling above
+repairs that harness assumption and requires a separate fresh VM result.
+Kernel boot observations are not a passing token/Binder/HDF test or Tapas boot.

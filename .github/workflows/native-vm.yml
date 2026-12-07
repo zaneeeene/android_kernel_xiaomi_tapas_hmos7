@@ -163,7 +163,7 @@ jobs:
           receipt = candidate / 'build/k618/ws/common/.hmos-native-stack.json'
           native = vm.verify_native(config, receipt)
           image = vm.kernel_image(kernel)
-          for name in ('linux/access_tokenid.h', 'linux/android/binder.h'):
+          for name in ('linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h'):
               vm.regular(candidate / 'exported-uapi/include' / name)
           result = {'schema': 1, 'status': 'source-validated-not-run', **selection,
                     'harness_source_sha': os.environ['GITHUB_SHA'],

@@ -4,8 +4,13 @@ This is a source port of the real OpenHarmony HDF kernel framework, not a
 working commercial HarmonyOS 7 device port. Patch
 `patches/linux-6.18/0003-hdf-core-6.18.patch` adds the framework and Linux
 transport to the pinned ACK 6.18 tree after patches 0001 and 0002. The kernel
-compile, VM/device execution, commercial donor interoperability and Tapas
-hardware support are unverified. No phone write was performed.
+compile passed in source run `47777240874`, including all 77 HDF C units and
+full kernel linking. Its first QEMU boot registered the HDF services but failed
+in guest initialization before either interface self-test. VM test success,
+device execution, commercial donor interoperability and Tapas hardware support
+remain unverified. No phone write was performed. The compile record is
+`provenance/native-kernel-47777240874.json`; `native-vm.md` records the failed
+first runtime attempt and its separate harness correction.
 
 ## Source boundary and licenses
 
@@ -302,10 +307,11 @@ outstanding. Merely creating correctly named files would not close those gaps.
 The local check applies the native series after the bootstrap's exact KernelSU
 edits to the exact ACK sparse inputs, checks all 173 installed file hashes,
 and checks all 77 Kbuild source paths. It proves source application/object
-closure only. Workspace checks and the existing 42 tests passed before series
-integration. A complete ARM64 6.18 compile is required next; isolated
-`drivers/hdf/` object compilation can locate early failures but cannot replace
-full vmlinux linking and symbol checks.
+closure only. Workspace checks and the then-existing 42 tests passed before
+series integration. Subsequent source run `47777240874` passed the complete
+ARM64 6.18 build, not only the isolated `drivers/hdf/` target. That result is
+specific to its recorded stack; the separate inactive event-delivery repairs
+have no kernel compiler or runtime evidence yet.
 
 After a successful compile, run actual VM tests for node publication, manager
 queries, event listener start/stop/wakeup/exit, malformed pointers/sizes, queue

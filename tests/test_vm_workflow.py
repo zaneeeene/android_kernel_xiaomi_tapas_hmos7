@@ -104,7 +104,7 @@ class VmWorkflowTests(unittest.TestCase):
         config += ''.join('# CONFIG_' + key + ' is not set\n'
                           for key in stack.get('config_disable', []))
         self.write_file('build/k618/out-gki/.config', config)
-        for header in ('linux/access_tokenid.h', 'linux/android/binder.h'):
+        for header in ('linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h'):
             self.write_file('exported-uapi/include/' + header, 'fixture header; never compiled\n')
         self.checksums()
 

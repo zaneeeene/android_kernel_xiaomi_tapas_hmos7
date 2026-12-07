@@ -119,7 +119,7 @@ class NativeVmTests(unittest.TestCase):
             data = bytearray(64); data[56:60] = b'ARM\x64'; path.write_bytes(data)
             self.assertEqual(vm.kernel_image(path)['machine'], 'aarch64')
 
-    def test_requires_native_marker_builtin_console_and_static_binder(self):
+    def test_requires_native_marker_builtin_console_and_named_binder(self):
         with tempfile.TemporaryDirectory() as tmp:
             config, marker = self.config_and_receipt(Path(tmp))
             before = config.read_bytes()
@@ -140,6 +140,17 @@ class NativeVmTests(unittest.TestCase):
             marker.write_text(json.dumps(record))
             with self.assertRaises(ValueError):
                 vm.verify_native(config, marker)
+
+    def test_binder_backend_is_selected_from_unchanged_kernel_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config, marker = self.config_and_receipt(Path(tmp))
+            original = config.read_text()
+            for setting, expected in [('# CONFIG_ANDROID_BINDERFS is not set', 'misc'),
+                                      ('CONFIG_ANDROID_BINDERFS=y', 'binderfs')]:
+                config.write_text(original + setting + '\n')
+                before = config.read_bytes()
+                self.assertEqual(vm.verify_native(config, marker)['binder_device_backend'], expected)
+                self.assertEqual(config.read_bytes(), before)
 
     def test_output_never_overwrites_existing_files_or_symlinks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -163,10 +174,11 @@ class NativeVmTests(unittest.TestCase):
     def test_preparation_never_runs_guest_and_run_rechecks_archive_composition(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); config, marker = self.config_and_receipt(root)
+            config.write_text(config.read_text() + 'CONFIG_ANDROID_BINDERFS=y\n')
             image = root / 'Image'; data = bytearray(64); data[56:60] = b'ARM\x64'
             image.write_bytes(data)
             uapi = root / 'uapi'
-            for name in ('linux/access_tokenid.h', 'linux/android/binder.h'):
+            for name in ('linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h'):
                 path = uapi / name; path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('unit header fixture\n')
             commands = []
@@ -194,11 +206,21 @@ class NativeVmTests(unittest.TestCase):
             for executable in ('init', 'hdf-selftest'):
                 command = next(item for item in commands if item[-1] == str(bundle / executable))
                 self.assertIn(nonce_flag, command)
+            init_command = next(item for item in commands if item[-1] == str(bundle / 'init'))
+            self.assertIn('-DHMOS_VM_BINDERFS=1', init_command)
+            self.assertEqual(init_command[init_command.index('-I') + 1], str(uapi))
+            self.assertEqual(result['native_stack']['binder_device_backend'], 'binderfs')
             self.assertEqual((bundle / 'hdf-selftest.c').read_bytes(), vm.HDF_SELFTEST.read_bytes())
             self.assertEqual(vm.verify_bundle(bundle)['files'], result['files'])
             # Old bundles cannot silently skip the HDF executable or its source.
             receipt_path = bundle / 'prepare.json'
             original_receipt = receipt_path.read_bytes()
+            receipt = json.loads(original_receipt)
+            receipt['native_stack']['binder_device_backend'] = 'misc'
+            receipt_path.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, 'selected native configuration'):
+                vm.verify_bundle(bundle)
+            receipt_path.write_bytes(original_receipt)
             receipt = json.loads(original_receipt)
             receipt['files'].pop('hdf-selftest')
             receipt_path.write_text(json.dumps(receipt))

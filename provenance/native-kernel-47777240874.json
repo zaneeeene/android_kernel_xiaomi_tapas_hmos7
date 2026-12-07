@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-07T08:55:26.441405+00:00",
+  "target": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "device": "tapas"
+  },
+  "scope": "native-token-binder-hdf-first-stage-kernel-compile-only",
+  "repository": "zaneeeene/android_kernel_xiaomi_tapas_hmos7",
+  "workflow": "kernel-baseline.yml",
+  "run_id": "47777240874",
+  "source_commit": "41142594abbefaba3aa2e9a47c0549849b0a3213",
+  "conclusion": "success",
+  "completed_at": "2026-12-07T08:32:22Z",
+  "integration_commit": "1f827a7e2a48521534a1e8eccf115a56d91b0246",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "kernel_release": "6.18.32-4k-gff4a6c3bb0f4-dirty",
+  "stack_sha256": "203f8f5611b59bb6700c6230507a9619cc3fb40c7b452db581eb1e869b2046af",
+  "patches": [
+    {
+      "path": "0001-ohos-access-token-binder-6.18.patch",
+      "sha256": "42eb3d7adf2622c20e70aea77f34ca8f7cc9465b9037cfc4b15e40dbae676016",
+      "outcome": "applied"
+    },
+    {
+      "path": "0002-ohos-binder-oneway-sender-info-6.18.patch",
+      "sha256": "3a4ed50157f9ec775fb455102139a4c65d342417dd1b1f579725e1ddc12e0ca8",
+      "outcome": "applied"
+    },
+    {
+      "path": "0003-hdf-core-6.18.patch",
+      "sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
+      "outcome": "applied"
+    },
+    {
+      "path": "0004-hmos7-ipc-wire-and-feature-negotiation.patch",
+      "sha256": "b84b392b0cf9bf0400c7dbe1bfd20bdc91d12ebc4f144e053ee5bc79784dfcb4",
+      "outcome": "applied"
+    }
+  ],
+  "hdf_compilation_units": 77,
+  "full_kernel_build_passed": true,
+  "image": {
+    "machine": "aarch64",
+    "bytes": 44583424,
+    "sha256": "8c5239e0783cdc2a7e946564895ef80f1a7ae3316cc40e35131ecd97fb1d2c33"
+  },
+  "config_sha256": "52c3763e1174f5398aeedd6ff97fa38910422b067a175f9ae6fd6f15fcc03bde",
+  "native_stack_receipt_sha256": "a68baf5bc1146557b61555847034f592293abaebe478161a7741ebcc47630529",
+  "host_uapi_layout_result": "PASS: donor and legacy token/Binder ioctl numbers, widths, offsets match pinned source",
+  "artifact": {
+    "id": 16042133182,
+    "name": "baseline-gate4-47777240874-not-a-rom",
+    "size_in_bytes": 95966050,
+    "digest": "sha256:70291eb84494d2ff9745bb633fe8b3ebf705c1703d72519bed719da7fe12cd4c",
+    "expires_at": "2026-12-21T08:32:13Z"
+  },
+  "local_artifact_directory": "local/builds/47777240874",
+  "artifact_checksum_index_sha256": "51c98fd2252956c2ee558f22c8dd04185c7ea6b77a943724138d90ada1e62c5b",
+  "artifact_files_checksum_verified": 1046,
+  "native_runtime_test_passed": false,
+  "commercial_harmonyos7_abi_verified": false,
+  "harmonyos7_boot_verified": false,
+  "physical_tapas_tested": false,
+  "all_drivers_verified": false,
+  "flashable_image_produced": false,
+  "boundary": "First-stage C Binder/token/HDF kernel compile; no native SoC/peripheral module rebuild or passing guest/device test is established."
+}

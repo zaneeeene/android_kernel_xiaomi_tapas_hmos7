@@ -116,11 +116,13 @@ def verify_native(config, receipt, stack=STACK):
     devices = next((line.split('=', 1)[1].strip('"').split(',') for line in lines
                     if line.startswith('CONFIG_ANDROID_BINDER_DEVICES=')), [])
     if 'binder' not in devices:
-        raise ValueError('VM requires the built-in static binder misc device')
+        raise ValueError('VM requires binder in CONFIG_ANDROID_BINDER_DEVICES')
+    binder_backend = 'binderfs' if 'CONFIG_ANDROID_BINDERFS=y' in lines else 'misc'
     if 'CONFIG_CMDLINE_FORCE=y' in lines:
         raise ValueError('Forced kernel command line would override disposable VM boot controls')
     return {'stack_sha256': identity, 'base_ack_commit': record['base_ack_commit'],
             'config_sha256': digest(config), 'receipt_sha256': digest(receipt),
+            'binder_device_backend': binder_backend,
             'policy': 'enforcing=0; permissive disposable VM; no SELinux policy loaded',
             'kernel_config_modified': False}
 
@@ -194,7 +196,7 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
     native = verify_native(config, stack_receipt)
     compiler = tool_path(cc)
     uapi = Path(uapi_include).absolute()
-    headers = ['linux/access_tokenid.h', 'linux/android/binder.h']
+    headers = ['linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h']
     header_hashes = {name: digest(regular(uapi / name)) for name in headers}
     destination = new_output(output)
     nonce = secrets.token_hex(16)
@@ -211,7 +213,8 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
     verify_native(destination / '.config', destination / '.hmos-native-stack.json')
     flags = ['-static', '-no-pie', '-std=c11', '-Os', '-Wall', '-Wextra', '-Werror']
     commands = [
-        [compiler, *flags, '-DHMOS_VM_NONCE="' + nonce + '"',
+        [compiler, *flags, '-I', str(uapi), '-DHMOS_VM_NONCE="' + nonce + '"',
+         '-DHMOS_VM_BINDERFS=' + ('1' if native['binder_device_backend'] == 'binderfs' else '0'),
          str(destination / 'vm-init.c'), '-o', str(destination / 'init')],
         [compiler, *flags, '-I', str(uapi), str(destination / 'access-token-selftest.c'),
          '-o', str(destination / 'access-token-selftest')],
@@ -258,7 +261,9 @@ def verify_bundle(bundle):
         if digest(regular(bundle / name)) != receipt['files'][name]:
             raise ValueError('VM artifact changed after preparation: ' + name)
     kernel_image(bundle / 'Image')
-    verify_native(bundle / '.config', bundle / '.hmos-native-stack.json')
+    native = verify_native(bundle / '.config', bundle / '.hmos-native-stack.json')
+    if receipt.get('native_stack') != native:
+        raise ValueError('VM preparation metadata differs from the selected native configuration')
     for name in ('init', 'access-token-selftest', 'hdf-selftest'):
         static_aarch64(bundle / name)
     expected = initramfs(bundle / 'init', bundle / 'access-token-selftest',
