@@ -1,0 +1,140 @@
+--- a/asoc/codecs/bolero/rx-macro.c
++++ b/asoc/codecs/bolero/rx-macro.c
+@@ -2135,7 +2135,7 @@
+ {
+ 	struct snd_soc_component *component =
+ 				snd_soc_kcontrol_component(kcontrol);
+-	int comp = ((struct soc_multi_mixer_control *)
++	int comp = ((struct soc_mixer_control *)
+ 		    kcontrol->private_value)->shift;
+ 	struct device *rx_dev = NULL;
+ 	struct rx_macro_priv *rx_priv = NULL;
+@@ -2152,7 +2152,7 @@
+ {
+ 	struct snd_soc_component *component =
+ 				snd_soc_kcontrol_component(kcontrol);
+-	int comp = ((struct soc_multi_mixer_control *)
++	int comp = ((struct soc_mixer_control *)
+ 		    kcontrol->private_value)->shift;
+ 	int value = ucontrol->value.integer.value[0];
+ 	struct device *rx_dev = NULL;
+@@ -2828,9 +2828,9 @@
+ {
+ 	struct snd_soc_component *component =
+ 				snd_soc_kcontrol_component(kcontrol);
+-	int iir_idx = ((struct soc_multi_mixer_control *)
++	int iir_idx = ((struct soc_mixer_control *)
+ 					kcontrol->private_value)->reg;
+-	int band_idx = ((struct soc_multi_mixer_control *)
++	int band_idx = ((struct soc_mixer_control *)
+ 					kcontrol->private_value)->shift;
+ 	/* IIR filter band registers are at integer multiples of 0x80 */
+ 	u16 iir_reg = BOLERO_CDC_RX_SIDETONE_IIR0_IIR_CTL + 0x80 * iir_idx;
+@@ -2850,9 +2850,9 @@
+ {
+ 	struct snd_soc_component *component =
+ 				snd_soc_kcontrol_component(kcontrol);
+-	int iir_idx = ((struct soc_multi_mixer_control *)
++	int iir_idx = ((struct soc_mixer_control *)
+ 					kcontrol->private_value)->reg;
+-	int band_idx = ((struct soc_multi_mixer_control *)
++	int band_idx = ((struct soc_mixer_control *)
+ 					kcontrol->private_value)->shift;
+ 	bool iir_band_en_status = 0;
+ 	int value = ucontrol->value.integer.value[0];
+--- a/asoc/codecs/bolero/tx-macro.c
++++ b/asoc/codecs/bolero/tx-macro.c
+@@ -807,8 +807,8 @@
+ 		snd_soc_dapm_kcontrol_widget(kcontrol);
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	struct device *tx_dev = NULL;
+@@ -832,8 +832,8 @@
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+ 	struct snd_soc_dapm_update *update = NULL;
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	u32 enable = ucontrol->value.integer.value[0];
+--- a/asoc/codecs/bolero/va-macro.c
++++ b/asoc/codecs/bolero/va-macro.c
+@@ -1107,8 +1107,8 @@
+ 		snd_soc_dapm_kcontrol_widget(kcontrol);
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	struct device *va_dev = NULL;
+@@ -1132,8 +1132,8 @@
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+ 	struct snd_soc_dapm_update *update = NULL;
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	u32 enable = ucontrol->value.integer.value[0];
+--- a/asoc/codecs/wcd937x/wcd937x-mbhc.c
++++ b/asoc/codecs/wcd937x/wcd937x-mbhc.c
+@@ -886,7 +886,7 @@
+ {
+ 	uint32_t zl, zr;
+ 	bool hphr;
+-	struct soc_multi_mixer_control *mc;
++	struct soc_mixer_control *mc;
+ 	struct snd_soc_component *component =
+ 			snd_soc_kcontrol_component(kcontrol);
+ 	struct wcd937x_mbhc *wcd937x_mbhc = wcd937x_soc_get_mbhc(component);
+@@ -897,7 +897,7 @@
+ 		return -EINVAL;
+ 	}
+ 
+-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
++	mc = (struct soc_mixer_control *)(kcontrol->private_value);
+ 	hphr = mc->shift;
+ 	wcd_mbhc_get_impedance(&wcd937x_mbhc->wcd_mbhc, &zl, &zr);
+ 	dev_dbg(component->dev, "%s: zl=%u(ohms), zr=%u(ohms)\n", __func__,
+--- a/asoc/codecs/wcd937x/wcd937x.c
++++ b/asoc/codecs/wcd937x/wcd937x.c
+@@ -2099,9 +2099,9 @@
+ 				snd_soc_kcontrol_component(kcontrol);
+ 	struct wcd937x_priv *wcd937x = snd_soc_component_get_drvdata(component);
+ 	bool hphr;
+-	struct soc_multi_mixer_control *mc;
+-
+-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
++	struct soc_mixer_control *mc;
++
++	mc = (struct soc_mixer_control *)(kcontrol->private_value);
+ 	hphr = mc->shift;
+ 
+ 	ucontrol->value.integer.value[0] = hphr ? wcd937x->comp2_enable :
+@@ -2117,9 +2117,9 @@
+ 	struct wcd937x_priv *wcd937x = snd_soc_component_get_drvdata(component);
+ 	int value = ucontrol->value.integer.value[0];
+ 	bool hphr;
+-	struct soc_multi_mixer_control *mc;
+-
+-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
++	struct soc_mixer_control *mc;
++
++	mc = (struct soc_mixer_control *)(kcontrol->private_value);
+ 	hphr = mc->shift;
+ 	if (hphr)
+ 		wcd937x->comp2_enable = value;

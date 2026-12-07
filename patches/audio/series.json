@@ -1,0 +1,420 @@
+{
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "added_files": [
+    {
+      "after_series_sha256": "d518791eb6522d2785ef3a2883cbd97476274dc44bdb8b60d744dbe1177d514c",
+      "path": "asoc/codecs/bolero/rx-macro-iir-controls.h"
+    }
+  ],
+  "enabled_in_audio_build": false,
+  "patches": [
+    {
+      "path": "0001-use-actual-scalar-mixer-private-types.patch",
+      "sha256": "a81b70e3b04902791512139605ef559fe7603b24b51b469a0aba5dc8df5b57fa"
+    },
+    {
+      "path": "0002-preserve-five-value-rx-iir-controls.patch",
+      "sha256": "a5b602554142c045160efe250d83cb8ab8e22ac863830f1f97aa49898cc4739f"
+    }
+  ],
+  "preserved_register_callbacks": {
+    "change": "private selector type/field names only; existing register accesses, coefficient loops, cache bytes, and return paths retained",
+    "functions": [
+      "rx_macro_iir_band_audio_mixer_get",
+      "rx_macro_iir_band_audio_mixer_put"
+    ],
+    "path": "asoc/codecs/bolero/rx-macro.c"
+  },
+  "rx_iir_controls": [
+    {
+      "access": "READWRITE",
+      "band": 0,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR0 Band1",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 1,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR0 Band2",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 2,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR0 Band3",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 3,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR0 Band4",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 4,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR0 Band5",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 0,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 1,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR1 Band1",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 1,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 1,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR1 Band2",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 2,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 1,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR1 Band3",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 3,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 1,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR1 Band4",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    },
+    {
+      "access": "READWRITE",
+      "band": 4,
+      "constructor": "RX_MACRO_IIR_BAND_CONTROL",
+      "control_elements": 1,
+      "get": "rx_macro_iir_band_audio_mixer_get",
+      "iir": 1,
+      "maximum": 255,
+      "minimum": 0,
+      "name": "IIR1 Band5",
+      "put": "rx_macro_iir_band_audio_mixer_put",
+      "type": "INTEGER",
+      "values": 5
+    }
+  ],
+  "scalar_functions": [
+    {
+      "function": "va_macro_tx_mixer_get",
+      "path": "asoc/codecs/bolero/va-macro.c",
+      "source_end_line": 1125,
+      "source_start_line": 1103,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "va_macro_tx_mixer_put",
+      "path": "asoc/codecs/bolero/va-macro.c",
+      "source_end_line": 1154,
+      "source_start_line": 1127,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "tx_macro_tx_mixer_get",
+      "path": "asoc/codecs/bolero/tx-macro.c",
+      "source_end_line": 825,
+      "source_start_line": 803,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "tx_macro_tx_mixer_put",
+      "path": "asoc/codecs/bolero/tx-macro.c",
+      "source_end_line": 854,
+      "source_start_line": 827,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "rx_macro_get_compander",
+      "path": "asoc/codecs/bolero/rx-macro.c",
+      "source_end_line": 2148,
+      "source_start_line": 2133,
+      "type_occurrences_changed": 1
+    },
+    {
+      "function": "rx_macro_set_compander",
+      "path": "asoc/codecs/bolero/rx-macro.c",
+      "source_end_line": 2169,
+      "source_start_line": 2150,
+      "type_occurrences_changed": 1
+    },
+    {
+      "function": "rx_macro_iir_enable_audio_mixer_get",
+      "path": "asoc/codecs/bolero/rx-macro.c",
+      "source_end_line": 2846,
+      "source_start_line": 2826,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "rx_macro_iir_enable_audio_mixer_put",
+      "path": "asoc/codecs/bolero/rx-macro.c",
+      "source_end_line": 2877,
+      "source_start_line": 2848,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "wcd937x_get_compander",
+      "path": "asoc/codecs/wcd937x/wcd937x.c",
+      "source_end_line": 2110,
+      "source_start_line": 2094,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "wcd937x_set_compander",
+      "path": "asoc/codecs/wcd937x/wcd937x.c",
+      "source_end_line": 2130,
+      "source_start_line": 2112,
+      "type_occurrences_changed": 2
+    },
+    {
+      "function": "wcd937x_hph_impedance_get",
+      "path": "asoc/codecs/wcd937x/wcd937x-mbhc.c",
+      "source_end_line": 908,
+      "source_start_line": 884,
+      "type_occurrences_changed": 2
+    }
+  ],
+  "schema": 1,
+  "semantic_references": [
+    {
+      "bytes": 48847,
+      "family": "oplus",
+      "sha256": "9800fd1102c271e350495979b23a88b1ade64bb789396251ced50fff4ee77826",
+      "source_path": "include/sound/soc.h",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/include/sound/soc.h"
+    },
+    {
+      "bytes": 55209,
+      "family": "ack",
+      "sha256": "159d87f58b8d603f89d5cbc17b009d64aaf3ccc315d1fb73e325286fcdf4cf3f",
+      "source_path": "include/sound/soc.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/sound/soc.h?format=TEXT"
+    },
+    {
+      "bytes": 27228,
+      "family": "oplus",
+      "sha256": "c9e1802399f2e8b0872e4471c9d252b8298810fc2a37156b21a0090f76a64e12",
+      "source_path": "sound/soc/soc-ops.c",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/sound/soc/soc-ops.c"
+    },
+    {
+      "bytes": 23132,
+      "family": "ack",
+      "sha256": "e0f5ee34f1ec0541c6871a050040d1ec99e2ab5cb3ad11617c124c6d9da1e1ef",
+      "source_path": "sound/soc/soc-ops.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/sound/soc/soc-ops.c?format=TEXT"
+    },
+    {
+      "bytes": 64936,
+      "family": "oplus",
+      "sha256": "056872dd298785dd27323bfb2b2fef06966d42eb4118bb81c6e0fdd4ec6a2df9",
+      "source_path": "sound/core/control.c",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/sound/core/control.c"
+    },
+    {
+      "bytes": 66403,
+      "family": "ack",
+      "sha256": "0d843d64d1f868a8b8bd25f1e59d206bfab710f512910f4e0efb6a87937782b7",
+      "source_path": "sound/core/control.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/sound/core/control.c?format=TEXT"
+    },
+    {
+      "bytes": 9961,
+      "family": "oplus",
+      "sha256": "50e95ecff0431607fb1941352c62d4569af632f465003bf96a339e624fdd9ad3",
+      "source_path": "include/sound/control.h",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/include/sound/control.h"
+    },
+    {
+      "bytes": 10816,
+      "family": "ack",
+      "sha256": "015feca3b3a2a23109f9ddc5287d3c7f69532505403fe6a08acfed34803f419b",
+      "source_path": "include/sound/control.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/sound/control.h?format=TEXT"
+    },
+    {
+      "bytes": 51920,
+      "family": "oplus",
+      "sha256": "a372ff2486912dffb3887f7e83e14d7f2389915dcf74f023a5e8b9a1428ae26d",
+      "source_path": "include/uapi/sound/asound.h",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/include/uapi/sound/asound.h"
+    },
+    {
+      "bytes": 56186,
+      "family": "ack",
+      "sha256": "385128b181838629772b810045139d62748ed3d8b7e5725806f4f25cf21de59c",
+      "source_path": "include/uapi/sound/asound.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/uapi/sound/asound.h?format=TEXT"
+    },
+    {
+      "bytes": 85709,
+      "family": "oplus",
+      "sha256": "bc58aec298a1a81a3e29e33dfe3d26a6e273842d05ac44506aec08f522acc681",
+      "source_path": "sound/soc/soc-core.c",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/sound/soc/soc-core.c"
+    },
+    {
+      "bytes": 5405,
+      "family": "oplus",
+      "sha256": "488cc8feabd4e12fdc6ec2cd1480f7c0334fa40e84778fd25f996df6ac98d519",
+      "source_path": "sound/soc/soc-utils.c",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/sound/soc/soc-utils.c"
+    },
+    {
+      "bytes": 7736,
+      "family": "ack",
+      "sha256": "f34028cd1e1cfe0412c20fce7171a4353ae8b401cfdc702d42cd41b3f7b4e87d",
+      "source_path": "sound/core/Kconfig",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/sound/core/Kconfig?format=TEXT"
+    },
+    {
+      "bytes": 5925,
+      "family": "oplus",
+      "sha256": "a960c07eccab66c1cbfca4c1c3c2b22dcb9187eddac31215c01ae72842765c5a",
+      "source_path": "sound/core/Kconfig",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/sound/core/Kconfig"
+    }
+  ],
+  "source_audit": {
+    "all_audio_c_header_conf_kbuild_blobs": 390,
+    "all_audio_token_files": 24,
+    "all_checked_against_git_blob_ids": true,
+    "selected_control_audit_sha256": "446c98561f733c217b00517d5beff2a907b31a5d69e8efaefa008766f2ad3b54",
+    "selected_scalar_constructor_count": 94,
+    "selected_token_files": 5
+  },
+  "source_commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+  "source_scope": "Bengal-selected scalar controls and ten RX IIR-band controls only",
+  "source_subtree": "vendor/qcom/opensource/audio-kernel",
+  "status": "inactive-source-reviewed-candidate",
+  "unresolved": [
+    "Advertised maximum255 conflicts with existing30-bit coefficient read/write implementation; no range widening or bypass applied.",
+    "Compile, modpost, userspace control ABI, hardware behavior and HarmonyOS7native audio/HDI require new evidence."
+  ],
+  "upstream_files": [
+    {
+      "after_scalar_sha256": "32682ab63f01f1230b63dd7fe231578adef02ed2acffaa8aaded594a3256934f",
+      "after_series_sha256": "5498b58231e633cee415b32a1d2d721cb09e5ef823c03a3fe87795fd3bfac20c",
+      "bytes": 131963,
+      "git_blob": "a2a29dc964e9618b1af4c54071717822a039aef3",
+      "path": "asoc/codecs/bolero/rx-macro.c",
+      "sha256": "6e5938345ecab49f4e1e58a501553c1448c8c57517c50b616bbf415a82a3df58",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225/c984ff8cfa146433289d8a3f26bd10bdc4192cf8/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/rx-macro.c"
+    },
+    {
+      "after_scalar_sha256": "b55352133bc067906c8a227df20bf8a263e48fde60a5e202340d060a2ee0b2ff",
+      "after_series_sha256": "b55352133bc067906c8a227df20bf8a263e48fde60a5e202340d060a2ee0b2ff",
+      "bytes": 120333,
+      "git_blob": "8e105ca90c21fbbbb16cf56efc71635e4ee7b499",
+      "path": "asoc/codecs/bolero/tx-macro.c",
+      "sha256": "d332af62eb9fbaaccc39479699b4e10e957b6afba663021b417d33aafd859c9f",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225/c984ff8cfa146433289d8a3f26bd10bdc4192cf8/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/tx-macro.c"
+    },
+    {
+      "after_scalar_sha256": "9b22b692ca135d6020c67fae8f1290925e76445e53c6c2e68bcb02b66a499e7a",
+      "after_series_sha256": "9b22b692ca135d6020c67fae8f1290925e76445e53c6c2e68bcb02b66a499e7a",
+      "bytes": 103156,
+      "git_blob": "99f2762cfd5ab8ae834a015ad2987b2654d8dfa2",
+      "path": "asoc/codecs/bolero/va-macro.c",
+      "sha256": "dc5d77d88e7ad9c5be9179b0ddcae80aab937d8074e8c6d0adb29a16c0983365",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225/c984ff8cfa146433289d8a3f26bd10bdc4192cf8/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/va-macro.c"
+    },
+    {
+      "after_scalar_sha256": "359d9d209b4f35cb135aa5af0cbbbe06e6b4b8b25acab08c537cf9edf8d1b754",
+      "after_series_sha256": "359d9d209b4f35cb135aa5af0cbbbe06e6b4b8b25acab08c537cf9edf8d1b754",
+      "bytes": 37614,
+      "git_blob": "3e6d349322783505d8469b9b415778028a73a1ed",
+      "path": "asoc/codecs/wcd937x/wcd937x-mbhc.c",
+      "sha256": "ee7bca0309c3ff123a92f9e4379781932e97d743dd759f568133d444467f5cf7",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225/c984ff8cfa146433289d8a3f26bd10bdc4192cf8/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd937x/wcd937x-mbhc.c"
+    },
+    {
+      "after_scalar_sha256": "c1dde78c3236ef1bd8596919ba1b507a5926e9fc284a3a1750b7605e3962c490",
+      "after_series_sha256": "c1dde78c3236ef1bd8596919ba1b507a5926e9fc284a3a1750b7605e3962c490",
+      "bytes": 112016,
+      "git_blob": "a5732cfb45df85d73c95eb8ef49f7c3298ef4ddc",
+      "path": "asoc/codecs/wcd937x/wcd937x.c",
+      "sha256": "911e2031fac9c50672c7b5c3c73ecb9204710ff231d6c55f66f2ae1a3b987e97",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225/c984ff8cfa146433289d8a3f26bd10bdc4192cf8/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd937x/wcd937x.c"
+    }
+  ],
+  "verification": {
+    "compiled_kernel_audio": false,
+    "harmonyos7_runtime_verified": false,
+    "hdi_verified": false,
+    "host_contract_tests_are_runtime_proof": false,
+    "serialized_patches_apply_to_pinned_files": true
+  }
+}

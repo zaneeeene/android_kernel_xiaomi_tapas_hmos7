@@ -2,3 +2,4 @@
 # Actual added kernel lines are checked by git apply --whitespace=error-all.
 patches/linux-6.18/*.patch -whitespace
 patches/haptics/*.patch -whitespace
+patches/audio/*.patch -whitespace

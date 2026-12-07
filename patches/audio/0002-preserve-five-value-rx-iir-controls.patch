@@ -1,0 +1,146 @@
+--- /dev/null
++++ b/asoc/codecs/bolero/rx-macro-iir-controls.h
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Private metadata for the pinned Bengal RX sidetone IIR controls. */
++#ifndef _RX_MACRO_IIR_CONTROLS_H
++#define _RX_MACRO_IIR_CONTROLS_H
++
++#include <linux/build_bug.h>
++#include <linux/kernel.h>
++#include <sound/control.h>
++
++#define RX_MACRO_IIR_BAND_VALUES 5
++
++/* These are selectors, not an alias of either kernel mixer-control type. */
++struct rx_macro_iir_band_control {
++	unsigned int iir;
++	unsigned int band;
++};
++
++static int rx_macro_iir_band_info(struct snd_kcontrol *kcontrol,
++				struct snd_ctl_elem_info *uinfo)
++{
++	BUILD_BUG_ON(RX_MACRO_IIR_BAND_VALUES < 1);
++	BUILD_BUG_ON(RX_MACRO_IIR_BAND_VALUES >
++		ARRAY_SIZE(((struct snd_ctl_elem_value *)0)->value.integer.value));
++
++	/* All ten pinned controls have this same existing value contract. */
++	uinfo->type = SNDRV_CTL_ELEM_TYPE_INTEGER;
++	uinfo->count = RX_MACRO_IIR_BAND_VALUES;
++	uinfo->value.integer.min = 0;
++	uinfo->value.integer.max = 255;
++	uinfo->value.integer.step = 0;
++	return 0;
++}
++
++/* Leave snd_kcontrol_new.count unset: this is one element with five values. */
++#define RX_MACRO_IIR_BAND_CONTROL(xname, xiir, xband) \
++{ \
++	.iface = SNDRV_CTL_ELEM_IFACE_MIXER, \
++	.name = (xname), \
++	.access = SNDRV_CTL_ELEM_ACCESS_READWRITE, \
++	.info = rx_macro_iir_band_info, \
++	.get = rx_macro_iir_band_audio_mixer_get, \
++	.put = rx_macro_iir_band_audio_mixer_put, \
++	.private_value = (unsigned long)&(const struct rx_macro_iir_band_control) \
++		{ .iir = (xiir), .band = (xband) } \
++}
++
++#endif
+--- a/asoc/codecs/bolero/rx-macro.c
++++ b/asoc/codecs/bolero/rx-macro.c
+@@ -22,6 +22,7 @@
+ #include "bolero-cdc.h"
+ #include "bolero-cdc-registers.h"
+ #include "bolero-clk-rsc.h"
++#include "rx-macro-iir-controls.h"
+ 
+ #define AUTO_SUSPEND_DELAY  50 /* delay in msec */
+ #define RX_MACRO_RATES (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |\
+@@ -54,7 +55,7 @@
+ #define RX_MACRO_CHILD_DEVICES_MAX 3
+ 
+ #define RX_MACRO_INTERP_MUX_NUM_INPUTS 3
+-#define RX_MACRO_SIDETONE_IIR_COEFF_MAX 5
++#define RX_MACRO_SIDETONE_IIR_COEFF_MAX RX_MACRO_IIR_BAND_VALUES
+ 
+ #define STRING(name) #name
+ #define RX_MACRO_DAPM_ENUM(name, reg, offset, text) \
+@@ -2927,10 +2928,10 @@
+ {
+ 	struct snd_soc_component *component =
+ 				snd_soc_kcontrol_component(kcontrol);
+-	int iir_idx = ((struct soc_multi_mixer_control *)
+-					kcontrol->private_value)->reg;
+-	int band_idx = ((struct soc_multi_mixer_control *)
+-					kcontrol->private_value)->shift;
++	int iir_idx = ((const struct rx_macro_iir_band_control *)
++					kcontrol->private_value)->iir;
++	int band_idx = ((const struct rx_macro_iir_band_control *)
++					kcontrol->private_value)->band;
+ 
+ 	ucontrol->value.integer.value[0] =
+ 		get_iir_band_coeff(component, iir_idx, band_idx, 0);
+@@ -2988,10 +2989,10 @@
+ {
+ 	struct snd_soc_component *component =
+ 				snd_soc_kcontrol_component(kcontrol);
+-	int iir_idx = ((struct soc_multi_mixer_control *)
+-					kcontrol->private_value)->reg;
+-	int band_idx = ((struct soc_multi_mixer_control *)
+-					kcontrol->private_value)->shift;
++	int iir_idx = ((const struct rx_macro_iir_band_control *)
++					kcontrol->private_value)->iir;
++	int band_idx = ((const struct rx_macro_iir_band_control *)
++					kcontrol->private_value)->band;
+ 	int coeff_idx, idx = 0;
+ 	struct device *rx_dev = NULL;
+ 	struct rx_macro_priv *rx_priv = NULL;
+@@ -3197,36 +3198,16 @@
+ 		rx_macro_iir_enable_audio_mixer_get,
+ 		rx_macro_iir_enable_audio_mixer_put),
+ 
+-	SOC_SINGLE_MULTI_EXT("IIR0 Band1", IIR0, BAND1, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR0 Band2", IIR0, BAND2, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR0 Band3", IIR0, BAND3, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR0 Band4", IIR0, BAND4, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR0 Band5", IIR0, BAND5, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR1 Band1", IIR1, BAND1, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR1 Band2", IIR1, BAND2, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR1 Band3", IIR1, BAND3, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR1 Band4", IIR1, BAND4, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
+-	SOC_SINGLE_MULTI_EXT("IIR1 Band5", IIR1, BAND5, 255, 0, 5,
+-		rx_macro_iir_band_audio_mixer_get,
+-		rx_macro_iir_band_audio_mixer_put),
++	RX_MACRO_IIR_BAND_CONTROL("IIR0 Band1", IIR0, BAND1),
++	RX_MACRO_IIR_BAND_CONTROL("IIR0 Band2", IIR0, BAND2),
++	RX_MACRO_IIR_BAND_CONTROL("IIR0 Band3", IIR0, BAND3),
++	RX_MACRO_IIR_BAND_CONTROL("IIR0 Band4", IIR0, BAND4),
++	RX_MACRO_IIR_BAND_CONTROL("IIR0 Band5", IIR0, BAND5),
++	RX_MACRO_IIR_BAND_CONTROL("IIR1 Band1", IIR1, BAND1),
++	RX_MACRO_IIR_BAND_CONTROL("IIR1 Band2", IIR1, BAND2),
++	RX_MACRO_IIR_BAND_CONTROL("IIR1 Band3", IIR1, BAND3),
++	RX_MACRO_IIR_BAND_CONTROL("IIR1 Band4", IIR1, BAND4),
++	RX_MACRO_IIR_BAND_CONTROL("IIR1 Band5", IIR1, BAND5),
+ };
+ 
+ static int rx_macro_enable_echo(struct snd_soc_dapm_widget *w,
