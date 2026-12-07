@@ -1,0 +1,154 @@
+diff --git a/asoc/bengal.c b/asoc/bengal.c
+index 6bd07ab..fd46839 100755
+--- a/asoc/bengal.c
++++ b/asoc/bengal.c
+@@ -300,7 +300,7 @@ static int msm_wcn_init(struct snd_soc_pcm_runtime *rtd)
+ {
+ 	unsigned int rx_ch[WCN_CDC_SLIM_RX_CH_MAX] = {157, 158};
+ 	unsigned int tx_ch[WCN_CDC_SLIM_TX_CH_MAX]  = {159, 160, 161};
+-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
++	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
+ 	int ret = 0;
+ 
+ 	ret = snd_soc_dai_set_channel_map(codec_dai, ARRAY_SIZE(tx_ch),
+@@ -1621,7 +1621,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
+ 					"qcom,wsa-aux-dev-prefix");
+ 	if (!ret) {
+ 		dev_err(&pdev->dev,
+-			"property %s not defined in DT\n",
++			"%s: property %s not defined in DT\n",
+ 			__func__, "qcom,wsa-aux-dev-prefix");
+ 	}
+ 	ret = devm_snd_soc_register_card(&pdev->dev, card);
+@@ -1739,7 +1739,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
+ 		goto ret;
+ 	}
+ 	if (len <= 0 || len > sizeof(u32)) {
+-		dev_dbg(&pdev->dev, "%s: nvmem cell length out of range: %d\n",
++		dev_dbg(&pdev->dev, "%s: nvmem cell length out of range: %zu\n",
+ 			__func__, len);
+ 		kfree(buf);
+ 		goto ret;
+@@ -1764,7 +1764,7 @@ err:
+ 	return ret;
+ }
+ 
+-static int msm_asoc_machine_remove(struct platform_device *pdev)
++static void msm_asoc_machine_remove(struct platform_device *pdev)
+ {
+ 	struct snd_soc_card *card = platform_get_drvdata(pdev);
+ 	struct msm_asoc_mach_data *pdata = NULL;
+@@ -1779,8 +1779,6 @@ static int msm_asoc_machine_remove(struct platform_device *pdev)
+ 	msm_common_snd_deinit(common_pdata);
+ 	snd_event_master_deregister(&pdev->dev);
+ 	snd_soc_unregister_card(card);
+-
+-	return 0;
+ }
+ 
+ static struct platform_driver bengal_asoc_machine_driver = {
+diff --git a/asoc/msm_common.c b/asoc/msm_common.c
+index 4340c60..1654f29 100755
+--- a/asoc/msm_common.c
++++ b/asoc/msm_common.c
+@@ -4,10 +4,12 @@
+  * Copyright (c) 2021-2023 Qualcomm Innovation Center, Inc. All rights reserved.
+  */
+ 
++#include <linux/cpu.h>
+ #include <linux/gpio.h>
+ #include <linux/of_gpio.h>
+ #include <linux/platform_device.h>
+ #include <linux/slab.h>
++#include <linux/string.h>
+ #include <linux/of_device.h>
+ #include <sound/control.h>
+ #include <sound/core.h>
+@@ -228,10 +230,10 @@ done:
+ static void check_userspace_service_state(struct snd_soc_pcm_runtime *rtd,
+ 						struct msm_common_pdata *pdata)
+ {
+-	dev_info(rtd->card->dev,"%s: pcm_id %d state %d\n", __func__,
+-				rtd->num, pdata->aud_dev_state[rtd->num]);
++	dev_info(rtd->card->dev,"%s: pcm_id %u state %d\n", __func__,
++				rtd->id, pdata->aud_dev_state[rtd->id]);
+ 
+-	if (pdata->aud_dev_state[rtd->num] == DEVICE_ENABLE) {
++	if (pdata->aud_dev_state[rtd->id] == DEVICE_ENABLE) {
+ 		dev_info(rtd->card->dev, "%s userspace service crashed\n",
+ 					__func__);
+ 		if (pdata->dsp_sessions_closed == 0) {
+@@ -246,7 +248,7 @@ static void check_userspace_service_state(struct snd_soc_pcm_runtime *rtd,
+ 			pdata->dsp_sessions_closed = 1;
+ 		}
+ 		/*Reset the state as sysfs node wont be triggred*/
+-		pdata->aud_dev_state[rtd->num] = 0;
++		pdata->aud_dev_state[rtd->id] = 0;
+ 	}
+ }
+ 
+@@ -373,7 +375,7 @@ static int get_tdm_clk_id(int index)
+ 	return clk_id;
+ }
+ 
+-int mi2s_tdm_hw_vote_req(struct msm_common_pdata *pdata, int enable)
++static int mi2s_tdm_hw_vote_req(struct msm_common_pdata *pdata, int enable)
+ {
+ 	int ret = 0;
+ 
+@@ -808,7 +810,7 @@ void msm_common_snd_deinit(struct msm_common_pdata *common_pdata)
+ 	}
+ }
+ 
+-int msm_channel_map_info(struct snd_kcontrol *kcontrol,
++static int msm_channel_map_info(struct snd_kcontrol *kcontrol,
+ 			struct snd_ctl_elem_info *uinfo)
+ {
+ 	uinfo->type = SNDRV_CTL_ELEM_TYPE_BYTES;
+@@ -817,7 +819,7 @@ int msm_channel_map_info(struct snd_kcontrol *kcontrol,
+ 	return 0;
+ }
+ 
+-int msm_channel_map_get(struct snd_kcontrol *kcontrol,
++static int msm_channel_map_get(struct snd_kcontrol *kcontrol,
+ 			struct snd_ctl_elem_value *ucontrol)
+ {
+ 	struct chmap_pdata *kctl_pdata =
+@@ -939,7 +941,7 @@ int msm_channel_map_get(struct snd_kcontrol *kcontrol,
+ 	return ret;
+ }
+ 
+-void msm_common_get_backend_name(const char *stream_name, char **backend_name)
++static void msm_common_get_backend_name(const char *stream_name, char **backend_name)
+ {
+ 	char arg[ARRAY_SZ] = {0};
+ 	char value[61] = {0};
+@@ -949,7 +951,7 @@ void msm_common_get_backend_name(const char *stream_name, char **backend_name)
+ 	if (!(*backend_name))
+ 		return;
+ 
+-	strlcpy(*backend_name, arg, ARRAY_SZ);
++	strscpy(*backend_name, arg, ARRAY_SZ);
+ }
+ 
+ static void msm_audio_update_qos_request(u32 latency)
+@@ -1097,7 +1099,7 @@ static int msm_register_pm_qos_latency_controls(struct snd_soc_pcm_runtime *rtd)
+ 
+ int msm_common_dai_link_init(struct snd_soc_pcm_runtime *rtd)
+ {
+-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
++	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
+ 	struct snd_soc_component *component = NULL;
+ 	struct snd_soc_dai_link *dai_link = rtd->dai_link;
+ 	struct device *dev = rtd->card->dev;
+@@ -1166,8 +1168,8 @@ int msm_common_dai_link_init(struct snd_soc_pcm_runtime *rtd)
+ 			pdata->id = SLIM;
+ 		} else {
+ 			pdata->id = CODEC_DMA;
+-			if (rtd->num_codecs <= MAX_CODEC_DAI) {
+-				pdata->num_codec_dai = rtd->num_codecs;
++			if (rtd->dai_link->num_codecs <= MAX_CODEC_DAI) {
++				pdata->num_codec_dai = rtd->dai_link->num_codecs;
+ 				for_each_rtd_codec_dais(rtd, index, codec_dai) {
+ 					pdata->dai[index] = codec_dai;
+ 				}

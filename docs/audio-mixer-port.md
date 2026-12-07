@@ -1,12 +1,13 @@
-# Inactive Bengal audio mixer port review
+# Reviewed Bengal audio mixer source port
 
 The pinned source supports a narrow mixer port without a global type alias
-or a count-discarding compatibility macro. Two inactive patches are prepared
-in `patches/audio/`, with exact input/output hashes and source references in
-`patches/audio/series.json`. They have been applied only to ignored review
-copies. **They are not enabled in `tools/audio_build.py`, compiled by the
-kernel build, or verified on hardware.** The live build attempts at
-`7e6079b03f34e6e0cc00949f60241be33b5118d2` are unaffected.
+or a count-discarding compatibility macro. Two reviewed patches live in
+`patches/audio/`, with exact input/output hashes and source references in
+`patches/audio/series.json`. That record retains the original inactive review
+snapshot. The current `active-series.json` selects their identical bytes for
+`tools/audio_build.py`, which verifies the complete source readback. They
+still need an actual successful kernel compile and hardware evidence. Earlier
+build attempts, including the diagnostic run `47783780352`, did not apply them.
 
 The patches preserve the selected source's current advertised ranges,
 including the unresolved mismatch between RX coefficient metadata and its
@@ -143,7 +144,7 @@ and
 The RX constructors advertise maximum 255, but the existing register
 helpers assemble five 30-bit coefficient words and write each word as four
 bytes with the top two bits masked. The put path also caches those bytes.
-The inactive adapter preserves 255; silently widening the range to
+The selected adapter preserves 255; silently widening the range to
 `0x3fffffff` would invent a userspace contract. Reference coefficient data,
 the actual mixer userspace behavior and hardware readback are needed to
 settle that discrepancy. Strict range checking can still reject values

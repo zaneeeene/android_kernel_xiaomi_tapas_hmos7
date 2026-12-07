@@ -481,6 +481,7 @@ class AudioBuildTests(unittest.TestCase):
                  patch.object(a, 'export_source', side_effect=source_fixture), \
                  patch.object(a, 'verify_selection', return_value={}), \
                  patch.object(a, 'adapt_scope', return_value=[]), \
+                 patch.object(a, 'apply_port', return_value={}), \
                  patch.object(a, 'build_env', return_value={'PATH': str(root) + ':/usr/bin:/bin'}):
                 self.assertEqual(a.run(root), 2)
             report = json.loads((root / 'tapas-audio-report.json').read_text())

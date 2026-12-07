@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "patch_sha256": "305b4e564a465c6d823ff005d7c22b2188ba8b032cb2811893347d1095e0db4a",
+  "source_files": 418,
+  "source_c_headers": 351,
+  "all_regular_source_token_scan": {
+    "use_dai_pcm_id": [],
+    "be_pcm_base": []
+  },
+  "reviewed_scope_edits": 4,
+  "prior_mixer_layers": [
+    {
+      "path": "patches/audio/0001-use-actual-scalar-mixer-private-types.patch",
+      "sha256": "a81b70e3b04902791512139605ef559fe7603b24b51b469a0aba5dc8df5b57fa"
+    },
+    {
+      "path": "patches/audio/0002-preserve-five-value-rx-iir-controls.patch",
+      "sha256": "a5b602554142c045160efe250d83cb8ab8e22ac863830f1f97aa49898cc4739f"
+    }
+  ],
+  "strict_combined_application": true,
+  "exact_changed_file_readbacks": {
+    "asoc/msm_common.c": {
+      "before_sha256": "c17f85013793fb74db92574e8e25552290e83501baf899edf9770120fa5c268b",
+      "git_blob": "4340c60712d759a1759a388353fc0846c46206c8",
+      "before_bytes": 33186,
+      "after_sha256": "7cb8c4c0a83f4efd42e225893368a5a4536feae940fc907b068f5140c0968a88",
+      "after_bytes": 33282,
+      "git_mode": "100755"
+    },
+    "asoc/bengal.c": {
+      "before_sha256": "258f713ebd54cebbb5dd864e772baf7568b4e2ab264e2e2a8a5613836b44b052",
+      "git_blob": "6bd07abb16e390b27034d2a01b800de9f85c399e",
+      "before_bytes": 49375,
+      "after_sha256": "7d5a29030889a5de77b263e6bfa2eb2e53f0b7919813c7c594f73f882ba3c604",
+      "after_bytes": 49372,
+      "git_mode": "100755"
+    }
+  },
+  "host_test_count": 8,
+  "host_test_passed": true,
+  "host_test_scope": "five actual complete C functions, exact ACK codec macros and callback remove type under limited host scaffolding; source evidence and clean patch readbacks",
+  "test_script_sha256": "7cbc5fd000de847467dacd2f994f87c3bb9c4ac25c6e9fa05a3e4a36f646ccf0",
+  "test_log_sha256": "e3d7396af5f84a7bc3536e58620073508fd685e4ac86ca0ec53a7d3e117e7b0d",
+  "actual_harness_sha256": "633952c7c115215fe1d2cb680c04df67ca07f9a039745164e8730121842a1f70",
+  "ack_evidence_receipt_sha256": "64a9b5bdd4bb241851970def2b8fe393dd462b59802ac359e65a808e5948ffe8",
+  "kernel_compile_verified": false,
+  "qemu_verified": false,
+  "physical_tapas_tested": false,
+  "commercial_hmos7_audio_runtime_verified": false,
+  "review_sha256": "153af34bb21f38cd95eca4714bf6179097bc2454bc150564a3dafc1af61a1602",
+  "runtime_identity_profile": "Selected Qualcomm/Bengal component drivers and exact ACK dummy leave use_dai_pcm_id clear; arbitrary topology components are not covered",
+  "preexisting_runtime_risks": [
+    "aud_dev_sysfs_store accepts pcm_id == num_aud_devs: one-past-end write",
+    "state-array allocation/lifetime and concurrency unverified",
+    "rtd->id may not remain an ordinal with custom use_dai_pcm_id components"
+  ],
+  "source_commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "patch": {
+    "path": "0004-asoc-runtime-api-6.18.patch",
+    "sha256": "305b4e564a465c6d823ff005d7c22b2188ba8b032cb2811893347d1095e0db4a"
+  },
+  "local_review_directory": "work/audio-asoc-runtime-api",
+  "semantic_references": {
+    "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+    "sources": [
+      {
+        "path": "work/audio-asoc-runtime-api/ack/sound/soc/soc-core.c",
+        "source_path": "sound/soc/soc-core.c",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/sound/soc/soc-core.c?format=TEXT",
+        "bytes": 95713,
+        "sha256": "bfe26e166e30cfe09199116620e5fb0fbf2972a94a49418da4e3110192403289"
+      },
+      {
+        "path": "work/audio-asoc-runtime-api/ack/sound/soc/soc-pcm.c",
+        "source_path": "sound/soc/soc-pcm.c",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/sound/soc/soc-pcm.c?format=TEXT",
+        "bytes": 81622,
+        "sha256": "7782496915ef9e8ce55da97b92f1242ca4d1cbd43330bfb335f614bbdd996ab4"
+      },
+      {
+        "path": "work/audio-asoc-runtime-api/ack/include/linux/cpu.h",
+        "source_path": "include/linux/cpu.h",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/cpu.h?format=TEXT",
+        "bytes": 7438,
+        "sha256": "dc43b3f7401abc5d1b46f43ea1e82104e710adcb97a835dd2fb74f0743d67410"
+      },
+      {
+        "path": "work/audio-asoc-runtime-api/ack/include/linux/string.h",
+        "source_path": "include/linux/string.h",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/string.h?format=TEXT",
+        "bytes": 18600,
+        "sha256": "6dad7c9cb1d6adf132da850f32fc7c3fbb263086925393db7fe1ef02d4f18881"
+      },
+      {
+        "path": "work/audio-asoc-runtime-api/ack/lib/string_helpers.c",
+        "source_path": "lib/string_helpers.c",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/string_helpers.c?format=TEXT",
+        "bytes": 25154,
+        "sha256": "33bda05f2ca615fc79b5952ed7c73aa8f514f84de20b2932dea782e12e791b15"
+      },
+      {
+        "path": "work/audio-asoc-runtime-api/ack/include/linux/platform_device.h",
+        "source_path": "include/linux/platform_device.h",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/platform_device.h?format=TEXT",
+        "bytes": 13546,
+        "sha256": "b4638fdda4b92de4c9af4f57a8bcc4505d09e4a4044b99db4ca0102ba5ac7360"
+      },
+      {
+        "path": "work/audio-asoc-runtime-api/ack/sound/soc/soc-utils.c",
+        "source_path": "sound/soc/soc-utils.c",
+        "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/sound/soc/soc-utils.c?format=TEXT",
+        "bytes": 8191,
+        "sha256": "ee6073c09b4eb212124126c932cc45b9eab8edfcfb8ee0a1a99c5d2c37a67972"
+      }
+    ]
+  }
+}

@@ -117,8 +117,12 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         digest(haptics.SPEC / haptics_inputs['patch']['path']),
         digest(integration / haptics_inputs['carried']['path']))).encode()).hexdigest()
     audio_identity = digest(ROOT / 'tools/audio_build.py')
+    audio_spec = importlib.util.spec_from_file_location('audio_port', ROOT / 'tools/audio_build.py')
+    audio = importlib.util.module_from_spec(audio_spec)
+    audio_spec.loader.exec_module(audio)
+    audio_port, audio_port_identity = audio.load_port_series()
     key = hashlib.sha256((lock['kernel_integration']['commit'] + (identity or 'baseline')
-                          + hook_source + haptics_identity + audio_identity).encode()).hexdigest()[:20]
+                          + hook_source + haptics_identity + audio_identity + audio_port_identity).encode()).hexdigest()[:20]
     destination = root / (('hmos-native-' if native_abi else 'hmos-baseline-')
                           + 'integration-' + key)
     marker = destination / '.hmos-overlay.json'
@@ -140,6 +144,12 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         shutil.copy2(ROOT / 'tools/haptics_build.py', haptics_tool)
         audio_tool = temporary / 'kernel-6.18/hmos_audio_build.py'
         shutil.copy2(ROOT / 'tools/audio_build.py', audio_tool)
+        audio_directory = temporary / 'patches/audio'
+        if audio_directory.exists():
+            raise ValueError('Unexpected upstream audio port directory')
+        audio_directory.mkdir()
+        for name in ['active-series.json'] + [item['path'] for item in audio_port['patches']]:
+            shutil.copy2(audio.PORT_SPEC / name, audio_directory / name)
         audio_script = temporary / 'scripts/tapas-audio.sh'
         audio_script.write_text(
             '#!/usr/bin/env bash\nset -euo pipefail\n'
@@ -248,6 +258,7 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         marker_data = {'schema': 1, 'key': key, 'stack_sha256': identity,
                        'haptics_inputs_sha256': haptics_identity,
                        'audio_tool_sha256': audio_identity,
+                       'audio_port_sha256': audio_port_identity,
                        'integration_commit': lock['kernel_integration']['commit'],
                        'libclang_path_relative_to_build_root': CLANG_LIB,
                        'generated_scripts': {
@@ -258,6 +269,8 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         marker_data['generated_scripts']['kernel-6.18/hmos_haptics_build.py'] = digest(haptics_tool)
         marker_data['generated_scripts']['kernel-6.18/hmos_audio_build.py'] = digest(audio_tool)
         marker_data['generated_scripts']['scripts/tapas-audio.sh'] = digest(audio_script)
+        for path in sorted(audio_directory.iterdir()):
+            marker_data['generated_scripts'][str(path.relative_to(temporary))] = digest(path)
         for path in sorted((temporary / haptics.GENERATED).iterdir()):
             marker_data['generated_scripts'][str(path.relative_to(temporary))] = digest(path)
         (temporary / '.hmos-overlay.json').write_text(json.dumps(marker_data, indent=2) + '\n')

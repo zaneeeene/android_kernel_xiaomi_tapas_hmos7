@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-07T10:29:40.865307+00:00",
+  "target": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "device": "tapas"
+  },
+  "scope": "qualcomm-bengal-audio-first-verified-c-compile-diagnostic",
+  "repository": "zaneeeene/android_kernel_xiaomi_tapas_hmos7",
+  "workflow": "kernel-baseline.yml",
+  "run_id": "47783780352",
+  "source_commit": "205f43cfa0971e6f4b722216a767f5f533826ed7",
+  "conclusion": "failure",
+  "completed_at": "2026-12-07T09:16:51Z",
+  "vendor_prerequisite_build_passed": true,
+  "audio_compiler_invoked": true,
+  "audio_build_exit_code": 2,
+  "partial_audio_module_count": 0,
+  "all_required_audio_modules_compiled": false,
+  "required_audio_module_count": 25,
+  "audio_source": {
+    "archive_sha256": "ff6577a444e12b44b92ef326bcfec57eabc9e2f11dfa15443634c7722983e66c",
+    "commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+    "git_tree": "3c8d0b48924443b53c15195677b6907a263c10d9",
+    "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/audio-attempts/attempt-j7s23swk/source-inventory.json",
+    "sha256": "e4f88514c17c1aed32f5c976eca304365801063ba220190e8944bbf672a7a1d6"
+  },
+  "prepared_inputs": {
+    "input_files": {
+      "kernel_autoconf": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/out-gki/include/generated/autoconf.h",
+        "sha256": "9f8834d113e4fc81d1f83f3de71c682348c9743c2e0636f9206697d92718c7e1"
+      },
+      "kernel_config": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/out-gki/.config",
+        "sha256": "90aa73d618a4f3a2723950c2704561111e01767c86a42131b8d250bc880f87f5"
+      },
+      "kernel_release": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/out-gki/include/config/kernel.release",
+        "sha256": "5cad18797ab6c0055a6cfd57d0f3e504d42d246b0ba7de56594fc373d93238ce"
+      },
+      "kernel_symvers": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/out-gki/Module.symvers",
+        "sha256": "9b0eaecfd393bb8016b29792939a57629e64b20e9c2c68462492dcd24fbb8da2"
+      },
+      "kernel_system_map": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/out-gki/System.map",
+        "sha256": "2fb6f8c94087bd23b539d9322f43869539f6f29f6a2b6505fd7e5a2545cb3126"
+      },
+      "soc_kbuild": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/soc/Kbuild",
+        "sha256": "3f6a08f49cc0354628467b49d123fd05cbacdd69a237bbb3a560e283a9123e63"
+      },
+      "soc_modules": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/soc/gen/modules.json",
+        "sha256": "498faf03575e72214209eed7b44c74755031a83b31cbe5348d6ef2d159111b08"
+      },
+      "soc_symvers": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/soc/Module.symvers",
+        "sha256": "8f25b3085fd7e077642cd8ba095d34f29bed71222f2b7a731a8c4e1c93d2301f"
+      },
+      "vendor_autoconf": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/soc/gen/autoconf_vendor.h",
+        "sha256": "2f1d4812b488a7ed616d892697e681d817302d5a139086a363bf4c779eb2b21f"
+      },
+      "vendor_config": {
+        "path": "/home/runner/work/_temp/hmos7-tapas-47783780352/k618/soc-kconfig/.config",
+        "sha256": "a3313b9f03fb88f5df5f7b427004d6b21d43c7adb022a6b03b6ce88239e2f8bb"
+      }
+    },
+    "kernel_release": "6.18.32-4k-gff4a6c3bb0f4-dirty",
+    "soc_base_tree": "3ddaf72a978d520b5ce6aa5e25d5a21d13f9787f",
+    "source_pins": {
+      "k618/src/oplus-modules": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+      "k618/ws/common": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "k618/ws/prebuilts/clang/host/linux-x86": "4a7d0a5e443c27d8f68fbd46abfab464e1355a69"
+    }
+  },
+  "scope_edits": [
+    {
+      "after_sha256": "c857aa89e789aceb3e7bb8dd2fff80680e2509648b6c301f6f39979e09135147",
+      "before_sha256": "56d0c8a98e27a2847b9e59e6bab03c9a564ff5264870e1d78d30557cdbe10b97",
+      "path": "Kbuild",
+      "scope": "exclude-OPlus-device-extensions"
+    },
+    {
+      "after_sha256": "ae105a1816a9e3a2f4e7bffa60777498b477b00a132d0f302939e47f49cf123d",
+      "before_sha256": "97a7ff05980ee699d1ed75a7ee7c2ccfaf45b451fba963f8a343b50de709533c",
+      "path": "asoc/Kbuild",
+      "scope": "exclude-OPlus-device-extensions"
+    },
+    {
+      "after_sha256": "34ab8ed19b5c2c7a3317aa1c7763f35504b50a98d3633f6516d754688fca50cd",
+      "before_sha256": "97270320b119411f69fdd6f84ef5199418669855cba183398ec4284a8eeb309d",
+      "path": "config/bengalautoconf.h",
+      "scope": "exclude-OPlus-device-extensions"
+    },
+    {
+      "after_sha256": "f67cb66d91fb0349096958e6e097feccc4111f29cb7502ea1606552cbb31f6fd",
+      "before_sha256": "3479f2559123b1e3641579061c983be8c7552730694065db12e1cf93efde0e10",
+      "path": "include/asoc/wcd-mbhc-v2.h",
+      "scope": "exclude-OPlus-device-extensions"
+    }
+  ],
+  "source_port_patches_applied": [],
+  "build_log": {
+    "bytes": 21872,
+    "sha256": "e612638b1e4dc40a1275685112edacfcb1e803895512c353cac5c801f8fd4017"
+  },
+  "actual_first_error": "ipc/gpr-lite.c:74: no previous prototype for gpr_subsys_notif_register",
+  "other_observed_error_families": [
+    "GPR notifier/state declarations and bus callback const types",
+    "pinctrl/GPIO type declarations and API changes",
+    "ASoC runtime fields/accessors and private declarations",
+    "removed strlcpy callers",
+    "platform remove callback signatures",
+    "PDR service lookup contract"
+  ],
+  "artifact": {
+    "id": 16046110556,
+    "name": "baseline-audio-47783780352-not-a-rom",
+    "size_in_bytes": 122029541,
+    "digest": "sha256:b6bdbe777ef61215331cf47edf56f72f1610de1ed449751effbeac083a5c9ccf",
+    "expires_at": "2026-12-21T09:16:44Z"
+  },
+  "artifact_checksum_index_sha256": "38e8451087e2bd90141e1754ebcc97edcc45642ca3f8f70665c50bd59b67f5f2",
+  "artifact_files_checksum_verified": 45,
+  "local_artifact_directory": "local/builds/47783780352",
+  "kernel_audio_compile_passed": false,
+  "audio_modpost_passed": false,
+  "harmonyos7_audio_hdi_verified": false,
+  "physical_tapas_audio_verified": false,
+  "boundary": "A real failing Kbuild invocation after pinned export and four OEM-scope exclusions; reviewed mixer/API source ports are not part of this run. No audio .ko output or hardware support is established."
+}

@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "source_repo": "https://github.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225",
+  "source_commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+  "source_subtree": "vendor/qcom/opensource/audio-kernel",
+  "source_tree": "3c8d0b48924443b53c15195677b6907a263c10d9",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "verified_files": 418,
+  "unchanged_files": 414,
+  "strict_application_readbacks_verified": 418,
+  "host_tests": {
+    "command": "python3 -B work/audio-api-core/test_core_api.py",
+    "cases": 5,
+    "passed": true,
+    "script_sha256": "e93b6cedf82bacc25b07fbc8bd0d12c5eb002a4e4be20b4af80aeee530ff9bd2",
+    "log_sha256": "806aa408b649e47470f71a6da6b93fac3921dafef49ec647540a5aa503b1917d",
+    "scope": "actual selected functions/header and extracted ACK callback types under explicit limited host fixtures"
+  },
+  "pdr": {
+    "modified": false,
+    "reason": "pdr_add_service_lookup is absent from pinned ACK API/export tables; distinct downstream service lookup behavior not established. No fallback or invented declaration added."
+  },
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false,
+  "audio_family_compiled": false,
+  "physical_tapas_tested": false,
+  "commercial_harmonyos7_audio_verified": false,
+  "patch": {
+    "path": "0003-audio-core-api-6.18.patch",
+    "sha256": "6810fd956a2e79686f9bb656cd4292364dc87234222e4a61d1b0bcd301f74c66"
+  },
+  "changed_files": {
+    "dsp/adsp-loader.c": {
+      "before": {
+        "bytes": 16838,
+        "sha256": "0644aac054601f632d5317fc856230be4b73809bb6f3677ed2e97d6fd74125fc"
+      },
+      "after": {
+        "bytes": 16828,
+        "sha256": "5ac03d98557b9e2bd27bb03cebb95baf3c3689e93bc4f0d6862d4a94752d48d5"
+      }
+    },
+    "include/ipc/gpr-lite.h": {
+      "before": {
+        "bytes": 9001,
+        "sha256": "c9f8d5475d9fe0b8fd015cd369b5aa28f992c431d2339d41b2a50f835ce552b0"
+      },
+      "after": {
+        "bytes": 9151,
+        "sha256": "5d144463d6b3c32ac05092420c6a9efafcb379de3859002aeb20824645c5ea79"
+      }
+    },
+    "ipc/gpr-lite.c": {
+      "before": {
+        "bytes": 20189,
+        "sha256": "d518b1b69c1ad86d159fe6769372973cd40d79e6e8e3c01a58ce47e58879389d"
+      },
+      "after": {
+        "bytes": 20221,
+        "sha256": "ffcb7dcbc09a53a8d0b2333041683013ac58420aab8a8db604a8e7f513799876"
+      }
+    },
+    "soc/pinctrl-lpi.c": {
+      "before": {
+        "bytes": 26876,
+        "sha256": "b17089f87e22fcedf49b0571d78aefad65f13c8a13280dff400882b503cde199"
+      },
+      "after": {
+        "bytes": 26944,
+        "sha256": "debf9be63b09bc37a574ebed6888fe19f1de1ac8f3aba8842089958f4e2dd639"
+      }
+    }
+  },
+  "ack_sources": [
+    {
+      "path": "include/linux/device/bus.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/device/bus.h?format=TEXT",
+      "bytes": 11265,
+      "sha256": "e401aa148ec3f600b4659d33eea7e2599f6e69bc18a98f205bb9bfdebf91167d"
+    },
+    {
+      "path": "include/linux/device.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/device.h?format=TEXT",
+      "bytes": 42382,
+      "sha256": "c5e98194a4b09aa447abf1149362991bd8695c46fed3d90322dffac8a11b57e5"
+    },
+    {
+      "path": "include/linux/of_device.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/of_device.h?format=TEXT",
+      "bytes": 2280,
+      "sha256": "454bc87c071d29d9d864cf59296c40537852ea1fcb05a2919de9ecd461e45e68"
+    },
+    {
+      "path": "include/linux/container_of.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/container_of.h?format=TEXT",
+      "bytes": 1449,
+      "sha256": "28b735d62e73541345c11101e343bb202694226bc22d93a719c3bf9c57648304"
+    },
+    {
+      "path": "include/linux/platform_device.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/platform_device.h?format=TEXT",
+      "bytes": 13546,
+      "sha256": "b4638fdda4b92de4c9af4f57a8bcc4505d09e4a4044b99db4ca0102ba5ac7360"
+    },
+    {
+      "path": "include/linux/string.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/string.h?format=TEXT",
+      "bytes": 18600,
+      "sha256": "6dad7c9cb1d6adf132da850f32fc7c3fbb263086925393db7fe1ef02d4f18881"
+    },
+    {
+      "path": "include/linux/gpio/driver.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/gpio/driver.h?format=TEXT",
+      "bytes": 27702,
+      "sha256": "40711ee109cc63d2bc75aaf097400c5da5517a21b1a0cd1a7b81924974864377"
+    },
+    {
+      "path": "include/linux/pinctrl/pinctrl.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/pinctrl/pinctrl.h?format=TEXT",
+      "bytes": 9002,
+      "sha256": "99ab97cc2fc4b3427f3d5437af4b756cb15fdf4fcc204483d7f00fd5f2461456"
+    },
+    {
+      "path": "include/linux/pinctrl/pinconf-generic.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/pinctrl/pinconf-generic.h?format=TEXT",
+      "bytes": 10348,
+      "sha256": "40ba191c7f55665323538af014c8236687f2db286f6dac3aeb9715b411ac6f60"
+    },
+    {
+      "path": "include/linux/pinctrl/pinconf.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/pinctrl/pinconf.h?format=TEXT",
+      "bytes": 2576,
+      "sha256": "228e4a847c69662ba594410fa8de570ec9790acb61d7fddb1ab25f2e789b4a2e"
+    },
+    {
+      "path": "include/linux/pinctrl/pinmux.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/pinctrl/pinmux.h?format=TEXT",
+      "bytes": 3953,
+      "sha256": "0351b7928c87a561a01f6f538cebc2f27aebf5037480be54503447f93dce7dd9"
+    },
+    {
+      "path": "include/linux/soc/qcom/pdr.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/soc/qcom/pdr.h?format=TEXT",
+      "bytes": 845,
+      "sha256": "edc64a8952cd8214eb6f1acef75e37eeb3f8da9488232f284e3dc1b52799a771"
+    },
+    {
+      "path": "drivers/soc/qcom/pdr_interface.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/soc/qcom/pdr_interface.c?format=TEXT",
+      "bytes": 18549,
+      "sha256": "a82c5f1b128ee6d479fa2c905c87b89f30a8f19f0482a2de5683c0ae4706dc4e"
+    },
+    {
+      "path": "drivers/pinctrl/qcom/pinctrl-lpass-lpi.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/pinctrl/qcom/pinctrl-lpass-lpi.c?format=TEXT",
+      "bytes": 14455,
+      "sha256": "c5579c6ab2537b140cb71a37caa2c5674cbf74287bd67cc16e80b7e84636e660"
+    },
+    {
+      "path": "include/linux/gpio.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/gpio.h?format=TEXT",
+      "bytes": 4229,
+      "sha256": "f2d044d9d203bdc0ec5045bcb1c9f843f3b6675b2ea1cc689822df25e3c93317"
+    }
+  ],
+  "review_snapshot_manifest_sha256": "7d078082ef2b8defb3c83dbc2951bbc5edcf0accc66434e11f335a266e8b74f5",
+  "local_review_directory": "work/audio-api-core",
+  "boundary": "Source/limited host fixture evidence; local review scripts/logs remain under ignored work/. Reproduce the actual kernel build using the pinned export and active series."
+}

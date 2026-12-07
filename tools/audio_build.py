@@ -21,6 +21,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 INTEGRATION = ROOT / 'kernel/sm6225'
+PORT_SPEC = ROOT / 'patches/audio'
 ACK = 'ff4a6c3bb0f471a9dd186293a47b62c83829b97d'
 OPLUS = 'c984ff8cfa146433289d8a3f26bd10bdc4192cf8'
 INTEGRATION_COMMIT = '1f827a7e2a48521534a1e8eccf115a56d91b0246'
@@ -265,6 +266,79 @@ def adapt_scope(source):
         records.append({'path': relative, 'before_sha256': original,
                         'after_sha256': digest(path), 'scope': 'exclude-OPlus-device-extensions'})
     return records
+
+
+
+def load_port_series(directory=PORT_SPEC):
+    """Validate selected patch bytes and the pinned source/target identities."""
+    directory = Path(directory).resolve()
+    manifest = directory / 'active-series.json'
+    if manifest.is_symlink():
+        raise ValueError('Audio port manifest is a symlink')
+    record = json.loads(manifest.read_text())
+    if (record.get('schema') != 1 or record.get('source_commit') != OPLUS
+            or record.get('source_subtree') != AUDIO or record.get('ack_commit') != ACK
+            or record.get('after_scope_edits') != 4):
+        raise ValueError('Audio port source/target selection mismatch')
+    patches, files = record.get('patches'), record.get('files')
+    if not isinstance(patches, list) or not patches or not isinstance(files, dict) or not files:
+        raise ValueError('Audio port requires selected patches and file readbacks')
+    seen = set()
+    for item in patches:
+        name = item.get('path', '')
+        if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.patch', name) or name in seen
+                or not re.fullmatch(r'[a-f0-9]{64}', item.get('sha256', ''))):
+            raise ValueError('Invalid/duplicate audio port patch path or hash')
+        path = directory / name
+        if path.is_symlink() or digest(path) != item['sha256']:
+            raise ValueError('Audio port patch checksum mismatch: ' + name)
+        seen.add(name)
+    for name, item in files.items():
+        if (not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_./+-]+', name)
+                or Path(name).is_absolute() or Path(name).as_posix() != name
+                or any(part in ('.', '..', '.git') for part in name.split('/'))
+                or not re.fullmatch(r'[a-f0-9]{64}', item.get('after_sha256', ''))
+                or (item.get('before_sha256') is not None
+                    and not re.fullmatch(r'[a-f0-9]{64}', item['before_sha256']))):
+            raise ValueError('Invalid audio port source path or hash')
+    return record, digest(manifest)
+
+
+def apply_port(source, directory=PORT_SPEC):
+    """Apply reviewed patches in an isolated Git context and verify every byte."""
+    source = Path(source).resolve()
+    directory = Path(directory).resolve()
+    record, identity = load_port_series(directory)
+    before = inventory(source)
+    expected = dict(before)
+    for name, item in record['files'].items():
+        if before.get(name) != item['before_sha256']:
+            raise ValueError('Audio port input checksum mismatch: ' + name)
+        expected[name] = item['after_sha256']
+    # Git can otherwise discover the containing repository and silently skip
+    # an ignored M= subtree. Explicit metadata/worktree plus full readback are
+    # required; no .git files are placed in or inventoried as audio source.
+    with tempfile.TemporaryDirectory(prefix='.audio-patch-git-', dir=source.parent) as temporary:
+        metadata = Path(temporary) / '.git'
+        subprocess.run(['git', 'init', '-q', '--template=', temporary],
+                       check=True, capture_output=True, timeout=30)
+        command = ['git', '--git-dir=' + str(metadata), '--work-tree=' + str(source), 'apply']
+        for item in record['patches']:
+            patch = str(directory / item['path'])
+            for flags in (['--check'], []):
+                outcome = subprocess.run(command + flags + ['--whitespace=error-all', patch],
+                                         cwd=source, check=True, capture_output=True,
+                                         text=True, timeout=30)
+                if outcome.stdout or outcome.stderr:
+                    raise ValueError('Unexpected audio patch application diagnostic: ' + item['path'])
+    after = inventory(source)
+    if after != expected:
+        differences = sorted(name for name in after.keys() | expected.keys()
+                             if after.get(name) != expected.get(name))
+        raise ValueError('Audio port final source mismatch: ' + ', '.join(differences[:12]))
+    return {'manifest_sha256': identity, 'patches': record['patches'],
+            'verified_files': record['files'], 'complete_source_inventory_verified': True,
+            'kernel_compile_verified': False, 'hardware_runtime_verified': False}
 
 
 def config_header(kernel, vendor):
@@ -660,6 +734,7 @@ def run(build_root, integration=INTEGRATION, jobs=4):
         selected = verify_selection(source)
         result['selected_audio_config'] = selected
         result['scope_edits'] = adapt_scope(source)
+        result['source_port'] = apply_port(source)
         header = attempt / 'vendor-config.h'
         text, omitted = config_header(inputs['kernel_config'], inputs['vendor_config'])
         header.write_text(text)

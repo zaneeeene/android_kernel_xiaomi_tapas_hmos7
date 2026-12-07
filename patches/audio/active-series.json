@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "source_commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+  "source_subtree": "vendor/qcom/opensource/audio-kernel",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "after_scope_edits": 4,
+  "status": "selected-source-port-awaiting-kernel-compile",
+  "patches": [
+    {
+      "path": "0001-use-actual-scalar-mixer-private-types.patch",
+      "sha256": "a81b70e3b04902791512139605ef559fe7603b24b51b469a0aba5dc8df5b57fa"
+    },
+    {
+      "path": "0002-preserve-five-value-rx-iir-controls.patch",
+      "sha256": "a5b602554142c045160efe250d83cb8ab8e22ac863830f1f97aa49898cc4739f"
+    },
+    {
+      "path": "0003-audio-core-api-6.18.patch",
+      "sha256": "6810fd956a2e79686f9bb656cd4292364dc87234222e4a61d1b0bcd301f74c66"
+    },
+    {
+      "path": "0004-asoc-runtime-api-6.18.patch",
+      "sha256": "305b4e564a465c6d823ff005d7c22b2188ba8b032cb2811893347d1095e0db4a"
+    }
+  ],
+  "files": {
+    "asoc/codecs/bolero/rx-macro.c": {
+      "before_sha256": "6e5938345ecab49f4e1e58a501553c1448c8c57517c50b616bbf415a82a3df58",
+      "after_sha256": "5498b58231e633cee415b32a1d2d721cb09e5ef823c03a3fe87795fd3bfac20c"
+    },
+    "asoc/codecs/bolero/tx-macro.c": {
+      "before_sha256": "d332af62eb9fbaaccc39479699b4e10e957b6afba663021b417d33aafd859c9f",
+      "after_sha256": "b55352133bc067906c8a227df20bf8a263e48fde60a5e202340d060a2ee0b2ff"
+    },
+    "asoc/codecs/bolero/va-macro.c": {
+      "before_sha256": "dc5d77d88e7ad9c5be9179b0ddcae80aab937d8074e8c6d0adb29a16c0983365",
+      "after_sha256": "9b22b692ca135d6020c67fae8f1290925e76445e53c6c2e68bcb02b66a499e7a"
+    },
+    "asoc/codecs/wcd937x/wcd937x-mbhc.c": {
+      "before_sha256": "ee7bca0309c3ff123a92f9e4379781932e97d743dd759f568133d444467f5cf7",
+      "after_sha256": "359d9d209b4f35cb135aa5af0cbbbe06e6b4b8b25acab08c537cf9edf8d1b754"
+    },
+    "asoc/codecs/wcd937x/wcd937x.c": {
+      "before_sha256": "911e2031fac9c50672c7b5c3c73ecb9204710ff231d6c55f66f2ae1a3b987e97",
+      "after_sha256": "c1dde78c3236ef1bd8596919ba1b507a5926e9fc284a3a1750b7605e3962c490"
+    },
+    "asoc/codecs/bolero/rx-macro-iir-controls.h": {
+      "before_sha256": null,
+      "after_sha256": "d518791eb6522d2785ef3a2883cbd97476274dc44bdb8b60d744dbe1177d514c"
+    },
+    "dsp/adsp-loader.c": {
+      "before_sha256": "0644aac054601f632d5317fc856230be4b73809bb6f3677ed2e97d6fd74125fc",
+      "after_sha256": "5ac03d98557b9e2bd27bb03cebb95baf3c3689e93bc4f0d6862d4a94752d48d5"
+    },
+    "include/ipc/gpr-lite.h": {
+      "before_sha256": "c9f8d5475d9fe0b8fd015cd369b5aa28f992c431d2339d41b2a50f835ce552b0",
+      "after_sha256": "5d144463d6b3c32ac05092420c6a9efafcb379de3859002aeb20824645c5ea79"
+    },
+    "ipc/gpr-lite.c": {
+      "before_sha256": "d518b1b69c1ad86d159fe6769372973cd40d79e6e8e3c01a58ce47e58879389d",
+      "after_sha256": "ffcb7dcbc09a53a8d0b2333041683013ac58420aab8a8db604a8e7f513799876"
+    },
+    "soc/pinctrl-lpi.c": {
+      "before_sha256": "b17089f87e22fcedf49b0571d78aefad65f13c8a13280dff400882b503cde199",
+      "after_sha256": "debf9be63b09bc37a574ebed6888fe19f1de1ac8f3aba8842089958f4e2dd639"
+    },
+    "asoc/msm_common.c": {
+      "before_sha256": "c17f85013793fb74db92574e8e25552290e83501baf899edf9770120fa5c268b",
+      "after_sha256": "7cb8c4c0a83f4efd42e225893368a5a4536feae940fc907b068f5140c0968a88"
+    },
+    "asoc/bengal.c": {
+      "before_sha256": "258f713ebd54cebbb5dd864e772baf7568b4e2ab264e2e2a8a5613836b44b052",
+      "after_sha256": "7d5a29030889a5de77b263e6bfa2eb2e53f0b7919813c7c594f73f882ba3c604"
+    }
+  },
+  "kernel_compile_verified": false,
+  "hardware_runtime_verified": false,
+  "harmonyos7_hdi_verified": false
+}

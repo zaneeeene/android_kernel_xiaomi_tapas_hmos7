@@ -48,7 +48,11 @@ class AudioIntegrationTests(unittest.TestCase):
             self.assertNotIn('gate4.sh', script.read_text())
 
     def test_audio_tool_and_script_are_hash_checked_before_overlay_reuse(self):
-        for name in ('kernel-6.18/hmos_audio_build.py', 'scripts/tapas-audio.sh'):
+        selected = json.loads((ROOT / 'patches/audio/active-series.json').read_text())
+        names = ['kernel-6.18/hmos_audio_build.py', 'scripts/tapas-audio.sh',
+                 'patches/audio/active-series.json']
+        names += ['patches/audio/' + item['path'] for item in selected['patches']]
+        for name in names:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 overlay, _ = k.prepare_overlay(tmp, native_abi=False)
                 receipt = json.loads((overlay / '.hmos-overlay.json').read_text())
@@ -57,6 +61,19 @@ class AudioIntegrationTests(unittest.TestCase):
                 (overlay / name).write_text('changed')
                 with self.assertRaisesRegex(ValueError, 'modified'):
                     k.prepare_overlay(tmp, native_abi=False)
+
+    def test_copied_audio_tool_loads_only_its_copied_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            overlay, _ = k.prepare_overlay(tmp, native_abi=False)
+            spec = importlib.util.spec_from_file_location(
+                'copied_audio_port', overlay / 'kernel-6.18/hmos_audio_build.py')
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            self.assertEqual(module.PORT_SPEC, overlay / 'patches/audio')
+            record, identity = module.load_port_series()
+            receipt = json.loads((overlay / '.hmos-overlay.json').read_text())
+            self.assertEqual(receipt['audio_port_sha256'], identity)
+            self.assertEqual(record, json.loads((ROOT / 'patches/audio/active-series.json').read_text()))
 
     def test_hosted_audio_scope_builds_vendor_first_and_audits_last(self):
         text = (ROOT / '.github/workflows/kernel-baseline.yml').read_text()

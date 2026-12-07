@@ -2,10 +2,13 @@
 
 The `tools/audio_build.py` route attempts the real public Khaje/Bengal audio
 source against a previously compiled ACK 6.18 GKI and the current SoC modules.
-Its initial status is **compile unverified**. The host tests exercise parsing,
-Git export, generated shell execution and rejection of incomplete artifacts;
-they do not compile a kernel or certify audio behavior. No audio output is
-credited toward the 95-entry missing-module ledger by adding this route.
+The first verified audio C compile, run `47783780352` at commit `205f43c`,
+failed with real Linux 6.18 API diagnostics and produced no audio modules.
+Its preceding vendor build passed. The failed attempt used the pinned export
+and four OEM-scope exclusions only; it predates the selected source ports.
+`provenance/audio-kernel-47783780352.json` records the source, inputs, artifact
+and compiler-log hashes. Audio remains **compile incomplete and runtime
+unverified**. No audio output is credited toward the missing-module ledger.
 
 This scope is the 25 Qualcomm audio names identified in
 `docs/vendor-coverage-gaps.md`. The separate `fs1815_dlkm.ko`,
@@ -132,8 +135,19 @@ configuration include and remove the two places that force
 `OPLUS_ARCH_EXTENDS`/headset extensions on. These exclude another device's
 OEM extensions. Each edit requires exactly one original anchor and records
 the before/after file hashes. No API signature, DSP ownership operation,
-codec interrupt behavior or mixer data layout is changed by this initial
-route.
+codec interrupt behavior or mixer data layout is changed by these four
+scope exclusions. Reviewed API and mixer changes follow separately.
+
+The build now reads `patches/audio/active-series.json` after those exclusions.
+It checks source/target pins, each selected patch checksum and every affected
+file before application. It applies the patches with strict whitespace checks
+in an explicit isolated Git worktree context, then compares the complete
+source inventory against the expected final hashes. This readback rejects a
+silent no-op or an unlisted source change. The temporary Git metadata stays
+outside the audio source. The overlay includes and hashes the exact manifest
+and selected patches; changed inputs invalidate overlay reuse. Each attempt
+records its applied selection under `source_port`. These are source checks,
+not substitutes for a successful compiler and modpost result.
 
 The prior integration adaptations were inspected, but they are not proof
 that an equivalent 6.18 audio interface exists. In particular:
@@ -161,8 +175,9 @@ Every attempt writes the location/count observations for those tokens into
 the result receipt, explicitly marked as static source observations. Other
 5.15-to-6.18 changes, including platform remove callbacks, ASoC interfaces,
 namespace imports and timer/DMA-buffer/thermal interfaces, can still fail
-compilation. The first compiler run is expected to be diagnostic until
-those actual interfaces are adapted and reviewed. The full compiler log
+compilation. Run `47783780352` exposed real GPR, LPASS pinctrl, ASoC runtime, string-copy,
+platform callback and PDR lookup errors. The first batch of source ports is
+being selected from those actual diagnostics. The full compiler log
 is retained and the action remains failed whenever an error remains.
 
 ## Compile and acceptance gate
