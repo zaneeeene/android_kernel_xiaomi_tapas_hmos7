@@ -167,6 +167,7 @@ class HdfSourcePackageTests(unittest.TestCase):
             'drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c',
             'drivers/hdf/framework/core/manager/src/servstat_listener_holder.c',
             'drivers/hdf/framework/utils/include/hdf_sbuf_impl.h',
+            'drivers/hdf/framework/utils/src/hdf_sbuf.c',
             'drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c',
             'drivers/hdf/inner_api/host/shared/hdf_device_object.h',
             'drivers/hdf/inner_api/utils/hdf_sbuf.h',

@@ -10061,7 +10061,7 @@ diff --git a/drivers/hdf/framework/utils/src/hdf_sbuf.c b/drivers/hdf/framework/
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/utils/src/hdf_sbuf.c
-@@ -0,0 +1,567 @@
+@@ -0,0 +1,570 @@
 +/*
 + * Copyright (c) 2020-2021 Huawei Device Co., Ltd.
 + *
@@ -10111,6 +10111,8 @@ new file mode 100644
 +
 +struct HdfSBufImpl *SbufObtainRaw(size_t capacity);
 +struct HdfSBufImpl *SbufBindRaw(uintptr_t base, size_t size);
++/* Linux uses the raw constructors directly; this lookup is non-kernel only. */
++#ifndef __KERNEL__
 +struct HdfSBufImpl *SbufObtainIpc(size_t capacity) __attribute__((weak));
 +struct HdfSBufImpl *SbufBindIpc(uintptr_t base, size_t size) __attribute__((weak));
 +struct HdfSBufImpl *SbufObtainIpcHw(size_t capacity) __attribute__((weak));
@@ -10188,6 +10190,7 @@ new file mode 100644
 +#endif
 +    return &g_sbufConstructorMap[type];
 +}
++#endif /* !__KERNEL__ */
 +
 +uint8_t *HdfSbufGetData(const struct HdfSBuf *sbuf)
 +{

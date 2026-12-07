@@ -226,10 +226,29 @@ in the same source. Macro expansion, conditional include visibility, Linux
 APIs and full linking still require the real kernel compiler; this audit is
 not a claim that all 77 kernel objects compile.
 
-All four prototype tests pass locally. The earlier host reply-security
+All seven prototype tests pass locally. The earlier host reply-security
 regressions remain required. A fresh native kernel run must establish the
 complete HDF Kbuild and full Image result before this compile failure can be
 considered resolved in kernel build evidence.
+
+The next actual attempt, `47763735455`, passed source/config selection but its
+early HDF target failed on the original `HdfSbufConstructorGet` static helper's
+`-Wunused-function` diagnostic. Both callers were already excluded under
+`__KERNEL__`; the constructor map and weak IPC declarations existed only for
+that nonkernel lookup. The reviewed correction wraps this whole nonkernel
+group in one matching guard. Raw constructor declarations remain available,
+and no function body changes. A strict host compile of the actual Linux SBuf
+branch passes; removing the guard reproduces the original diagnostic.
+Preprocessed ordinary-userspace and LiteOS output remains byte-identical.
+The source receipt records the guard as a local adaptation.
+
+All four patches strictly applied after the generated KernelSU edits against
+ten exact ACK inputs, with all 173 HDF installed files matching their hashes.
+A separate lexical audit inspected 77 selected translation units and found no
+additional explicit Linux-only unused-helper mismatch. These checks and all
+93 repository tests pass locally. They do not establish a complete kernel
+compile. Retained evidence is under `work/hdf-linux-compile/`; failed-run
+identity and artifact checks are in [build failures](build-failures.md).
 
 ## Configuration generation
 

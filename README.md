@@ -2,8 +2,8 @@
 
 **Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: source bring-up.
 The earlier token/Binder kernel candidate passed its first-stage build. The
-expanded HDF build failed on missing declarations; the corrected stack needs
-a fresh kernel build and runtime tests.
+expanded HDF build still fails strict compiler checks; its Linux-specific
+constructor correction needs a fresh kernel build and runtime tests.
 No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the
@@ -112,7 +112,9 @@ mix baseline and patched-kernel artifacts. The manual hosted workflow exposes
 `native_abi=true` for this compile attempt.
 
 The charger configuration correction for the broader vendor build is recorded
-in [vendor recovery](docs/vendor-build-recovery.md). Boot-image observations and
+in [vendor recovery](docs/vendor-build-recovery.md). That correction passed the
+real vendor compile; the final audit still finds
+[95 missing stock module entries](docs/vendor-coverage-gaps.md). Boot-image observations and
 the public reference's differing stock hashes are recorded in
 [Tapas boot reference](docs/tapas-boot-reference.md).
 

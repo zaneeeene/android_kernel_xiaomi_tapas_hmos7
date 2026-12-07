@@ -2,7 +2,7 @@
   "schema": 1,
   "scope": "real HDF core/transport source candidate; kernel compile, donor runtime and hardware unverified",
   "patch": "0003-hdf-core-6.18.patch",
-  "sha256": "7b0a4117c8ab3d10c32df53ecfa32c8c16a096de624fa4b9e2f7c0f8a2cf3c0d",
+  "sha256": "bd8ffc2f48de6f4ddcfceebd6295cb83b547cb360c50b34ce12d7a21b2077e8c",
   "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
   "upstreams": [
     {
@@ -984,13 +984,14 @@
     },
     {
       "path": "drivers/hdf/framework/utils/src/hdf_sbuf.c",
-      "bytes": 16839,
-      "sha256": "cbab68ce965c3700d690bd0e9503f24e41c8793e3e7a639079d8cba24854dcd5",
+      "bytes": 16963,
+      "sha256": "5afd0537df4cb944d99d98d5f5197e1c21791c35d0c556f3bb83b9ccdc026ba3",
       "source": "drivers_hdf_core/framework/utils/src/hdf_sbuf.c",
       "source_sha256": "cbab68ce965c3700d690bd0e9503f24e41c8793e3e7a639079d8cba24854dcd5",
       "source_git_blob_sha1": "a0ce97df23e59a402aaf9c8291f0855c0f3bc2ff",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Restrict the non-kernel constructor lookup, constructor map and weak IPC constructor declarations to !__KERNEL__, matching both callsites; Linux retains direct raw construction and rejects other types. No function bodies or non-kernel preprocessed tokens change."
     },
     {
       "path": "drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c",
@@ -1807,7 +1808,8 @@
     "Raw SBuf writes zero their 1-3 alignment bytes before publishing the new extent; no flush or ownership contract change",
     "Declare pre-existing externally linked SBuf compatibility, raw-constructor, client-release and device-removal functions in matching headers",
     "Give 23 source-private helpers/callbacks internal linkage after complete pinned-source reference checks",
-    "Force-include a private prototype for the hc-gen entry point; generated C and HCB bytes remain unchanged"
+    "Force-include a private prototype for the hc-gen entry point; generated C and HCB bytes remain unchanged",
+    "Exclude non-kernel-only SBuf constructor lookup, map and weak IPC declarations from the Linux branch; preserve every function body and non-kernel branch"
   ],
   "api_header_inspection": {
     "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",

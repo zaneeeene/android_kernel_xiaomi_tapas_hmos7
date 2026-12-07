@@ -218,3 +218,57 @@ The artifact was downloaded once; all **15** listed `SHA256SUMS` entries passed.
 As with the other `gh run download` records, the archive digest is GitHub's
 reported value, not a separately retained ZIP hash. The raw failed-step log is
 also retained at `work/build-failures/47758525055-failed.log`.
+
+## 2026-12-07 — Linux HDF build included a userspace-only constructor helper
+
+| Item | Observed value |
+| --- | --- |
+| Workflow run | [47763735455](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47763735455) |
+| Job | `146444009389` |
+| Project commit | `bec4750e7b991d60ff22b4a465426f1107582a27` |
+| Requested scope | `gate4`, `native_abi: true` |
+| Started / completed | `2026-12-07T06:26:16Z` / `2026-12-07T06:35:31Z` |
+| First failing step | `Build first-stage baseline`, early `drivers/hdf/` target |
+| Result | HDF C compile failure before the full Image/modules build |
+
+Pinned source bootstrap passed. The retained native receipt records all four
+patches as applied, including HDF digest
+`7b0a4117c8ab3d10c32df53ecfa32c8c16a096de624fa4b9e2f7c0f8a2cf3c0d`.
+The final config retains C Binder, access tokens, sender information and HDF;
+Rust Binder is disabled. The earlier missing-prototype diagnostics did not
+recur in the retained compiler output. This does not establish a complete HDF
+compile because the early target stopped on a different diagnostic:
+
+```text
+drivers/hdf/framework/utils/src/hdf_sbuf.c:110:41: error: unused function 'HdfSbufConstructorGet' [-Werror,-Wunused-function]
+```
+
+The original source compiles this static constructor-selector helper in the
+Linux kernel branch even though both of its call sites are outside
+`__KERNEL__`. The prior strict host regression selected `__LITEOS__`, so it
+could verify the public declarations without exercising that kernel-only
+preprocessor boundary. Preserve the nonkernel IPC constructor behavior and
+guard the userspace-only declarations and helpers consistently. Add a strict
+compile of the actual SBuf source's Linux branch; do not suppress the warning
+or add a fake call solely to hide it.
+
+The early HDF target stopped as intended; no full kernel build, Image,
+completed module payload, UAPI test execution or VM run resulted from this
+attempt. Its empty `module-names.txt` agrees with that scope. A subsequent
+attempt must use the reviewed correction and retain its own run identity.
+
+| Preserved diagnostics | Value |
+| --- | --- |
+| Artifact | `baseline-gate4-47763735455-not-a-rom` |
+| Artifact ID | `16035103045` |
+| Archive size | 82,519 bytes |
+| GitHub-reported archive digest | `sha256:fe89af481af4f3dabc9f94c3d2a01e054f6dbc61e045b09524e8c68de489fc39` |
+| Hosted expiry | `2026-12-21T06:35:19Z` |
+| Ignored local copy | `local/builds/47763735455/` |
+
+The artifact was downloaded once and all **15** `SHA256SUMS` entries passed.
+The archive digest is GitHub's reported value; no separate ZIP was retained.
+The exact early compile log is retained as
+`build/k618/gki-hdf-precompile.log`, with the failed-step log separately under
+`work/build-failures/47763735455-failed.log`. These records were read back before
+changing the source; the failed job was not replayed unchanged.

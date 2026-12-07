@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Compile real HDF SBuf sources with strict prototype diagnostics.
+"""Compile real HDF SBuf sources with strict diagnostics on both branches.
 
 The compiler tests use the imported headers, actual serializer and secure C.
 Host-only fixtures provide C types, allocation and logging. The accompanying
-77-unit source audit is deliberately separate from an actual kernel compile.
+77-unit source audit and __KERNEL__ host fixture are deliberately separate
+from an actual kernel compile.
 """
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -94,20 +97,65 @@ class HdfPrototypeCompileTests(unittest.TestCase):
         include_dirs = [shim, cls.hdf / 'inner_api/utils', cls.hdf / 'inner_api/osal/shared',
                         cls.hdf / 'framework/utils/include', cls.hdf / 'securec/include',
                         cls.hdf / 'securec/src']
-        cls.flags = ['-std=gnu11', '-D__LITEOS__', '-Wall', '-Wextra', '-Werror',
+        cls.flags = ['-std=gnu11', '-Wall', '-Wextra', '-Werror',
                      '-Wmissing-prototypes', '-Wmissing-declarations',
                      '-Werror=implicit-function-declaration']
         cls.flags += ['-I' + str(path) for path in include_dirs]
 
-    def compile(self, sources, output, extra=()):
-        result = subprocess.run(self.compiler + self.flags + list(extra)
-                                + [str(path) for path in sources] + ['-o', str(output)],
-                                capture_output=True, text=True, timeout=60)
+    def compile_result(self, sources, output, extra=(), defines=('__LITEOS__',)):
+        return subprocess.run(self.compiler + self.flags
+                              + ['-D' + name for name in defines] + list(extra)
+                              + [str(path) for path in sources] + ['-o', str(output)],
+                              capture_output=True, text=True, timeout=60)
+
+    def compile(self, sources, output, extra=(), defines=('__LITEOS__',)):
+        result = self.compile_result(sources, output, extra, defines)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_actual_sbuf_translation_unit_has_strict_previous_prototypes(self):
         self.compile([self.hdf / 'framework/utils/src/hdf_sbuf.c'],
                      self.tree / 'hdf_sbuf.o', ['-c'])
+
+    def test_actual_kernel_sbuf_branch_has_no_unused_user_constructor(self):
+        # Do not define __LITEOS__: native Kbuild takes the __KERNEL__ branch.
+        self.compile([self.hdf / 'framework/utils/src/hdf_sbuf.c'],
+                     self.tree / 'kernel_sbuf.o', ['-c'], defines=('__KERNEL__',))
+
+    def original_sbuf_source(self):
+        source = (self.hdf / 'framework/utils/src/hdf_sbuf.c').read_text()
+        begin = ('/* Linux uses the raw constructors directly; this lookup is non-kernel only. */\n'
+                 '#ifndef __KERNEL__\n')
+        end = '#endif /* !__KERNEL__ */\n'
+        self.assertEqual(source.count(begin), 1)
+        self.assertEqual(source.count(end), 1)
+        original = source.replace(begin, '').replace(end, '')
+        receipt = json.loads((PATCH.parent / 'hdf-core-source-sha256.json').read_text())
+        entry = next(item for item in receipt['files']
+                     if item['path'] == 'drivers/hdf/framework/utils/src/hdf_sbuf.c')
+        self.assertEqual(hashlib.sha256(original.encode()).hexdigest(), entry['source_sha256'])
+        return original
+
+    def test_original_kernel_sbuf_branch_reproduces_native_unused_function_error(self):
+        original = self.tree / 'original_kernel_sbuf.c'
+        original.write_text(self.original_sbuf_source())
+        result = self.compile_result([original], self.tree / 'original_kernel_sbuf.o',
+                                     ['-c'], defines=('__KERNEL__',))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('HdfSbufConstructorGet', result.stderr)
+        self.assertIn('-Wunused-function', result.stderr)
+
+    def test_non_kernel_preprocessed_sbuf_is_unchanged(self):
+        original = self.tree / 'original_non_kernel_sbuf.c'
+        original.write_text(self.original_sbuf_source())
+        source = self.hdf / 'framework/utils/src/hdf_sbuf.c'
+        # Compare both LiteOS and the ordinary user branch, including its
+        # loader code. These are token checks, not userspace runtime proof.
+        for defines in (('__LITEOS__',), ()):
+            with self.subTest(defines=defines):
+                before, after = self.tree / 'before.i', self.tree / 'after.i'
+                self.compile([original], before, ['-E', '-P'], defines=defines)
+                self.compile([source], after, ['-E', '-P'], defines=defines)
+                self.assertEqual(before.read_bytes(), after.read_bytes())
 
     def test_generated_entry_point_uses_a_real_declaration_without_editing_generated_c(self):
         header = self.hdf / 'config/hdf_config.h'
