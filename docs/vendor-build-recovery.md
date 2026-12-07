@@ -114,7 +114,7 @@ normal `k618_fix618.py` pass reproduces function definitions at exactly lines
 The scratch receipts are `work/vendor-recovery/source-receipt.json` and
 `work/vendor-recovery/patched-source-receipt.json`.
 
-## Generated recovery overlay; not yet compile-verified
+## Generated recovery overlay
 
 Keep the initial Gate 4 settings and add a final, vendor-expansion-only config
 dict setting `CONFIG_QTI_BATTERY_CHARGER=m`. Copy it into `soc/configs/` after
@@ -162,3 +162,57 @@ configuration options evaluated to disabled. This candidate addresses the
 observed fatal collision only. Each later problem must be reviewed against its
 own source and dependency evidence; enabling every disabled option without
 that review is not justified. The completed failed run has not been replayed.
+
+## Corrected build: compilation passed, coverage remains incomplete
+
+Run [47759755122](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47759755122)
+at commit `c123c19ae76fb4f53b7f342f820c95823bd4ba78` completed on
+`2026-12-07T06:28:05Z`. Both `Build display and KGSL baseline (includes Gate 4)`
+and `Build public vendor module expansion (includes Gate 4)` passed. The late
+charger config correction therefore has actual compiler evidence, beyond the
+earlier fixture checks. The retained make log reaches
+`LD [M] qti_battery_charger.ko` and `BTF [M] qti_battery_charger.ko`.
+
+The archived `k618/soc/qti_battery_charger.ko` is a real 551,944-byte,
+little-endian ELF64 AArch64 module, SHA-256
+`6ec838334c5374722827321376dffcc2f4155b4fcd8122eb3f9515e92324fcd6`.
+Its bytes were inspected inside the verified archive without loading it. The
+compiler still emits warnings in that driver. Compilation does not establish
+charger operation, charging safety, firmware protocol compatibility or the
+HarmonyOS power HDI bridge.
+
+The strict final audit **failed** with:
+
+```text
+ERROR: Final module coverage is incomplete: 95
+```
+
+The vendor step's own report scans kernel/SoC outputs and records 141 covered
+stock entries and 97 missing out of 238. The final audit also scans the retained
+media output root; its recomputed deficit is 95. These are stock module-entry
+coverage counts, not counts of working or broken physical devices. The missing
+entries still need source-backed classification and implementation; neither
+the coverage policy nor the driver requirements were reduced to make this run
+pass.
+
+The first-stage report has zero missing entries under its existing policy, and
+the DT binding audit passes 33 checks. The run retained 394 module **paths**
+across its output trees, including duplicates, plus a 44,321,280-byte Image
+with SHA-256
+`26061d9998d0804d17173b8487a18532d41afedb8c34ac1feea6c50aba507ec1`.
+The release is `6.18.32-4k-gff4a6c3bb0f4-dirty`. The final audit stops at module
+coverage before its all-module architecture/vermagic loop, so this run does
+not establish that later audit stage either.
+
+Artifact `baseline-full-47759755122-not-a-rom`, ID `16034923227`, is
+146,108,899 bytes. GitHub reports archive digest
+`sha256:0a91daf0b6938fcd3653b7b28349d0fc9a26fe5d4a0a94756261c53b75fda632`
+and expiry `2026-12-21T06:27:57Z`. It was downloaded once into ignored
+`local/builds/47759755122/`; all **34** listed `SHA256SUMS` entries passed.
+The full ZIP was not separately retained/hashed. The failed-step log is
+`work/build-failures/47759755122-failed.log`.
+
+This is the unpatched Android baseline scope. It establishes neither the
+native HDF/IPC candidate build nor HarmonyOS 7 boot, hardware support or a
+flashable ROM. The separate native attempt must pass with its own exact
+Image, config, native stack and rebuilt modules.

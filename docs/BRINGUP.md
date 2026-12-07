@@ -12,7 +12,9 @@ the declaration/linkage corrections and an early HDF Kbuild check; it still
 requires a fresh kernel build. Failures and their source corrections are
 recorded in [build evidence](build-failures.md).
 The vendor failure has a source-backed charger config correction in the
-generated overlay; see [vendor recovery](vendor-build-recovery.md). HDF reply
+generated overlay. Corrected full-baseline run `47759755122` passes media and
+vendor compilation but fails the final audit with 95 uncovered stock module
+entries; see [vendor recovery](vendor-build-recovery.md). HDF reply
 context/padding repairs and actual-ioctl VM tests are now included, but host
 regressions do not establish that the compiled kernel passes those VM tests.
 The [parent-token investigation](parent-token-registry.md) identifies a separate
