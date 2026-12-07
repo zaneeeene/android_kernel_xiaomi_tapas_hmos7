@@ -121,8 +121,32 @@ testing lookup, brightness state and suspend error behavior. Its API test
 doubles never ship in the overlay. Synthetic ELF fixtures test the parser.
 Neither fixture is evidence that the module compiled against ACK headers.
 
-At preparation time there is no new actual kernel/module compiler result.
-The full ACK Kbuild/modpost invocation and archive verification on the
-supported x86-64 builder remain required before promoting compile coverage;
-device GPIO behavior and native HarmonyOS service integration remain
-separate unverified requirements.
+## Actual baseline compiler result — 2026-12-07
+
+Run [47769962776](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47769962776)
+at project commit `7e6079b03f34e6e0cc00949f60241be33b5118d2` completed the
+vendor Kbuild/modpost stage with exit zero. Its haptics receipt records
+`module-built-runtime-unverified`. The overall audio workflow subsequently
+failed in audio configuration preflight, before any audio make invocation;
+that failure does not erase this completed vendor/module result.
+
+The artifact was downloaded once and all 41 checksums passed. The actual
+`k618/soc/leds-qpnp-vibrator-ldo-tz.ko` was independently read from
+`rebuilt-modules.tar.gz`: 229,704 bytes, SHA-256
+`ac7629a216800e7a4d83dcc27307d8eed3199bd202d57fb36a30aaabcea8ea73`.
+Its real ELF64 little-endian AArch64 relocatable identity, module name,
+`qcom,qpnp-vibrator-ldo-tz` OF alias, empty module dependency list, and vermagic
+release `6.18.32-4k-gff4a6c3bb0f4-dirty` agree with the compiler receipt.
+The retained module archive SHA-256 is
+`a19f2171de7377999549df9edda949d638507261843e24aa0cb746327fd83c1c`.
+Artifact identity and expiry are recorded in [build-failures.md](build-failures.md).
+
+The vendor-only coverage report now covers 142 of 238 stock occurrences and
+leaves 96 missing. This scope does not compile display/KGSL, so it is not a
+replacement for the older full-scope coverage result. No archive across
+separate runs is merged or relabeled as a completed full build.
+
+The grouped haptics/RTC driver row records **partial baseline compiler
+coverage** for this vibrator only. RTC, GPIO behavior, module loading,
+HarmonyOS haptics HDI integration and physical Tapas operation remain
+unverified. No device or power-control operation was performed.

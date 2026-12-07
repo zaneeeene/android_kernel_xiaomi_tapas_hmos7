@@ -6,7 +6,8 @@
     "source_reference_only": "Upstream path exists; no compile/runtime result for this project",
     "blocked": "Native HarmonyOS 7 adaptation not implemented",
     "source_unconfirmed": "Specific target-device implementation not yet established",
-    "baseline_module_compiled": "Named module built in the recorded Android baseline; no HarmonyOS ABI or physical-runtime verification"
+    "baseline_module_compiled": "Named module built in the recorded Android baseline; no HarmonyOS ABI or physical-runtime verification",
+    "partial_baseline_module_compiled": "Only the listed subcomponent has recorded Android-baseline compiler evidence; the rest of the grouped row and all native/physical runtime remain unverified"
   },
   "drivers": [
     {
@@ -183,10 +184,26 @@
       "id": "haptics-rtc",
       "kernel_component": "vibrator / PM8xxx RTC",
       "source_reference": "patches/tapas-extra/",
-      "kernel_status": "source_reference_only",
+      "kernel_status": "partial_baseline_module_compiled",
       "harmonyos7_status": "blocked",
       "required_work": "native haptics/RTC integration",
-      "runtime_evidence": null
+      "runtime_evidence": null,
+      "compile_evidence": {
+        "scope": "GPIO vibrator subcomponent only: Android baseline compile and static ELF/vermagic; RTC not covered",
+        "run_id": 47769962776,
+        "project_commit": "7e6079b03f34e6e0cc00949f60241be33b5118d2",
+        "artifact_id": 16040280685,
+        "path": "k618/soc/leds-qpnp-vibrator-ldo-tz.ko",
+        "bytes": 229704,
+        "sha256": "ac7629a216800e7a4d83dcc27307d8eed3199bd202d57fb36a30aaabcea8ea73",
+        "kernel_release": "6.18.32-4k-gff4a6c3bb0f4-dirty",
+        "documentation": "docs/haptics-port.md",
+        "unverified_subcomponents": [
+          "PM8xxx RTC"
+        ],
+        "harmonyos7_abi_verified": false,
+        "physical_runtime_verified": false
+      }
     },
     {
       "id": "security-tee",
