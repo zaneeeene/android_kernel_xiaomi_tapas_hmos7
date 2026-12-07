@@ -174,7 +174,9 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
                 build = '$M -j$J Image modules >'
                 if text.count(build) != 1:
                     raise ValueError('Pinned upstream Image build hook changed')
-                precompile = ('$M -j$J drivers/hdf/ > "$O/../gki-hdf-precompile.log" 2>&1 '
+                # Report independent HDF compile errors together, but preserve
+                # make's failure and never start Image after a failed target.
+                precompile = ('$M -k -j$J drivers/hdf/ > "$O/../gki-hdf-precompile.log" 2>&1 '
                               '|| { tail -150 "$O/../gki-hdf-precompile.log"; '
                               'echo "HDF precompile failed; full kernel build not started"; exit 1; }')
                 text = text.replace(build, precompile + '\n' + build)

@@ -3661,7 +3661,7 @@ diff --git a/drivers/hdf/framework/core/host/src/hdf_device_node.c b/drivers/hdf
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/core/host/src/hdf_device_node.c
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,314 @@
 +/*
 + * Copyright (c) 2020-2026 Huawei Device Co., Ltd.
 + *
@@ -3907,6 +3907,9 @@ new file mode 100644
 +    switch (devNode->devStatus) {
 +        case DEVNODE_LAUNCHED: /* fall-through */
 +            HdfDeviceUnlaunchNode(devNode);
++#ifdef __KERNEL__
++            fallthrough;
++#endif
 +        case DEVNODE_INITED:
 +            HdfDeviceTokenFreeInstance(devNode->token);
 +            devNode->token = NULL;

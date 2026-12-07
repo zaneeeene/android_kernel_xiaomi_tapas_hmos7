@@ -303,3 +303,64 @@ It expires `2026-12-21T06:59:22Z`. It was downloaded once to
 `local/builds/47767712330/`; all four listed `SHA256SUMS` entries passed.
 It contains only host-test/workspace/scope diagnostics and an empty module
 list. No kernel compile or VM result can be inferred from this attempt.
+
+## 2026-12-07 — HDF device cleanup needed an intentional fall-through annotation
+
+| Item | Observed value |
+| --- | --- |
+| Workflow run | [47769958295](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47769958295) |
+| Job | `146463809301` |
+| Project commit | `7e6079b03f34e6e0cc00949f60241be33b5118d2` |
+| Requested scope | `gate4`, `native_abi: true` |
+| Created / terminal update | `2026-12-07T07:12:31Z` / `2026-12-07T07:21:54Z` |
+| First failing step | `Build first-stage baseline`, early `drivers/hdf/` target |
+| Result | HDF C compile failure before the full Image/modules build |
+
+Hosted validation passed all 124 tests with GCC. Bootstrap and all four native
+patch applications succeeded. The real HDF Kbuild target advanced through the
+corrected SBuf objects and reached device-node cleanup. Its retained log reports:
+
+```text
+drivers/hdf/framework/core/host/src/hdf_device_node.c:246:9: error: unannotated fall-through between switch labels [-Werror,-Wimplicit-fallthrough]
+```
+
+`HdfDeviceNodeDestruct()` intentionally falls through from `DEVNODE_LAUNCHED`
+after `HdfDeviceUnlaunchNode()` into the `DEVNODE_INITED` resource cleanup.
+Adding a `break` would leak those initialized-node resources. The correction
+adds the kernel's real `fallthrough;` annotation under `__KERNEL__`, preserving
+the call sequence and the nonkernel preprocessed function. Patch 0003 changes
+from `bd8ffc2f48de6f4ddcfceebd6295cb83b547cb360c50b34ce12d7a21b2077e8c`
+to `b3a159ffc3c3dabad9788bcb3e84da93b89035b5a9acc038da7a058467206941`.
+No warning is suppressed and no cleanup branch is removed.
+
+The new strict host regression extracts the actual destructor and enum from
+the serialized patch. It reproduces the original diagnostic, compiles/runs the
+annotated function, checks unlaunch plus all six release calls for launched
+nodes and just the releases for initialized nodes, and checks null/other states.
+A separate preprocessing comparison checks the nonkernel code. These checks
+use minimal dependency callbacks; they do not claim a kernel runtime result.
+The complete four-patch series was also applied with `--whitespace=error-all`
+to fresh exact ACK inputs after the generated KernelSU edits, and all 173 HDF
+files were read back against the recorded bytes and hashes.
+
+The next early HDF invocation uses GNU Make `-k` so independent compilation
+units are attempted after an error. Its nonzero return still stops before the
+full Image/modules build. A real GNU Make regression verifies both properties.
+This gathers the remaining compiler diagnostics in one attempt without
+weakening the build gate. A new native run is required; this failed run did not
+produce an Image, complete module payload, executed UAPI test or VM evidence.
+
+| Preserved diagnostics | Value |
+| --- | --- |
+| Artifact | `baseline-gate4-47769958295-not-a-rom` |
+| Artifact ID | `16037464731` |
+| Archive size | 107,028 bytes |
+| GitHub-reported archive digest | `sha256:bf744d012abecab6777dd1bff134a17a78a9e1452eabda546a9ea127d26ec997` |
+| Hosted expiry | `2026-12-21T07:21:50Z` |
+| Ignored local copy | `local/builds/47769958295/` |
+
+The artifact was downloaded once and all **16** listed `SHA256SUMS` entries
+passed. The ZIP digest is GitHub's reported value; no separate ZIP was retained.
+The retained `build/k618/gki-hdf-precompile.log` contains the exact compiler
+output; `work/build-failures/47769958295-failed.log` preserves the failed-step
+log. The module list is empty, consistent with stopping before a full build.

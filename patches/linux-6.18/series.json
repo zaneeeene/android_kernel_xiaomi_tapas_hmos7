@@ -13,7 +13,7 @@
     },
     {
       "path": "0003-hdf-core-6.18.patch",
-      "sha256": "bd8ffc2f48de6f4ddcfceebd6295cb83b547cb360c50b34ce12d7a21b2077e8c"
+      "sha256": "b3a159ffc3c3dabad9788bcb3e84da93b89035b5a9acc038da7a058467206941"
     },
     {
       "path": "0004-hmos7-ipc-wire-and-feature-negotiation.patch",

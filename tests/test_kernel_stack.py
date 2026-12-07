@@ -4,6 +4,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -115,7 +117,7 @@ class KernelStackTests(unittest.TestCase):
             destination, _ = k.prepare_overlay(root, stack)
             script = destination / 'kernel-6.18/k618_gki.sh'
             text = script.read_text()
-            line, = [line for line in text.splitlines() if line.startswith('$M -j$J drivers/hdf/')]
+            line, = [line for line in text.splitlines() if line.startswith('$M -k -j$J drivers/hdf/')]
             self.assertLess(text.index('verify-config --config'), text.index(line))
             self.assertLess(text.index(line), text.index('$M -j$J Image modules >'))
             subprocess.run(['bash', '-n', str(script)], check=True)
@@ -127,9 +129,23 @@ class KernelStackTests(unittest.TestCase):
                 env = dict(os.environ, M=str(fake), J='3', O=str(out), FIXTURE_HDF_RC=status)
                 result = subprocess.run(['bash', '-c', line + '\nprintf "FULL_BUILD_NEXT\\n"\n'],
                                         text=True, capture_output=True, env=env)
-                self.assertEqual((root / 'gki-hdf-precompile.log').read_text(), '-j3\ndrivers/hdf/\n')
+                self.assertEqual((root / 'gki-hdf-precompile.log').read_text(), '-k\n-j3\ndrivers/hdf/\n')
                 self.assertEqual(result.returncode, 0 if status == '0' else 1)
                 self.assertEqual('FULL_BUILD_NEXT' in result.stdout, status == '0')
+            if shutil.which('make'):
+                attempted = root / 'independent-unit-attempted'
+                makefile = root / 'diagnostic.mk'
+                makefile.write_text('.PHONY: drivers/hdf/ bad good\n'
+                                    'drivers/hdf/: bad good\n'
+                                    'bad:\n\t@false\n'
+                                    'good:\n\t@touch ' + shlex.quote(str(attempted)) + '\n')
+                fake.write_text('#!/bin/sh\nexec make -f ' + shlex.quote(str(makefile)) + ' "$@"\n')
+                env = dict(os.environ, M=str(fake), J='1', O=str(out))
+                result = subprocess.run(['bash', '-c', line + '\nprintf "FULL_BUILD_NEXT\\n"\n'],
+                                        text=True, capture_output=True, env=env)
+                self.assertTrue(attempted.is_file(), 'Independent unit must be attempted after the first failure')
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn('FULL_BUILD_NEXT', result.stdout)
             baseline, _ = k.prepare_overlay(root, native_abi=False)
             self.assertNotIn('gki-hdf-precompile.log',
                              (baseline / 'kernel-6.18/k618_gki.sh').read_text())

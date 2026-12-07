@@ -2,7 +2,7 @@
   "schema": 1,
   "scope": "real HDF core/transport source candidate; kernel compile, donor runtime and hardware unverified",
   "patch": "0003-hdf-core-6.18.patch",
-  "sha256": "bd8ffc2f48de6f4ddcfceebd6295cb83b547cb360c50b34ce12d7a21b2077e8c",
+  "sha256": "b3a159ffc3c3dabad9788bcb3e84da93b89035b5a9acc038da7a058467206941",
   "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
   "upstreams": [
     {
@@ -376,14 +376,18 @@
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_device_node.c",
-      "bytes": 9757,
-      "sha256": "9501808fa4b3f7ac893a1eb7957e76ce67a9f6782b813c6a7d2b242567761ef0",
+      "bytes": 9807,
+      "sha256": "2ba316a6e13863f7d54cabd4d9f2f4df9309f505f902d8cf25bc1482b3180b45",
       "source": "drivers_hdf_core/framework/core/host/src/hdf_device_node.c",
       "source_sha256": "bacfed7548a35bf639bc0d56e7cfc4195f8248a68fa60f7a8fff8de4ce0b219c",
       "source_git_blob_sha1": "f32045bf1aea9e646697bff39542dde3b26d08c1",
       "modified": true,
       "normalization_only": false,
-      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration. Annotate the intentional Linux destructor fall-through so initialized-node resources are still released after unlaunch; no break, new branch or cleanup change.",
+      "fallthrough_adaptation": {
+        "before_sha256": "9501808fa4b3f7ac893a1eb7957e76ce67a9f6782b813c6a7d2b242567761ef0",
+        "scope": "Kernel-only annotation between existing unlaunch and common initialized-node cleanup; nonkernel tokens unchanged"
+      }
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_device_object.c",
@@ -1809,7 +1813,8 @@
     "Declare pre-existing externally linked SBuf compatibility, raw-constructor, client-release and device-removal functions in matching headers",
     "Give 23 source-private helpers/callbacks internal linkage after complete pinned-source reference checks",
     "Force-include a private prototype for the hc-gen entry point; generated C and HCB bytes remain unchanged",
-    "Exclude non-kernel-only SBuf constructor lookup, map and weak IPC declarations from the Linux branch; preserve every function body and non-kernel branch"
+    "Exclude non-kernel-only SBuf constructor lookup, map and weak IPC declarations from the Linux branch; preserve every function body and non-kernel branch",
+    "Annotate the existing device-node destructor fall-through only under __KERNEL__, preserving launched-to-initialized cleanup and nonkernel tokens"
   ],
   "api_header_inspection": {
     "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
