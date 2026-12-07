@@ -12,6 +12,7 @@ on:
           - media
           - gate4
           - vendor-modules
+          - audio
           - full
       native_abi:
         description: 'Apply common NEXT token/Binder stack; HMOS7 compatibility remains unverified'
@@ -93,12 +94,19 @@ jobs:
       # This must follow media in full scope: vendor-modules reruns Gate 4 and
       # cleans common/soc, but leaves the media payload in k618/tpmods intact.
       - name: Build public vendor module expansion (includes Gate 4)
-        if: inputs.scope == 'vendor-modules' || inputs.scope == 'full'
+        if: inputs.scope == 'vendor-modules' || inputs.scope == 'audio' || inputs.scope == 'full'
         run: |
           set -o pipefail
           extra=()
           if [[ "$NATIVE_ABI" == true ]]; then extra+=(--native-abi); fi
           /usr/bin/python3 tools/hmos.py kernel vendor-modules --build-root "$BUILD_ROOT" "${extra[@]}" 2>&1 | tee "$ARTIFACTS/vendor-modules.log"
+      - name: Build pinned Tapas Qualcomm audio (uses preceding vendor build)
+        if: inputs.scope == 'audio' || inputs.scope == 'full'
+        run: |
+          set -o pipefail
+          extra=()
+          if [[ "$NATIVE_ABI" == true ]]; then extra+=(--native-abi); fi
+          /usr/bin/python3 tools/hmos.py kernel audio --build-root "$BUILD_ROOT" "${extra[@]}" 2>&1 | tee "$ARTIFACTS/audio.log"
       - name: Require final full-baseline artifact coverage
         if: inputs.scope == 'full'
         run: |
@@ -131,7 +139,23 @@ jobs:
           out = root / 'k618/out-gki'
           paths.update(out / name for name in (
               'arch/arm64/boot/Image', '.config', 'Module.symvers',
-              'System.map', 'include/config/kernel.release'))
+              'System.map', 'include/config/kernel.release', 'modules.order',
+              'modules.builtin', 'modules.builtin.modinfo'))
+          # Retain the final SoC symbol/config inputs as well as GKI's. The
+          # module archive and matching vermagic alone cannot establish CRC
+          # closure or reproduce the external-module configuration.
+          paths.update(root / 'k618/soc' / name for name in (
+              'Module.symvers', 'Kbuild', 'gen/fragment.config',
+              'gen/autoconf_vendor.h'))
+          paths.add(root / 'k618/soc-kconfig/.config')
+          paths.add(root / 'k618/soc/gen/modules.json')
+          paths.add(out / 'include/generated/autoconf.h')
+          # Keep bounded audit/log inputs; source.tar is reproducible from the
+          # pinned Git tree and is intentionally not duplicated in artifacts.
+          for attempt in (root / 'k618/audio-attempts').glob('attempt-*'):
+              paths.update(attempt / name for name in (
+                  'source-inventory.json', 'adapted-source-inventory.json',
+                  'vendor-config.h', 'build.sh', 'build.log', 'result.json'))
           paths.add(root / 'k618/ws/common/.hmos-native-stack.json')
           paths.update((root / 'k618').glob('*.log'))
           paths.update((root / 'k618').glob('*errors*.txt'))

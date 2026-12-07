@@ -175,13 +175,16 @@ class KernelStackTests(unittest.TestCase):
                 'cp "$PROJECT_ROOT/kernel-6.18/"k618_sm6225_*.bzl "$K618/soc/configs/"\n'
                 'printf \'canoe_config = {"CONFIG_QTI_BATTERY_CHARGER": "m", "CONFIG_QTI_PMIC_GLINK": "m", "CONFIG_TEST_SENTINEL": "y"}\\n\' > "$K618/soc/configs/canoe_perf.bzl"\n')
             (destination / 'kernel-6.18/k618_soc_stock_select.py').write_text(
-                'print("drivers/power/supply/qti_battery_charger")\n')
+                'print("drivers/power/supply/qti_battery_charger hmos-haptics/leds-qpnp-vibrator-ldo-tz")\n')
             # Run the integration's unchanged config parser on the exact config
             # argument passed to the vendor build, retaining all other options.
             (destination / 'kernel-6.18/k618_soc_build.sh').write_text(
                 '#!/bin/bash\nset -eu\ncd "$K618/soc"\n'
                 'python3 "$PROJECT_ROOT/kernel-6.18/k618_soc_kbuild.py" fragment "$PWD" "$1" > "$BUILD_ROOT/evaluated-fragment"\n')
             (destination / 'tools/tapas/module_coverage.py').write_text('')
+            # This case isolates the charger fragment. Haptics staging and
+            # output validation execute against real inputs in their tests.
+            (destination / 'kernel-6.18/hmos_haptics_build.py').write_text('')
             source_configs = ','.join(str(destination / 'kernel-6.18' / name) for name in (
                 'k618_sm6225_overrides.bzl', 'k618_sm6225_compat.bzl',
                 'k618_sm6225_daily.bzl', 'k618_sm6225_power.bzl'))

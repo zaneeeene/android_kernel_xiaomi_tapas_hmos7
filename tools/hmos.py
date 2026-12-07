@@ -188,7 +188,8 @@ def kernel(action, value, native_abi=False):
         validate_inputs(root)
     env = build_environment(root)
     actions = {'bootstrap': ['bootstrap', '--only', 'sources'], 'gate4': ['gate4'],
-               'vendor-modules': ['vendor-modules'], 'media': ['tapas-media']}
+               'vendor-modules': ['vendor-modules'], 'media': ['tapas-media'],
+               'audio': ['tapas-audio']}
     project, stack_identity = SUB, None
     if action != 'bootstrap':
         project, stack_identity = native_stack_tools().prepare_overlay(root, native_abi=native_abi)
@@ -408,7 +409,7 @@ def main():
     s.add_parser('check')
     s.add_parser('status')
     d = s.add_parser('doctor'); d.add_argument('--build-root', required=True)
-    k = s.add_parser('kernel'); k.add_argument('action', choices=['bootstrap', 'gate4', 'vendor-modules', 'media']); k.add_argument('--build-root', required=True); k.add_argument('--native-abi', action='store_true')
+    k = s.add_parser('kernel'); k.add_argument('action', choices=['bootstrap', 'gate4', 'vendor-modules', 'media', 'audio']); k.add_argument('--build-root', required=True); k.add_argument('--native-abi', action='store_true')
     a = s.add_parser('audit-kernel'); a.add_argument('--build-root', required=True)
     d = s.add_parser('donor'); d.add_argument('root'); d.add_argument('--metadata', required=True)
     c = s.add_parser('collect'); c.add_argument('--serial', required=True); c.add_argument('--output', required=True)

@@ -52,6 +52,17 @@ the resulting configuration. Generated script digests are recorded in
 Actual failed attempts and their narrow corrections are recorded in
 [build failures](build-failures.md).
 
+After vendor expansion, `python3 tools/hmos.py kernel audio --build-root
+/srv/hmos7-tapas-build` invokes the scoped Qualcomm Bengal/Khaje stage using
+the already compiled GKI/SoC configuration and symbols. This action does not
+reset or rebuild its prerequisites. Use the same `--native-abi` setting for
+every stage in a build root. Its generated entry point passes through the
+existing resource wrapper; the copied audio tool and entry point are included
+in overlay identity/drift checks. The route excludes the generic techpack
+compatibility wrapper and fails on unresolved real compiler/modpost inputs.
+See [audio](audio-port.md) and the vendor expansion's
+[haptics route](haptics-port.md) for their separate acceptance boundaries.
+
 **Build root ownership:** choose a dedicated empty directory outside this
 repository. Upstream bootstrap marks it `.tapas-k618-upstream`; later baseline
 gates reset/clean generated source trees within that directory. Do not put
@@ -111,7 +122,8 @@ GitHub-hosted `ubuntu-24.04` x86 runner. Choose its compile scope:
 - `media` (default): the upstream Gate 4 plus display/KGSL compile path.
 - `gate4`: first-stage kernel/platform module compile and binding checks.
 - `vendor-modules`: Gate 4 plus the public SoC vendor-module expansion.
-- `full`: media followed by vendor expansion, then the strict final artifact
+- `audio`: vendor expansion (including Gate 4), then scoped Qualcomm audio.
+- `full`: media followed by vendor expansion and audio, then the strict final artifact
   audit. Any remaining vendor coverage gaps fail this audit.
 
 The workflow avoids a redundant standalone Gate 4 before media/vendor stages,
@@ -122,3 +134,15 @@ retains an available Image, modules, config, symvers, coverage reports and logs
 for 14 days, including after a compile/audit failure. Check the actual job/step
 outcomes and scope: artifact upload does not establish successful compilation,
 HarmonyOS 7 integration, hardware boot or full driver support.
+
+The collector now also retains the final SoC `Module.symvers`, generated
+`Kbuild`, configuration fragment, `autoconf_vendor.h`, evaluated SoC config,
+and available GKI built-in/module-order metadata. Earlier artifacts such as
+`47759755122` lack these SoC symbol/config inputs, so they cannot establish
+complete external-module CRC closure after download. Matching ELF architecture
+and vermagic alone is insufficient. The collector's regression executes its
+actual workflow script against fixture files and verifies copied bytes,
+module archive membership and every generated checksum.
+Audio attempt inventories, evaluated config header, build script, full compile
+log and result are also retained. The reproducible pinned source archive is
+kept only in the build root; it is not duplicated into the diagnostic artifact.

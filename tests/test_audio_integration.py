@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: MIT
+"""Exercise the generated audio entry point without a compiler or kernel run."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('audio_overlay', ROOT / 'tools/kernel_stack.py')
+k = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(k)
+
+
+class AudioIntegrationTests(unittest.TestCase):
+    def test_audio_action_requires_resource_boundary_and_passes_exact_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            overlay, _ = k.prepare_overlay(root, native_abi=False)
+            script = overlay / 'scripts/tapas-audio.sh'
+            subprocess.run(['bash', '-n', str(script)], check=True)
+            receipt = root / 'audio-test-args.json'
+            # This fixture records invocation only; no make, source fetch or
+            # target binary is run by the integration test.
+            (overlay / 'kernel-6.18/hmos_audio_build.py').write_text(
+                'import json, os, pathlib, sys\n'
+                'pathlib.Path(os.environ["AUDIO_TEST_ARGS"]).write_text(json.dumps(sys.argv[1:]))\n')
+            (overlay / 'scripts/project-env.sh').write_text(
+                'PROJECT_ROOT="' + str(overlay) + '"\nexport PROJECT_ROOT\n')
+            env = dict(os.environ, BUILD_ROOT=str(root), JOBS='3',
+                       AUDIO_TEST_ARGS=str(receipt))
+            env.pop('K618_LIMITS_VERIFIED', None)
+            result = subprocess.run(['bash', str(script)], env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse(receipt.exists())
+            env['K618_LIMITS_VERIFIED'] = '1'
+            result = subprocess.run(['bash', str(script)], env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(receipt.read_text()),
+                             ['run', '--build-root', str(root), '--integration',
+                              str(k.SUB), '--jobs', '3'])
+            wrapper = (overlay / 'scripts/run-limited.sh').read_text()
+            self.assertEqual(wrapper.count('vendor-modules|tapas-media|tapas-audio|'), 2)
+            self.assertNotIn('gate4.sh', script.read_text())
+
+    def test_audio_tool_and_script_are_hash_checked_before_overlay_reuse(self):
+        for name in ('kernel-6.18/hmos_audio_build.py', 'scripts/tapas-audio.sh'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                overlay, _ = k.prepare_overlay(tmp, native_abi=False)
+                receipt = json.loads((overlay / '.hmos-overlay.json').read_text())
+                self.assertEqual(receipt['audio_tool_sha256'], k.digest(ROOT / 'tools/audio_build.py'))
+                self.assertEqual(receipt['generated_scripts'][name], k.digest(overlay / name))
+                (overlay / name).write_text('changed')
+                with self.assertRaisesRegex(ValueError, 'modified'):
+                    k.prepare_overlay(tmp, native_abi=False)
+
+    def test_hosted_audio_scope_builds_vendor_first_and_audits_last(self):
+        text = (ROOT / '.github/workflows/kernel-baseline.yml').read_text()
+        self.assertIn('          - audio\n', text)
+        self.assertIn("inputs.scope == 'vendor-modules' || inputs.scope == 'audio' || inputs.scope == 'full'", text)
+        self.assertLess(text.index('kernel vendor-modules'), text.index('kernel audio'))
+        self.assertLess(text.index('kernel audio'), text.index('tools/hmos.py audit-kernel'))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -5,7 +5,8 @@
   "definitions": {
     "source_reference_only": "Upstream path exists; no compile/runtime result for this project",
     "blocked": "Native HarmonyOS 7 adaptation not implemented",
-    "source_unconfirmed": "Specific target-device implementation not yet established"
+    "source_unconfirmed": "Specific target-device implementation not yet established",
+    "baseline_module_compiled": "Named module built in the recorded Android baseline; no HarmonyOS ABI or physical-runtime verification"
   },
   "drivers": [
     {
@@ -48,19 +49,45 @@
       "id": "display",
       "kernel_component": "msm_drm",
       "source_reference": "patches/display-drivers.patch",
-      "kernel_status": "source_reference_only",
+      "kernel_status": "baseline_module_compiled",
       "harmonyos7_status": "blocked",
       "required_work": "display/composer/buffer HDI implementation",
-      "runtime_evidence": null
+      "runtime_evidence": null,
+      "compile_evidence": {
+        "scope": "Android baseline module compile and static ELF/vermagic only",
+        "run_id": 47759755122,
+        "project_commit": "c123c19ae76fb4f53b7f342f820c95823bd4ba78",
+        "artifact_id": 16034923227,
+        "path": "k618/tpmods/msm_drm.ko",
+        "bytes": 32981496,
+        "sha256": "6f5794d5de167bfc34e063e5e5e72ab5a626c56cc9095ad9d88b7054b7febd56",
+        "kernel_release": "6.18.32-4k-gff4a6c3bb0f4-dirty",
+        "documentation": "docs/vendor-coverage-gaps.md",
+        "harmonyos7_abi_verified": false,
+        "physical_runtime_verified": false
+      }
     },
     {
       "id": "gpu",
       "kernel_component": "msm_kgsl",
       "source_reference": "patches/graphics-kernel.patch",
-      "kernel_status": "source_reference_only",
+      "kernel_status": "baseline_module_compiled",
       "harmonyos7_status": "blocked",
       "required_work": "graphics userspace ABI and allocator",
-      "runtime_evidence": null
+      "runtime_evidence": null,
+      "compile_evidence": {
+        "scope": "Android baseline module compile and static ELF/vermagic only",
+        "run_id": 47759755122,
+        "project_commit": "c123c19ae76fb4f53b7f342f820c95823bd4ba78",
+        "artifact_id": 16034923227,
+        "path": "k618/tpmods/msm_kgsl.ko",
+        "bytes": 22751464,
+        "sha256": "4b85587d8799cf23e4366edcbcbcbe85593ab7a439e8396c0c986474edcc3afb",
+        "kernel_release": "6.18.32-4k-gff4a6c3bb0f4-dirty",
+        "documentation": "docs/vendor-coverage-gaps.md",
+        "harmonyos7_abi_verified": false,
+        "physical_runtime_verified": false
+      }
     },
     {
       "id": "touch",

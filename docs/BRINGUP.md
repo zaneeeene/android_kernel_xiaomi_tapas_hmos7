@@ -8,8 +8,13 @@ baseline run `47667020276` passed media, then failed vendor-module expansion.
 Those results do not compile or validate the newly added HDF and donor-wire
 patches. Expanded native run `47758525055`, at commit `18ebf86`, reached HDF
 compilation and failed on missing function declarations. The source now has
-the declaration/linkage corrections and an early HDF Kbuild check; it still
-requires a fresh kernel build. Failures and their source corrections are
+the declaration/linkage corrections and an early HDF Kbuild check. The next
+run `47763735455` exposed a nonkernel-only constructor helper in the Linux
+branch; its conditional is now corrected. Run `47767712330` then stopped
+before bootstrap because a negative host test expected Clang's warning
+spelling instead of GCC's. That assertion is repaired without changing the
+kernel patch. A successful expanded kernel build is still required.
+Failures and their source corrections are
 recorded in [build evidence](build-failures.md).
 The vendor failure has a source-backed charger config correction in the
 generated overlay. Corrected full-baseline run `47759755122` passes media and

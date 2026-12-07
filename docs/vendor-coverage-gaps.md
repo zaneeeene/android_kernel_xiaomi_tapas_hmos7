@@ -153,6 +153,11 @@ unresolved; no omissions were added.
 
 ## First bounded public hardware port: haptics
 
+After this retained-run inventory, the [scoped haptics route](haptics-port.md)
+and [Qualcomm audio stage](audio-port.md) were implemented for subsequent
+compile attempts. Their source/host checks do not change this run's 95 missing
+occurrences; fresh compiler and archive evidence must establish any reduction.
+
 The first proposed family is **haptics**, beginning with
 `leds-qpnp-vibrator-ldo-tz.ko`. This is a real missing hardware-control endpoint,
 with a small pinned source and a target-reference binding, rather than a test

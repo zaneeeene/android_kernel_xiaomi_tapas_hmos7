@@ -142,7 +142,7 @@ class HdfPrototypeCompileTests(unittest.TestCase):
                                      ['-c'], defines=('__KERNEL__',))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('HdfSbufConstructorGet', result.stderr)
-        self.assertIn('-Wunused-function', result.stderr)
+        self.assertRegex(result.stderr, r'-W(?:error=)?unused-function')
 
     def test_non_kernel_preprocessed_sbuf_is_unchanged(self):
         original = self.tree / 'original_non_kernel_sbuf.c'

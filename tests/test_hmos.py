@@ -155,5 +155,57 @@ class BuildRegressionTests(unittest.TestCase):
         workflow = (h.ROOT / '.github/workflows/kernel-baseline.yml').read_text()
         self.assertLess(workflow.index('kernel media'), workflow.index('kernel vendor-modules'))
 
+    def test_artifact_collector_retains_actual_soc_symbol_and_config_inputs(self):
+        import os
+        import tarfile
+        import textwrap
+        from unittest.mock import patch
+        workflow = (h.ROOT / '.github/workflows/kernel-baseline.yml').read_text()
+        collector = workflow.split('      - name: Collect Image, modules and diagnostics\n', 1)[1]
+        collector = textwrap.dedent(collector.split("          /usr/bin/python3 - <<'PY'\n", 1)[1]
+                                    .split('\n          PY', 1)[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            root, dest = Path(tmp) / 'build', Path(tmp) / 'artifacts'
+            dest.mkdir()
+            inputs = {
+                'k618/out-gki/Module.symvers': b'kernel symbols\n',
+                'k618/out-gki/include/generated/autoconf.h': b'#define CONFIG_MODULES 1\n',
+                'k618/out-gki/modules.builtin': b'kernel/builtin.ko\n',
+                'k618/out-gki/modules.builtin.modinfo': b'builtin metadata\n',
+                'k618/out-gki/modules.order': b'kernel/module.ko\n',
+                'k618/soc/Module.symvers': b'vendor symbols\n',
+                'k618/soc/Kbuild': b'obj-m += actual-driver.o\n',
+                'k618/soc/gen/fragment.config': b'CONFIG_REAL_VENDOR=m\n',
+                'k618/soc/gen/autoconf_vendor.h': b'#define CONFIG_REAL_VENDOR_MODULE 1\n',
+                'k618/soc/gen/modules.json': b'{"fixture": "selected modules"}\n',
+                'k618/soc-kconfig/.config': b'CONFIG_REAL_VENDOR=m\n',
+                'k618/audio-attempts/attempt-fixture/build.log': b'audio compiler fixture\n',
+                'k618/audio-attempts/attempt-fixture/result.json': b'{"compile_verified": false}\n',
+                'k618/soc/actual-driver.ko': b'collector fixture only; never loaded\n',
+            }
+            for name, data in inputs.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            redundant_source = root / 'k618/audio-attempts/attempt-fixture/source.tar'
+            redundant_source.write_bytes(b'not included in the diagnostic artifact')
+            environment = dict(BUILD_ROOT=str(root), ARTIFACTS=str(dest),
+                               BUILD_SCOPE='vendor-modules', GITHUB_SHA='a' * 40,
+                               GITHUB_RUN_ID='1234', GITHUB_REPOSITORY='fixture/tapas',
+                               NATIVE_ABI='false')
+            with patch.dict(os.environ, environment):
+                exec(compile(collector, 'kernel-baseline.yml:collector', 'exec'), {})
+            for name, data in inputs.items():
+                if not name.endswith('.ko'):
+                    self.assertEqual((dest / 'build' / name).read_bytes(), data)
+            self.assertFalse((dest / 'build' / redundant_source.relative_to(root)).exists())
+            with tarfile.open(dest / 'rebuilt-modules.tar.gz') as archive:
+                self.assertEqual(archive.getnames(), ['k618/soc/actual-driver.ko'])
+                self.assertEqual(archive.extractfile(archive.getmembers()[0]).read(),
+                                 inputs['k618/soc/actual-driver.ko'])
+            for line in (dest / 'SHA256SUMS').read_text().splitlines():
+                expected, name = line.split('  ', 1)
+                self.assertEqual(hashlib.sha256((dest / name).read_bytes()).hexdigest(), expected)
+
 
 if __name__ == '__main__': unittest.main()

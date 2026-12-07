@@ -1,0 +1,148 @@
+--- a/leds-qpnp-vibrator-ldo-tz.c
++++ b/leds-qpnp-vibrator-ldo-tz.c
+@@ -15,6 +15,8 @@
+ #include <linux/mutex.h>
+ #include <linux/of_device.h>
+ #include <linux/platform_device.h>
++#include <linux/pm.h>
++#include <linux/slab.h>
+ #include <linux/regmap.h>
+ #include <linux/workqueue.h>
+ #include <linux/gpio.h>
+@@ -58,8 +60,7 @@
+ 	bool			vib_enabled;
+ 	bool			disable_overdrive;
+ 
+-	u32			en_gpio;
+-	u32			en_gpio_flags;
++	int			en_gpio;
+ };
+ 
+ #if 0
+@@ -183,7 +184,7 @@
+ 	ret = gpio_direction_output(chip->en_gpio, 1);
+ 	if (ret)
+ 		pr_err("vib---en fail, ret=%d\n", ret);
+-	return 0;
++	return ret;
+ }
+ static int qpnp_vibrator_play_off(struct vib_ldo_chip *chip)
+ {
+@@ -282,10 +283,9 @@
+ 	*/
+ 	chip->en_gpio = of_get_named_gpio(dev->of_node, "vib,en-gpio", 0);
+ 	printk("vib---vib,en-gpio=%d\n", chip->en_gpio);
+-	if (!gpio_is_valid(chip->en_gpio)) {
+-		printk("vib---fail to get en_gpio\n");
+-		return -EPROBE_DEFER;
+-	}
++	if (chip->en_gpio < 0)
++		return dev_err_probe(dev, chip->en_gpio,
++				     "couldn't get vib,en-gpio\n");
+ #if 0
+ 	chip->disable_overdrive = of_property_read_bool(dev->of_node,
+ 					"qcom,disable-overdrive");
+@@ -326,22 +326,15 @@
+ 						cdev);
+ 	int ret = 0;
+ 
+-	chip->state = level;
+-
+-	if (chip->state) {
++	mutex_lock(&chip->lock);
++	if (level)
+ 		ret = qpnp_vibrator_play_on(chip);
+-		pr_err("vibrator brightness ret=%d\n", ret);
+-		if (ret < 0)
+-			pr_err("set vibrator-on failed, ret=%d\n", ret);
+-	} else {
+-		//if (!chip->disable_overdrive) {
+-		//	hrtimer_cancel(&chip->overdrive_timer);
+-		//	cancel_work_sync(&chip->overdrive_work);
+-		//}
++	else
+ 		ret = qpnp_vibrator_play_off(chip);
+-	}
+-
+-	pr_err("vibrator state=%d\n", chip->state);
++	if (!ret)
++		chip->state = level;
++	mutex_unlock(&chip->lock);
++
+ 	return ret;
+ }
+ 
+@@ -349,15 +342,15 @@
+ {
+ 	struct vib_ldo_chip *chip = dev_get_drvdata(dev);
+ 
++	int ret;
++
+ 	mutex_lock(&chip->lock);
+-	//if (!chip->disable_overdrive) {
+-	//	hrtimer_cancel(&chip->overdrive_timer);
+-	//	cancel_work_sync(&chip->overdrive_work);
+-	//}
+-	qpnp_vibrator_play_off(chip);
++	ret = qpnp_vibrator_play_off(chip);
++	if (!ret)
++		chip->state = LED_OFF;
+ 	mutex_unlock(&chip->lock);
+ 
+-	return 0;
++	return ret;
+ }
+ static SIMPLE_DEV_PM_OPS(qpnp_vibrator_ldo_pm_ops, qpnp_vibrator_ldo_suspend,
+ 			NULL);
+@@ -394,6 +387,13 @@
+ 		return ret;
+ 	}
+ 
++	/* The donor drives raw high/low levels; do not reinterpret DT polarity. */
++	ret = devm_gpio_request_one(&pdev->dev, chip->en_gpio,
++				    GPIOF_OUT_INIT_LOW, dev_name(&pdev->dev));
++	if (ret)
++		return dev_err_probe(&pdev->dev, ret,
++				     "couldn't request vib,en-gpio\n");
++
+ 	//chip->base = (uint16_t)base;
+ 	chip->vib_play_ms = QPNP_VIB_PLAY_MS;
+ 	mutex_init(&chip->lock);
+@@ -421,14 +421,11 @@
+ 		goto sysfs_fail;
+ 	}
+ 
+-	pr_info("Vibrator LDO successfully registered: uV = %d, overdrive = %s\n",
+-		chip->vmax_uV,
+-		chip->disable_overdrive ? "disabled" : "enabled");
++	pr_info("GPIO vibrator successfully registered\n");
+ 	return 0;
+ 
+ sysfs_fail:
+-	sysfs_remove_file(&chip->cdev.dev->kobj,
+-			&qpnp_vib_attrs.attr);
++	devm_led_classdev_unregister(&pdev->dev, &chip->cdev);
+ fail:
+ 	mutex_destroy(&chip->lock);
+ 	dev_set_drvdata(&pdev->dev, NULL);
+@@ -439,10 +436,16 @@
+ {
+ 	struct vib_ldo_chip *chip = dev_get_drvdata(&pdev->dev);
+ 
+-	//if (!chip->disable_overdrive) {
+-	//	hrtimer_cancel(&chip->overdrive_timer);
+-	//	cancel_work_sync(&chip->overdrive_work);
+-	//}
++	int ret;
++
++	sysfs_remove_file(&chip->cdev.dev->kobj, &qpnp_vib_attrs.attr);
++	/* Stop LED callbacks before taking down the lock or releasing the GPIO. */
++	devm_led_classdev_unregister(&pdev->dev, &chip->cdev);
++	mutex_lock(&chip->lock);
++	ret = qpnp_vibrator_play_off(chip);
++	if (ret)
++		dev_warn(&pdev->dev, "couldn't stop vibrator on remove: %d\n", ret);
++	mutex_unlock(&chip->lock);
+ 	mutex_destroy(&chip->lock);
+ 	dev_set_drvdata(&pdev->dev, NULL);
+ }

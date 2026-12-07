@@ -31,6 +31,10 @@ Android build or OpenHarmony release to HarmonyOS 7.
   user's unverified partition geometry and board selection.
 - A disposable ARM64 VM harness that requires real token/Binder and HDF ioctl
   tests against the selected compiled kernel; no VM runtime pass is recorded yet.
+- A scoped Tapas GPIO-vibrator source/build route, with error/lifetime fixes;
+  actual kernel compilation and haptics operation remain unverified.
+- A pinned Bengal/Khaje audio build stage that exposes unresolved 6.18 APIs and
+  requires complete module/dependency results before publishing its payload.
 
 **Remaining:** complete donor IPC/token compatibility, HDF compile/runtime
 validation, HarmonyOS 7 security adaptation, boot/init integration, native display/audio/camera/
@@ -54,6 +58,7 @@ python3 tools/hmos.py kernel bootstrap --build-root /srv/hmos7-tapas-build
 python3 tools/hmos.py kernel gate4 --build-root /srv/hmos7-tapas-build
 python3 tools/hmos.py kernel media --build-root /srv/hmos7-tapas-build
 python3 tools/hmos.py kernel vendor-modules --build-root /srv/hmos7-tapas-build
+python3 tools/hmos.py kernel audio --build-root /srv/hmos7-tapas-build
 python3 tools/hmos.py audit-kernel --build-root /srv/hmos7-tapas-build
 ```
 
@@ -117,6 +122,9 @@ real vendor compile; the final audit still finds
 [95 missing stock module entries](docs/vendor-coverage-gaps.md). Boot-image observations and
 the public reference's differing stock hashes are recorded in
 [Tapas boot reference](docs/tapas-boot-reference.md).
+New driver work is documented in [haptics](docs/haptics-port.md) and
+[Qualcomm audio](docs/audio-port.md); source routes and host tests alone do not
+close those entries.
 
 For the actual donor candidate and streaming acquisition command, see
 [donor research](docs/donor-research-2026-12-06.md). Firmware stays under ignored

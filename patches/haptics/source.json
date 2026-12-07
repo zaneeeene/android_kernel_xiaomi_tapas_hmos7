@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "module": "leds-qpnp-vibrator-ldo-tz.ko",
+  "registry_target": "hmos-haptics/leds-qpnp-vibrator-ldo-tz",
+  "compatible": "qcom,qpnp-vibrator-ldo-tz",
+  "donor": {
+    "repository": "https://github.com/MiCode/Xiaomi_Kernel_OpenSource",
+    "commit": "345999da0be9cd37afdf87b15449d30b585a7091",
+    "path": "drivers/leds/leds-qpnp-vibrator-ldo-tz.c",
+    "sha256": "efe5b9bee02c1fef9dde3f31f8dcc0701aed2494dd1b27d4a30ac16684debbb1"
+  },
+  "carried": {
+    "integration_commit": "1f827a7e2a48521534a1e8eccf115a56d91b0246",
+    "path": "patches/tapas-extra/leds-qpnp-vibrator-ldo-tz.c",
+    "sha256": "9700f69f0b97e243146f7b4004dc8620a4f7d5a88b59f6e98564495860874d12"
+  },
+  "patch": {
+    "path": "0001-tapas-gpio-lifetime-and-errors.patch",
+    "sha256": "7eb1ab246ffeec063c47839e2adeb8791b37519d815de26b8a7668193546f8c2"
+  },
+  "output_sha256": "f1186635bbd5940e767aa72ba4dcbc0e9ec5bd61c43960b52d5597cf0e00943b",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "required_config": {
+    "MODULES": [
+      "y"
+    ],
+    "GPIOLIB": [
+      "y"
+    ],
+    "GPIOLIB_LEGACY": [
+      "y"
+    ],
+    "OF": [
+      "y"
+    ],
+    "OF_GPIO": [
+      "y"
+    ],
+    "NEW_LEDS": [
+      "y"
+    ],
+    "LEDS_CLASS": [
+      "y",
+      "m"
+    ]
+  },
+  "ack_reference": [
+    {
+      "path": "include/linux/platform_device.h",
+      "sha256": "b4638fdda4b92de4c9af4f57a8bcc4505d09e4a4044b99db4ca0102ba5ac7360",
+      "bytes": 13546
+    },
+    {
+      "path": "include/linux/of_gpio.h",
+      "sha256": "bb5ac9edeea69d91a53abd0c106209715cf76de5c81f55adc65bd63c295f4ff1",
+      "bytes": 878
+    },
+    {
+      "path": "include/linux/gpio.h",
+      "sha256": "f2d044d9d203bdc0ec5045bcb1c9f843f3b6675b2ea1cc689822df25e3c93317",
+      "bytes": 4229
+    },
+    {
+      "path": "include/linux/leds.h",
+      "sha256": "c53046f1d73a31dcbbebd5b84ee74666afa4a76f03c3f2784175b1bea52ed558",
+      "bytes": 23988
+    },
+    {
+      "path": "drivers/gpio/gpiolib-legacy.c",
+      "sha256": "c4507bb850e04945567dae3b4341bb6c9c0b2ee0fb24ca9f5343c2bdd419f3b3",
+      "bytes": 2679
+    },
+    {
+      "path": "drivers/gpio/gpiolib-of.c",
+      "sha256": "13a02ad86369f3cd9e61bba710cd2d2b128df7f26def1ef60809599f64ec54ea",
+      "bytes": 36219
+    },
+    {
+      "path": "drivers/leds/led-class.c",
+      "sha256": "a6c3abf74fa7bf6a3a3b3d43b37c0358128dcd9c2eaad67054023bc5bd11b475",
+      "bytes": 17866
+    },
+    {
+      "path": "drivers/leds/Kconfig",
+      "sha256": "9e662a3d9aaccd385d4b8d843e435a4bb538af7582204ee6fbfd911a7162390b",
+      "bytes": 32216
+    },
+    {
+      "path": "drivers/gpio/Kconfig",
+      "sha256": "287adaebb796e4acb0e9948402de37a5d9516169975e33baaa6c869f96a52b36",
+      "bytes": 61311
+    },
+    {
+      "path": "arch/arm64/configs/gki_defconfig",
+      "sha256": "9912e4e54e95ddf78d84de3fc40d95d6508825e1d93f5e38b69ed47ae207ba8f",
+      "bytes": 21577
+    }
+  ],
+  "behavior_scope": "Existing raw GPIO enable through LED brightness, GPIO off on suspend/remove; regmap, voltage control and timers remain disabled and runtime unverified."
+}

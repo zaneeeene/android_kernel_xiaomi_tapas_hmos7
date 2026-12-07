@@ -272,3 +272,34 @@ The exact early compile log is retained as
 `build/k618/gki-hdf-precompile.log`, with the failed-step log separately under
 `work/build-failures/47763735455-failed.log`. These records were read back before
 changing the source; the failed job was not replayed unchanged.
+
+## 2026-12-07 — Host regression expected Clang's diagnostic spelling
+
+Native run
+[47767712330](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47767712330)
+selected commit `9249854137c9349e011187e23ba3eb44e9c00c07` and completed as
+failed at `2026-12-07T06:59:29Z`, before bootstrap or kernel compilation.
+The host validation ran 93 tests, with one failure and one offline-cache
+skip. The sole failure was the negative SBuf regression's diagnostic-string
+assertion. GCC correctly rejected the original unguarded helper:
+
+```text
+error: 'HdfSbufConstructorGet' defined but not used [-Werror=unused-function]
+```
+
+The assertion expected Clang's `-Wunused-function` spelling; GCC emits
+`-Werror=unused-function`. The correction accepts those two warning-option
+forms while still requiring a nonzero compile result and the exact helper
+name. The repaired Linux source's positive compile, nonkernel equivalence
+checks and other tests passed in that failed validation run. The kernel patch
+bytes are unchanged by this test-portability correction. The seven prototype
+tests pass again on the local compiler after the assertion repair; the next
+hosted run must supply GCC and actual kernel-build results.
+
+Artifact `baseline-gate4-47767712330-not-a-rom`, ID `16036704772`, is 5,421
+bytes with GitHub-reported ZIP digest
+`sha256:fb6b73b6dd31c03bb80b2442dc270d7307aa0ca502e4235f7188cb16eee57691`.
+It expires `2026-12-21T06:59:22Z`. It was downloaded once to
+`local/builds/47767712330/`; all four listed `SHA256SUMS` entries passed.
+It contains only host-test/workspace/scope diagnostics and an empty module
+list. No kernel compile or VM result can be inferred from this attempt.

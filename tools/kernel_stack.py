@@ -3,6 +3,7 @@
 """Apply a pinned NEXT interface stack without editing the upstream integration."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -107,8 +108,17 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
     record, identity = (load_stack(directory, lock['kernel_integration']['ack_commit'])
                         if native_abi else (None, None))
     hook_source = digest(Path(__file__))
+    spec = importlib.util.spec_from_file_location('haptics_build', ROOT / 'tools/haptics_build.py')
+    haptics = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(haptics)
+    haptics_inputs = json.loads((haptics.SPEC / 'source.json').read_text())
+    haptics_identity = hashlib.sha256(''.join((
+        digest(ROOT / 'tools/haptics_build.py'), digest(haptics.SPEC / 'source.json'),
+        digest(haptics.SPEC / haptics_inputs['patch']['path']),
+        digest(integration / haptics_inputs['carried']['path']))).encode()).hexdigest()
+    audio_identity = digest(ROOT / 'tools/audio_build.py')
     key = hashlib.sha256((lock['kernel_integration']['commit'] + (identity or 'baseline')
-                          + hook_source).encode()).hexdigest()[:20]
+                          + hook_source + haptics_identity + audio_identity).encode()).hexdigest()[:20]
     destination = root / (('hmos-native-' if native_abi else 'hmos-baseline-')
                           + 'integration-' + key)
     marker = destination / '.hmos-overlay.json'
@@ -125,6 +135,21 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
     try:
         for name in ('scripts', 'kernel-6.18', 'patches', 'profiles', 'provenance', 'tools'):
             shutil.copytree(integration / name, temporary / name, symlinks=False)
+        haptics.materialize(temporary / haptics.GENERATED, integration)
+        haptics_tool = temporary / 'kernel-6.18/hmos_haptics_build.py'
+        shutil.copy2(ROOT / 'tools/haptics_build.py', haptics_tool)
+        audio_tool = temporary / 'kernel-6.18/hmos_audio_build.py'
+        shutil.copy2(ROOT / 'tools/audio_build.py', audio_tool)
+        audio_script = temporary / 'scripts/tapas-audio.sh'
+        audio_script.write_text(
+            '#!/usr/bin/env bash\nset -euo pipefail\n'
+            '[ "${K618_LIMITS_VERIFIED:-}" = 1 ] || '
+            '{ echo "Use the resource-limited audio action" >&2; exit 2; }\n'
+            '. "$(dirname -- "${BASH_SOURCE[0]}")/project-env.sh"\n'
+            '# Stage only: use the already compiled vendor/kernel inputs.\n'
+            'exec python3 "$PROJECT_ROOT/kernel-6.18/hmos_audio_build.py" run '
+            '--build-root "$BUILD_ROOT" --integration ' + shlex.quote(str(integration))
+            + ' --jobs "${JOBS:-4}"\n')
         script = temporary / 'kernel-6.18/k618_gki.sh'
         text = script.read_text()
         if native_abi:
@@ -156,6 +181,10 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
             script.write_text(text)
         wrapper = temporary / 'scripts/run-limited.sh'
         text = wrapper.read_text()
+        actions = 'vendor-modules|tapas-media|'
+        if text.count(actions) != 2:
+            raise ValueError('Pinned resource-wrapper action allowlist changed')
+        text = text.replace(actions, 'vendor-modules|tapas-media|tapas-audio|')
         boundary = 'env BUILD_ROOT="$BUILD_ROOT" '
         if text.count(boundary) != 3:
             raise ValueError('Pinned upstream resource-wrapper environment branches changed')
@@ -171,14 +200,39 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         wrapper.write_text(text)
         vendor = temporary / 'scripts/vendor-modules.sh'
         text = vendor.read_text()
+        before_select = 'soc="$K618/soc"\ntargets='
+        after_build = 'build_rc=$?\nset -e\n'
         before_build = '\nset +e\nconfigs=configs/canoe_perf.bzl,'
         after_power = '[ "$SM6225_POWER" != 1 ] || configs=$configs,k618_sm6225_power.bzl\n'
-        if text.count(before_build) != 1 or text.count(after_power) != 1:
+        if (text.count(before_select) != 1 or text.count(after_build) != 1
+                or text.count(before_build) != 1 or text.count(after_power) != 1):
             raise ValueError('Pinned upstream vendor-expansion hook points changed')
+        text = text.replace(before_select,
+                            'soc="$K618/soc"\n'
+                            'rm -f -- "$BUILD_ROOT/haptics-source-receipt.json" "$BUILD_ROOT/haptics-build-result.json"\n'
+                            'python3 "$PROJECT_ROOT/kernel-6.18/hmos_haptics_build.py" prepare \\\n'
+                            '  --source-root "$PROJECT_ROOT/patches/hmos-haptics" \\\n'
+                            '  --kernel "$K618/ws/common" --soc "$soc" \\\n'
+                            '  --kernel-output "$K618/out-gki" \\\n'
+                            '  --receipt "$BUILD_ROOT/haptics-source-receipt.json"\n'
+                            'targets=')
+        text = text.replace(after_build,
+                            'build_rc=$?\n'
+                            'python3 "$PROJECT_ROOT/kernel-6.18/hmos_haptics_build.py" verify-output \\\n'
+                            '  --soc "$soc" --kernel-output "$K618/out-gki" \\\n'
+                            '  --build-exit "$build_rc" \\\n'
+                            '  --receipt "$BUILD_ROOT/haptics-build-result.json"\n'
+                            'haptics_rc=$?\n'
+                            'if [ "$build_rc" -eq 0 ] && [ "$haptics_rc" -ne 0 ]; then build_rc=$haptics_rc; fi\n'
+                            'set -e\n')
         # Gate 4 resets soc/configs. Copy only after it has finished, while
         # errexit is still enabled; append last so the initial gate stays n.
         text = text.replace(before_build,
-                            '\n# The expanded scope selects the real charger implementation.\n'
+                            '\ncase " $targets " in\n'
+                            '  *" hmos-haptics/leds-qpnp-vibrator-ldo-tz "*) ;;\n'
+                            '  *) echo "Missing exact Tapas haptics stock target" >&2; exit 2 ;;\n'
+                            'esac\n'
+                            '# The expanded scope selects the real charger implementation.\n'
                             'cp "$PROJECT_ROOT/kernel-6.18/' + VENDOR_FRAGMENT + '" "$soc/configs/"\n'
                             + before_build)
         text = text.replace(after_power, after_power
@@ -190,6 +244,8 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
                             '    "CONFIG_QTI_BATTERY_CHARGER": "m",\n'
                             '}\n')
         marker_data = {'schema': 1, 'key': key, 'stack_sha256': identity,
+                       'haptics_inputs_sha256': haptics_identity,
+                       'audio_tool_sha256': audio_identity,
                        'integration_commit': lock['kernel_integration']['commit'],
                        'libclang_path_relative_to_build_root': CLANG_LIB,
                        'generated_scripts': {
@@ -197,6 +253,11 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
                            'scripts/run-limited.sh': digest(wrapper),
                            'scripts/vendor-modules.sh': digest(vendor),
                            'kernel-6.18/' + VENDOR_FRAGMENT: digest(fragment)}}
+        marker_data['generated_scripts']['kernel-6.18/hmos_haptics_build.py'] = digest(haptics_tool)
+        marker_data['generated_scripts']['kernel-6.18/hmos_audio_build.py'] = digest(audio_tool)
+        marker_data['generated_scripts']['scripts/tapas-audio.sh'] = digest(audio_script)
+        for path in sorted((temporary / haptics.GENERATED).iterdir()):
+            marker_data['generated_scripts'][str(path.relative_to(temporary))] = digest(path)
         (temporary / '.hmos-overlay.json').write_text(json.dumps(marker_data, indent=2) + '\n')
         temporary.rename(destination)
     finally:
