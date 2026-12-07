@@ -13,15 +13,23 @@
     },
     {
       "id": "kernel-ipc-token-abi",
-      "status": "donor-32-40-byte-wire-candidate-implemented; expanded-stack-compile-and-runtime-pending; parent-registry-unimplemented",
+      "status": "four-patch-build-and-scoped-qemu-interfaces-passed; parent-registry-cross-process-and-complete-donor-validation-pending",
       "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests",
-      "evidence": "docs/donor-ipc-abi.md"
+      "evidence": "docs/donor-ipc-abi.md",
+      "evidence_records": [
+        "provenance/native-kernel-47777240874.json",
+        "provenance/native-vm-47784977543.json"
+      ]
     },
     {
       "id": "hdf-6.18",
-      "status": "real-core-osal-hcs-source-candidate; compile-runtime-and-hardware-adapters-pending",
+      "status": "four-patch-core-build-and-minimal-qemu-ioctls-passed; queued-event-pm-concurrency-and-hardware-adapters-pending",
       "requires": "Reviewed HDF forward port with build/runtime evidence",
-      "evidence": "docs/hdf-port.md"
+      "evidence": "docs/hdf-port.md",
+      "evidence_records": [
+        "provenance/native-kernel-47777240874.json",
+        "provenance/native-vm-47784977543.json"
+      ]
     },
     {
       "id": "security-abi",
@@ -40,9 +48,14 @@
     },
     {
       "id": "module-abi",
-      "status": "two-patch-first-stage-build-passed; expanded-stack-rebuild-and-complete-vendor-coverage-pending",
+      "status": "four-patch-first-stage-build-passed; native-vendor-rebuild-and-selected-provider-crc-closure-pending",
       "requires": "Complete rebuilt modules and symbol/CRC dependency closure",
-      "evidence": "docs/BRINGUP.md"
+      "evidence": "docs/BRINGUP.md",
+      "evidence_records": [
+        "provenance/native-kernel-47777240874.json",
+        "docs/module-abi-provider-review.md",
+        "docs/vendor-coverage-gaps.md"
+      ]
     },
     {
       "id": "hardware-runtime",

@@ -2,26 +2,33 @@
 
 ## Current state
 
-The two-patch native-candidate first-stage build passed in run `47667025139`
-at commit `46d23a6262774554636c47b1d941d7ca44941045`. The separate full
-baseline run `47667020276` passed media, then failed vendor-module expansion.
-Those results do not compile or validate the newly added HDF and donor-wire
-patches. Expanded native run `47758525055`, at commit `18ebf86`, reached HDF
-compilation and failed on missing function declarations. The source now has
-the declaration/linkage corrections and an early HDF Kbuild check. The next
-run `47763735455` exposed a nonkernel-only constructor helper in the Linux
-branch; its conditional is now corrected. Run `47767712330` then stopped
-before bootstrap because a negative host test expected Clang's warning
-spelling instead of GCC's. That assertion is repaired without changing the
-kernel patch. A successful expanded kernel build is still required.
-Failures and their source corrections are
+The expanded four-patch token/Binder/HDF candidate passed its complete
+first-stage Linux 6.18.32 build in run `47777240874`, at
+`41142594abbefaba3aa2e9a47c0549849b0a3213`. All 77 HDF C units and the full
+kernel linked; all 1,046 retained artifact checksums passed. The structured
+[compile record](../provenance/native-kernel-47777240874.json) identifies the
+exact Image, config and stack. Earlier failures and source corrections remain
 recorded in [build evidence](build-failures.md).
-The vendor failure has a source-backed charger config correction in the
-generated overlay. Corrected full-baseline run `47759755122` passes media and
-vendor compilation but fails the final audit with 95 uncovered stock module
-entries; see [vendor recovery](vendor-build-recovery.md). HDF reply
-context/padding repairs and actual-ioctl VM tests are now included, but host
-regressions do not establish that the compiled kernel passes those VM tests.
+
+After fixing a guest Binderfs initialization assumption, VM run `47784977543`
+passed the real token/cache, donor/legacy Binder reply-layout and minimal HDF
+manager/listener/error tests against that unchanged kernel. Both guest children
+exited zero and the actual retained console passed independent protocol
+re-evaluation. The [runtime record](../provenance/native-vm-47784977543.json)
+is explicitly scoped to disposable ARM64 QEMU with no SELinux policy. It does
+not establish cross-process Binder identity, queued-event/PM completion, HDF
+concurrency, donor execution or physical Tapas drivers. Additional queue,
+delivery-receipt and kevent changes remain separate source candidates pending
+review and a fresh kernel/runtime cycle.
+
+Corrected Android full-baseline run `47759755122` passes media and vendor
+compilation but fails its final audit with 95 uncovered stock module entries;
+see [vendor recovery](vendor-build-recovery.md). A later vendor run compiled
+the scoped GPIO-vibrator module, but that does not retroactively change the
+full run's missing-entry count. The current audio source path has corrected
+configuration parsing and exact OEM-link export; a fresh compiler attempt is
+in progress. Native SoC/peripheral rebuilding and explicit same-build module
+provider/CRC closure remain required, separately from file-name coverage.
 The [parent-token investigation](parent-token-registry.md) identifies a separate
 setter wire contract while leaving allocation, authorization and lifetime
 semantics unresolved.
@@ -68,9 +75,10 @@ six of its eight selected images differ from the upstream stock pins.
   OEM auxiliary pairing and Tapas storage adaptation remain unverified.
 - Actual stock images/geometry and boot logs from the user's Tapas unit.
   The public OTA reference supplies source material, not those device observations.
-- A successful expanded HDF/IPC stack build, full vendor coverage and native
-  runtime results. The local ARM Termux host stores and inspects sources/data.
+- Complete native vendor coverage, selected-provider ABI closure and runtime
+  evidence beyond the scoped token/Binder/HDF QEMU tests. The local ARM Termux
+  host stores and inspects sources/data; hosted x86-64 Linux runs the kernel build.
 
 These are evidence/environment dependencies, not a request to repeat the
-original requirements. Until they are resolved the requested complete port
-cannot be delivered or honestly advertised as buildable/fully working.
+original requirements. Until they are resolved the requested complete HarmonyOS
+system cannot be delivered or advertised as buildable and fully working.
