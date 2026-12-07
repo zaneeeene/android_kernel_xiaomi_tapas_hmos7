@@ -1,0 +1,77 @@
+diff --git a/asoc/msm_common.c b/asoc/msm_common.c
+index 1654f29..6dae3cf 100755
+--- a/asoc/msm_common.c
++++ b/asoc/msm_common.c
+@@ -5,7 +5,9 @@
+  */
+ 
+ #include <linux/cpu.h>
++#include <linux/ctype.h>
+ #include <linux/gpio.h>
++#include <linux/kstrtox.h>
+ #include <linux/of_gpio.h>
+ #include <linux/platform_device.h>
+ #include <linux/slab.h>
+@@ -97,25 +99,41 @@ static ssize_t aud_dev_sysfs_store(struct kobject *kobj,
+ {
+ 	ssize_t ret = -EINVAL;
+ 	struct msm_common_pdata *pdata = to_asoc_mach_common_pdata(kobj);
+-	uint32_t pcm_id, state = 0;
++	char input[MAX_USR_INPUT + 1];
++	char *pcm_text, *state_text;
++	unsigned int pcm_id, state;
+ 
+-	if (count > MAX_USR_INPUT) {
++	if (!count || count > MAX_USR_INPUT || memchr(buf, '\0', count)) {
+ 		pr_err("%s: invalid string written", __func__);
+ 		goto done;
+ 	}
++	if (!pdata->aud_dev_state)
++		goto done;
+ 
+-	sscanf(buf, "%d %d", &pcm_id, &state);
++	memcpy(input, buf, count);
++	input[count] = '\0';
++	pcm_text = strim(input);
++	state_text = pcm_text;
++	while (*state_text && !isspace(*state_text))
++		state_text++;
++	if (!*state_text)
++		goto done;
++	*state_text++ = '\0';
++	state_text = skip_spaces(state_text);
++	if (kstrtouint(pcm_text, 10, &pcm_id) ||
++	    kstrtouint(state_text, 10, &state))
++		goto done;
+ 
+-	if ((pcm_id > pdata->num_aud_devs) || (pcm_id < 0)) {
+-		pr_err("%s: invalid pcm id %d \n", __func__, pcm_id);
++	if (pcm_id >= pdata->num_aud_devs) {
++		pr_err("%s: invalid pcm id %u \n", __func__, pcm_id);
+ 		goto done;
+ 	}
+ 
+-	if ((state > DEVICE_ENABLE) || (state < DEVICE_DISABLE)) {
+-		pr_err("%s: invalid state %d \n", __func__, state);
++	if (state != DEVICE_DISABLE && state != DEVICE_ENABLE) {
++		pr_err("%s: invalid state %u \n", __func__, state);
+ 		goto done;
+ 	}
+-	pr_debug("%s: pcm_id %d state %d \n", __func__, pcm_id, state);
++	pr_debug("%s: pcm_id %u state %u \n", __func__, pcm_id, state);
+ 
+ 	pdata->aud_dev_state[pcm_id] = state;
+ 	if ( state == DEVICE_ENABLE && (pdata->dsp_sessions_closed != 0))
+@@ -230,6 +248,12 @@ done:
+ static void check_userspace_service_state(struct snd_soc_pcm_runtime *rtd,
+ 						struct msm_common_pdata *pdata)
+ {
++	if (!pdata->aud_dev_state || rtd->id >= pdata->num_aud_devs) {
++		dev_err(rtd->card->dev, "%s: invalid pcm id %u for audio state storage\n",
++			__func__, rtd->id);
++		return;
++	}
++
+ 	dev_info(rtd->card->dev,"%s: pcm_id %u state %d\n", __func__,
+ 				rtd->id, pdata->aud_dev_state[rtd->id]);
+ 

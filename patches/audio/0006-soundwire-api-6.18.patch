@@ -1,0 +1,72 @@
+diff --git a/soc/soundwire.c b/soc/soundwire.c
+index 32455f4..d4dc93c 100644
+--- a/soc/soundwire.c
++++ b/soc/soundwire.c
+@@ -4,13 +4,16 @@
+  * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
+  */
+ 
++#include <linux/container_of.h>
++#include <linux/device/bus.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+ #include <linux/errno.h>
+ #include <linux/slab.h>
+ #include <linux/init.h>
+ #include <linux/types.h>
+-#include <linux/of_device.h>
++#include <linux/of.h>
++#include <linux/string.h>
+ #include <linux/completion.h>
+ #include <linux/idr.h>
+ #include <linux/pm_runtime.h>
+@@ -117,7 +120,7 @@ struct swr_device *swr_new_device(struct swr_master *master,
+ 	}
+ 	swr->master = master;
+ 	swr->addr = info->addr;
+-	strlcpy(swr->name, info->name, sizeof(swr->name));
++	strscpy(swr->name, info->name, sizeof(swr->name));
+ 	swr->dev.type = &swr_dev_type;
+ 	swr->dev.parent = &master->dev;
+ 	swr->dev.bus = &soundwire_type;
+@@ -170,7 +173,7 @@ int of_register_swr_devices(struct swr_master *master)
+ 
+ 		dev_dbg(&master->dev, "of_swr:register %s\n", node->full_name);
+ 
+-		if (of_modalias_node(node, info.name, sizeof(info.name)) < 0) {
++		if (of_alias_from_compatible(node, info.name, sizeof(info.name)) < 0) {
+ 			dev_err_ratelimited(&master->dev, "of_swr:modalias failure %s\n",
+ 				node->full_name);
+ 			continue;
+@@ -970,8 +973,8 @@ int swr_register_master(struct swr_master *master)
+ 		return id;
+ 
+ 	master->bus_num = id;
+-	/* Can't register until driver model init */
+-	if (WARN_ON(!soundwire_type.p)) {
++	/* Can't register until the SoundWire bus is registered. */
++	if (WARN_ON(!bus_get_kset(&soundwire_type))) {
+ 		status = -EAGAIN;
+ 		goto done;
+ 	}
+@@ -1014,14 +1017,17 @@ static const struct swr_device_id *swr_match(const struct swr_device_id *id,
+ 	return NULL;
+ }
+ 
+-static int swr_device_match(struct device *dev, struct device_driver *driver)
++static int swr_device_match(struct device *dev,
++			    const struct device_driver *driver)
+ {
+ 	struct swr_device *swr_dev;
+-	struct swr_driver *drv = to_swr_driver(driver);
++	const struct swr_driver *drv;
+ 
+-	if (!drv)
++	if (!driver)
+ 		return -EINVAL;
+ 
++	drv = container_of_const(driver, struct swr_driver, driver);
++
+ 	if (dev->type == &swr_dev_type) {
+ 		swr_dev = to_swr_device(dev);
+ 		if (!swr_dev)

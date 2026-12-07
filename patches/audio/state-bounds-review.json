@@ -1,0 +1,188 @@
+{
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "added_files": [],
+  "after_active_audio_patches": 4,
+  "all_files_verified": 419,
+  "artifact_hashes": {
+    "ack-source-receipt.json": "692c681edc301d8ca0250e5d72967891f34e8513259a9c575dc07f68d7482d62",
+    "combined-application-receipt.json": "690a09d07ac407cf486faba9ab348e8791edad7d6f663e4942214913c5a46829",
+    "combined-application.log": "45dfa751f2714b596572191a3b8d37545f1f35479c634a86d50ce75e5463b532",
+    "frozen-files.json": "3dfec52cdf089073564b5bcc2fc6b04e119fa9cbb9e3ce02395b369a05791da6",
+    "host-state-generated.c": "30405b3ac737886d114ffe6ad17ffd6eb0f70282834a9080251eb5ab4f0c22b1",
+    "prepare.py": "d6029e5c0e27016fed4f5de18e6dc5fc47e5f0296c1f63df704e3f93b6df0449",
+    "source-manifest.json": "d840fd37f7021e96eedbee2df693b842f15fdf135d559482c24273641d353ad6",
+    "source.tar": "930964253d692e70f3989cbb5cbff8a481c2bca29cc7c409e29574cddafdf732",
+    "tests.log": "a73b67c9fee72c9359bab639d545475a8fe914eecf9577d847c6eb717f648705",
+    "verify-combined.py": "c24fce1f7431b205e5566fcc2d6d88fc2dc3304adfcbd3017ec557dffecc4770",
+    "verify.py": "59d529e578a07b0619f2b7cfef5ee5e46a983e98ab3c84fd5763cbc0e34998e3"
+  },
+  "changed_files": [
+    "asoc/msm_common.c"
+  ],
+  "full_file_manifest": "frozen-files.json",
+  "modes_preserved": true,
+  "patch": {
+    "bytes": 2425,
+    "path": "0005-validate-audio-device-state-input.patch",
+    "sha256": "81b6916da799d8f17f4c67bf21cfa7a77066966d3c9e916a075bf191ea6fc9b3"
+  },
+  "prepost": {
+    "asoc/msm_common.c": {
+      "after": {
+        "bytes": 33946,
+        "git_mode": "100755",
+        "sha256": "887347cc53e5b8facf2c36cdbbf6b315f0414f6cd8af779285f54a32509417b6"
+      },
+      "before": {
+        "bytes": 33282,
+        "git_mode": "100755",
+        "sha256": "7cb8c4c0a83f4efd42e225893368a5a4536feae940fc907b068f5140c0968a88"
+      }
+    }
+  },
+  "removed_files": [],
+  "review": {
+    "ack_source_files_hash_and_size_verified": 9,
+    "actual_callback_source_matches_applied_patch": true,
+    "actual_kernel_integer_string_helpers_hash_verified": true,
+    "independent_review": "read-only-review-no-substantive-blocker",
+    "invalid_write_return": "-EINVAL",
+    "language": "two complete base-10 unsigned integer tokens separated by kernel-defined whitespace; optional plus and zero padding accepted; leading/trailing kernel whitespace accepted; negative/overflow/trailing junk/incomplete/NUL input rejected; state only 0/1; pcm id < num_aud_devs",
+    "lifetime_or_concurrency_fix_claimed": false,
+    "maximum_input_bytes": 10,
+    "runtime_guard_precedes_indexed_log": true,
+    "runtime_id_declaration": "unsigned int id; /* 0-based and monotonic increasing */",
+    "runtime_id_header": {
+      "bytes": 55209,
+      "family": "ack",
+      "path": "work/tapas-audio-mixer/ack-review/ack/include/sound/soc.h",
+      "sha256": "159d87f58b8d603f89d5cbc17b009d64aaf3ccc315d1fb73e325286fcdf4cf3f",
+      "source_path": "include/sound/soc.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/sound/soc.h?format=TEXT"
+    },
+    "storage_and_exclusive_upper_bound_before_state_or_session_mutation": true,
+    "valid_write_return": "original count"
+  },
+  "schema": 1,
+  "scope": {
+    "active_series_updated": false,
+    "ci_or_device_actions": false,
+    "global_project_checks_deferred_to_parent_integration": true,
+    "harmonyos7_audio_or_hdi_verified": false,
+    "harmonyos7_integration_compile_verified": false,
+    "kernel_compile_verified": false,
+    "physical_runtime_verified": false,
+    "tracked_repository_files_written": false,
+    "writes_confined_to": "work/audio-state-bounds"
+  },
+  "source_commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+  "source_full_path": "vendor/qcom/opensource/audio-kernel/asoc/msm_common.c",
+  "source_relative_path": "asoc/msm_common.c",
+  "source_subtree": "vendor/qcom/opensource/audio-kernel",
+  "source_subtree_git_tree": "3c8d0b48924443b53c15195677b6907a263c10d9",
+  "status": "reviewed-and-frozen-source-candidate",
+  "strict_application_evidence": {
+    "check_and_actual_application_recorded": true,
+    "completed_application_replayed": false,
+    "existing_application_read_back_all_files": true,
+    "receipt": "combined-application-receipt.json",
+    "reverse_check_read_only_passed": true,
+    "saved_log": "combined-application.log",
+    "saved_script": "verify-combined.py"
+  },
+  "supersedes_mistaken_path": "soc/qcom/qdsp6v2/msm_common.c",
+  "tests": {
+    "actual_ack_helpers_extracted": true,
+    "actual_callbacks_extracted": true,
+    "compiler_command_from_harness": [
+      "cc",
+      "-std=gnu11",
+      "-Wall",
+      "-Werror",
+      "-Wmissing-prototypes",
+      "-Wformat=2",
+      "-DTEST_PCIE=0/1",
+      "-I",
+      "temporary-fixture-headers",
+      "temporary-fixture-source",
+      "-o",
+      "temporary-fixture-executable"
+    ],
+    "completed_test_run_replayed": false,
+    "fixture_pcie_branches": [
+      0,
+      1
+    ],
+    "kernel_ctype_header_table_used": true,
+    "limits": "Host fixtures model surrounding types, logs and DSP/ION/PCIe calls. Overflow helpers are exercised separately because a complete oversized numeric token plus state cannot fit the preserved 10-byte input limit.",
+    "log": "tests.log",
+    "saved_result": "OK",
+    "test_count": 10
+  },
+  "unchanged_files": 418,
+  "primary_source_receipts": [
+    {
+      "path": "work/audio-state-bounds/ack/include/linux/kstrtox.h",
+      "source_path": "include/linux/kstrtox.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/kstrtox.h?format=TEXT",
+      "bytes": 6744,
+      "sha256": "cde8bd2a9838b4dba345461204fd86c90b0bf4a66eaa23a03078bc3deb1aac98"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/lib/kstrtox.c",
+      "source_path": "lib/kstrtox.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/kstrtox.c?format=TEXT",
+      "bytes": 11106,
+      "sha256": "5c53d62885e1830fe33a24884343805d2523c6a1b47bed09a2c1bd12a116e1dc"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/include/linux/ctype.h",
+      "source_path": "include/linux/ctype.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/ctype.h?format=TEXT",
+      "bytes": 1912,
+      "sha256": "eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/lib/ctype.c",
+      "source_path": "lib/ctype.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/ctype.c?format=TEXT",
+      "bytes": 1426,
+      "sha256": "1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/lib/string.c",
+      "source_path": "lib/string.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/string.c?format=TEXT",
+      "bytes": 18802,
+      "sha256": "9c80a09071384dd14bfe3f306930edf14e7c25a03a78b2db2da4ada87543d1fe"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/fs/kernfs/file.c",
+      "source_path": "fs/kernfs/file.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/fs/kernfs/file.c?format=TEXT",
+      "bytes": 28107,
+      "sha256": "32d8998ea0ffac621b535748f6a327c6e1f126e0f75f4a54b98319b475599cb7"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/lib/kstrtox.h",
+      "source_path": "lib/kstrtox.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/kstrtox.h?format=TEXT",
+      "bytes": 411,
+      "sha256": "01e1fde35210c06d74448287a44fcf2ec48066b83304c21e4ae976a69c4ef9a9"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/include/linux/string.h",
+      "source_path": "include/linux/string.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/string.h?format=TEXT",
+      "bytes": 18600,
+      "sha256": "6dad7c9cb1d6adf132da850f32fc7c3fbb263086925393db7fe1ef02d4f18881"
+    },
+    {
+      "path": "work/audio-state-bounds/ack/lib/string_helpers.c",
+      "source_path": "lib/string_helpers.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/string_helpers.c?format=TEXT",
+      "bytes": 25154,
+      "sha256": "33bda05f2ca615fc79b5952ed7c73aa8f514f84de20b2932dea782e12e791b15"
+    }
+  ]
+}

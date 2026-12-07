@@ -1,10 +1,12 @@
 # HarmonyOS 7 bring-up for Redmi Note 12 4G (tapas)
 
 **Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: source bring-up.
-The current eight-patch token/Binder/HDF candidate passed its first-stage build,
+The earlier eight-patch token/Binder/HDF checkpoint passed its first-stage build,
 basic ARM64 QEMU interface tests and a separate real queued-event/consumed-ACK
-freezer notification cycle. Physical Tapas hardware, complete donor ABI and
-HarmonyOS 7 system boot remain unverified.
+freezer notification cycle. The current source selection adds a two-provider PDR
+service extension and six audio patches; its fresh build/runtime checks are
+pending. Physical Tapas hardware, complete donor ABI and HarmonyOS 7 system
+boot remain unverified.
 No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the
@@ -36,8 +38,9 @@ Android build or OpenHarmony release to HarmonyOS 7.
 - A scoped Tapas GPIO-vibrator source/build route, with error/lifetime fixes;
   its named module compiled in a recorded Android baseline. Haptics operation
   and HarmonyOS integration remain unverified.
-- A pinned Bengal/Khaje audio build stage that exposes unresolved 6.18 APIs and
-  requires complete module/dependency results before publishing its payload.
+- A pinned Bengal/Khaje audio build stage with six reviewed source patches and
+  checks of both PDR source variants and built exports. Complete audio compilation
+  and module dependency/CRC validation remain pending.
 
 **Remaining:** complete donor IPC/token compatibility, queued-event/PM and HDF
 concurrency validation, HarmonyOS 7 security adaptation, boot/init integration, native display/audio/camera/

@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "port": "qcom-pdr-service-subscription-6.18",
+  "scope": "two-provider-source-preparation-only; build exports and runtime unverified",
+  "allowed_files": [
+    "drivers/soc/qcom/pdr_interface.c",
+    "include/linux/soc/qcom/pdr.h"
+  ],
+  "providers": {
+    "ack": {
+      "source_identity": {
+        "repository": "https://android.googlesource.com/kernel/common",
+        "base_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d"
+      },
+      "patch": {
+        "path": "0001-pdr-service-lookup-ack-6.18.patch",
+        "sha256": "e908121f4bebfd2755cc3f8e0ae63a9b8b00848eaad26e26bb3372c8464fd7f6"
+      },
+      "before": {
+        "drivers/soc/qcom/pdr_interface.c": {
+          "sha256": "a82c5f1b128ee6d479fa2c905c87b89f30a8f19f0482a2de5683c0ae4706dc4e",
+          "bytes": 18549
+        },
+        "include/linux/soc/qcom/pdr.h": {
+          "sha256": "edc64a8952cd8214eb6f1acef75e37eeb3f8da9488232f284e3dc1b52799a771",
+          "bytes": 845
+        }
+      },
+      "after": {
+        "drivers/soc/qcom/pdr_interface.c": {
+          "sha256": "96439fa8732d0081138f74df76e30970068049232518b29148c8fc285a553ded",
+          "bytes": 20409
+        },
+        "include/linux/soc/qcom/pdr.h": {
+          "sha256": "7779ae05031653a2fcc853b5d55738cba92ca0b6b5686761517e7f86e64c468e",
+          "bytes": 977
+        }
+      }
+    },
+    "soc": {
+      "source_identity": {
+        "repository": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8850.git",
+        "base_commit": "fc30e54174d254ff7f33622a9278e4435f6718d2",
+        "reconstructed_tree": "3ddaf72a978d520b5ce6aa5e25d5a21d13f9787f",
+        "integration_patch_sha256": "b4d31f36754a27a8532117dcd092d00dac3eb8dc01a287dffc2b1c0f08fd2134"
+      },
+      "patch": {
+        "path": "0001-pdr-service-lookup-soc-6.18.patch",
+        "sha256": "215f9c7614b9f4de45a3f6e922655296976391be4d5ddaf2fc5324fac28f986c"
+      },
+      "before": {
+        "drivers/soc/qcom/pdr_interface.c": {
+          "sha256": "e24ad850eafd0f02e9fc2432d37f6cf1ff21a6d8f91b2a70dc7491284531862b",
+          "bytes": 19810
+        },
+        "include/linux/soc/qcom/pdr.h": {
+          "sha256": "c22d07ba760219be375705517617d6321fa0b83c1f1f1bc32db6fbc1ee04937d",
+          "bytes": 1443
+        }
+      },
+      "after": {
+        "drivers/soc/qcom/pdr_interface.c": {
+          "sha256": "6863edaaa3368ea3e3c056eed2fa3c2b108355f1bc5de90b2ceed5166bb76ed4",
+          "bytes": 21670
+        },
+        "include/linux/soc/qcom/pdr.h": {
+          "sha256": "a442b8cfce85057865ad361344d530094e3a6194a0c0806269addee70f1d1a48",
+          "bytes": 1802
+        }
+      }
+    }
+  },
+  "preparation_review_snapshot": {
+    "corrected_candidate_manifest_sha256": "f15688b59b844a7626a10b13293e913527832f7d1a4c9a8f96c993a9982e57bd",
+    "corrected_candidate_validation_receipt_sha256": "98603e0a24a56710c661cbd07252448e62a2dc9894ab7d9d5489f62d8b67bdb1",
+    "host_source_contract_checks": 13,
+    "host_source_contract_checks_passed": true,
+    "complete_functions_per_variant": [
+      "pdr_add_lookup_common",
+      "pdr_add_lookup",
+      "pdr_add_service_lookup",
+      "pdr_locate_service",
+      "pdr_restart_pd",
+      "pdr_register_listener",
+      "pdr_notifier_work",
+      "pdr_handle_release"
+    ],
+    "host_scope": "limited QMI/list/locking/allocation/workqueue fixtures; quiescent release only",
+    "limitations": [
+      "release/UAF and QMI callback work requeue before producer quiescence",
+      "zero-progress locator pagination and stale optional response fields",
+      "duplicate notifier instance lookups",
+      "indication endpoint/connectivity and queued-ACK endpoint races",
+      "opaque-pointer ABA and audio registration error/lifetime handling"
+    ],
+    "kernel_compile_verified": false,
+    "module_crc_closure_verified": false,
+    "concurrent_lifetime_verified": false,
+    "physical_tapas_tested": false,
+    "commercial_harmonyos7_audio_verified": false
+  },
+  "kernel_compile_verified": false,
+  "module_crc_closure_verified": false,
+  "physical_runtime_verified": false
+}

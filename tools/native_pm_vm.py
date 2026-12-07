@@ -88,6 +88,7 @@ def verify_basic_gate(bundle, run):
             or result.get('status') != 'passed' or result.get('nonce') != prepared['nonce']
             or result.get('prepare_receipt_sha256') != vm.digest(bundle / 'prepare.json')
             or result.get('artifact_sha256') != prepared['files']
+            or result.get('provider_source_evidence') != prepared.get('provider_source_evidence')
             or type(result.get('qemu_returncode')) is not int or result['qemu_returncode'] != 0
             or result.get('timed_out') is not False or result.get('log_limit_exceeded') is not False
             or not 0 < console.stat().st_size <= vm.MAX_LOG_BYTES
@@ -116,7 +117,8 @@ def verify_basic_gate(bundle, run):
             'result_receipt_sha256': vm.digest(result_path),
             'console_log_sha256': vm.digest(console), 'console_log_bytes': console.stat().st_size,
             'kernel': prepared['kernel'], 'native_stack': prepared['native_stack'],
-            'files': prepared['files'], 'console_reparsed_pass': True,
+            'files': prepared['files'], 'provider_source_evidence': prepared['provider_source_evidence'],
+            'console_reparsed_pass': True,
             'external_build_authentication_performed': False}
 
 

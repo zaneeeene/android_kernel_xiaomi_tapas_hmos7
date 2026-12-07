@@ -11,6 +11,7 @@ import tempfile
 import textwrap
 import unittest
 from unittest.mock import patch
+from pdr_fixture import provider_artifact, add_requirement
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / '.github/workflows/native-vm.yml'
@@ -84,12 +85,15 @@ class VmWorkflowTests(unittest.TestCase):
         scope = {'scope': 'gate4', 'commit': self.source_sha, 'run_id': self.run_id,
                  'repository': self.repository, 'workflow': 'kernel-baseline.yml',
                  'native_abi_candidate': True}
+        scope['required_common_provider'] = {'manifest':'patches/pdr/manifest.json','sha256':hashlib.sha256((ROOT/'patches/pdr/manifest.json').read_bytes()).hexdigest()}
         self.write_file('run-scope.json', json.dumps(scope))
         manifest = ROOT / 'patches/linux-6.18/series.json'
         stack = json.loads(manifest.read_text())
         marker = {'schema': 1, 'stack_sha256': hashlib.sha256(manifest.read_bytes()).hexdigest(),
                   'base_ack_commit': stack['base_ack_commit'],
                   'patches': [dict(item, outcome='applied') for item in stack['patches']]}
+        provider_artifact(self.candidate)
+        add_requirement(marker, stack)
         self.write_file('build/k618/ws/common/.hmos-native-stack.json', json.dumps(marker))
         # This fixture has an Image header only: tests never launch or emulate it.
         image = bytearray(64)

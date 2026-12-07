@@ -167,6 +167,9 @@ jobs:
           config = candidate / 'build/k618/out-gki/.config'
           receipt = candidate / 'build/k618/ws/common/.hmos-native-stack.json'
           native = vm.verify_native(config, receipt)
+          providers = vm.verify_provider_evidence(candidate)
+          if scope.get('required_common_provider') != vm.provider_requirement():
+              raise ValueError('Source run metadata lacks matching selected common provider identity')
           image = vm.kernel_image(kernel)
           for name in ('linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h'):
               vm.regular(candidate / 'exported-uapi/include' / name)
@@ -174,6 +177,7 @@ jobs:
                     'harness_source_sha': os.environ['GITHUB_SHA'],
                     'checksum_index_sha256': vm.digest(checksum_file),
                     'verified_file_count': len(files), 'kernel': image, 'native_stack': native,
+                    'provider_source_evidence': providers,
                     'kernel_config_modified': False, 'native_runtime_test_passed': False,
                     'physical_tapas_tested': False, 'harmonyos7_abi_verified': False,
                     'selinux_enforcement_tested': False}
@@ -194,6 +198,7 @@ jobs:
             --config "$CANDIDATE_DIR/build/k618/out-gki/.config" \
             --stack-receipt "$CANDIDATE_DIR/build/k618/ws/common/.hmos-native-stack.json" \
             --uapi-include "$CANDIDATE_DIR/exported-uapi/include" \
+            --provider-evidence-root "$CANDIDATE_DIR" \
             --cc aarch64-linux-gnu-gcc \
             --output "$VM_EVIDENCE/bundle" \
             --disposable-test-kernel 2>&1 | tee "$VM_EVIDENCE/prepare.log"

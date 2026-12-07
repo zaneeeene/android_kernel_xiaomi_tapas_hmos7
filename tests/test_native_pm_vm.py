@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from pdr_fixture import provider_artifact, add_requirement
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('native_pm_vm', ROOT / 'tools/native_pm_vm.py')
@@ -101,20 +102,21 @@ class NativePmVmTests(unittest.TestCase):
             + 'CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"\n'
             + ''.join('# CONFIG_' + key + ' is not set\n' for key in disabled))
         self.stack_receipt = self.root / '.hmos-native-stack.json'
-        self.stack_receipt.write_text(json.dumps({'schema': 1,
+        self.stack_receipt.write_text(json.dumps(add_requirement({'schema': 1,
             'stack_sha256': vm.digest(vm.STACK / 'series.json'),
             'base_ack_commit': record['base_ack_commit'],
-            'patches': [dict(entry, outcome='applied') for entry in record['patches']]}))
+            'patches': [dict(entry, outcome='applied') for entry in record['patches']]}, record)))
         self.image = self.root / 'Image'
         image = bytearray(64); image[56:60] = b'ARM\x64'; self.image.write_bytes(image)
         uapi = self.root / 'uapi'
         for name in ('linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h'):
             path = uapi / name; path.parent.mkdir(exist_ok=True, parents=True); path.write_text('header fixture\n')
+        providers = provider_artifact(self.root / 'provider-candidate')
         with patch.object(vm, 'tool_path', return_value='/host-test/cross-gcc'), \
                 patch.object(vm.subprocess, 'run', side_effect=self.compiler_fixture), \
                 patch.object(vm.secrets, 'token_hex', return_value=self.nonce):
             receipt = vm.prepare(self.image, self.config, self.stack_receipt, uapi,
-                                 self.basic_bundle, disposable=True)
+                                 self.basic_bundle, disposable=True, provider_evidence_root=providers)
         self.basic_run.mkdir()
         (self.basic_run / 'console.log').write_bytes(basic_log(receipt['nonce']))
         result = {'schema': 1, 'scope': vm.SCOPE, 'status': 'passed',
@@ -122,6 +124,7 @@ class NativePmVmTests(unittest.TestCase):
                   'nonce': receipt['nonce'],
                   'prepare_receipt_sha256': vm.digest(self.basic_bundle / 'prepare.json'),
                   'artifact_sha256': receipt['files'],
+                  'provider_source_evidence': receipt['provider_source_evidence'],
                   'console_log_sha256': vm.digest(self.basic_run / 'console.log'),
                   'console_log_bytes': (self.basic_run / 'console.log').stat().st_size}
         result.update({key: False for key in ('kernel_config_modified', 'physical_tapas_tested',

@@ -25,6 +25,13 @@ zero process status, no timeout/log limit and narrow proof boundary, then calls
 `native_vm.analyze_result()` on that actual console again. A boolean PASS field
 or a printed child line alone cannot admit the PM guest.
 
+Current basic bundle admission also independently verifies the selected PDR
+manifest, both source-only provider receipts and full C/header snapshots. The
+PM gate rechecks that exact basic proof and matching result field; it cannot
+omit provider evidence or promote those receipts to compilation/runtime proof.
+The recorded no-PDR eight-patch checkpoint below remains historical and is
+refused under the new common-provider manifest identity.
+
 Image, config and stack-receipt bytes must match that basic bundle exactly.
 Preparation records the basic receipt and console hashes, and the PM run
 revalidates them before launching QEMU. PM source programs, executables,

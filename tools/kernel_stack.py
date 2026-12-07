@@ -29,6 +29,19 @@ def git(root, *args, check=True):
                           text=True, capture_output=True)
 
 
+def load_pdr_port():
+    spec = importlib.util.spec_from_file_location('overlay_pdr_port', ROOT / 'tools/pdr_build.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    record, identity = module.load_manifest()
+    return module, record, identity
+
+
+def common_provider_requirement():
+    _, _, identity = load_pdr_port()
+    return {'manifest': 'patches/pdr/manifest.json', 'sha256': identity}
+
+
 def load_stack(directory, expected_base=None):
     directory = Path(directory).resolve()
     manifest_path = directory / 'series.json'
@@ -56,6 +69,9 @@ def load_stack(directory, expected_base=None):
     if (len(disabled) != len(set(disabled)) or set(disabled) & set(config)
             or any(not re.fullmatch('[A-Z][A-Z0-9_]*', name) for name in disabled)):
         raise ValueError('Invalid disabled kernel configuration symbols')
+    if ('required_common_provider' in record
+            and record['required_common_provider'] != common_provider_requirement()):
+        raise ValueError('Native stack requires a different common provider manifest')
     return record, digest(manifest_path)
 
 
@@ -81,6 +97,10 @@ def apply_stack(kernel, directory):
     receipt = {'schema': 1, 'stack_sha256': identity, 'base_ack_commit': record['base_ack_commit'],
                'patches': applied, 'compatibility_scope': record['compatibility_scope'],
                'harmonyos7_abi_verified': False, 'harmonyos7_boot_verified': False}
+    if 'required_common_provider' in record:
+        receipt['required_common_provider'] = record['required_common_provider']
+        # Sparse native application does not establish either provider's bytes.
+        receipt['common_provider_source_verified'] = False
     (kernel / '.hmos-native-stack.json').write_text(json.dumps(receipt, indent=2) + '\n')
     return receipt
 
@@ -117,12 +137,18 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         digest(haptics.SPEC / haptics_inputs['patch']['path']),
         digest(integration / haptics_inputs['carried']['path']))).encode()).hexdigest()
     audio_identity = digest(ROOT / 'tools/audio_build.py')
+    audio_abi_identity = digest(ROOT / 'tools/module_abi.py')
     audio_spec = importlib.util.spec_from_file_location('audio_port', ROOT / 'tools/audio_build.py')
     audio = importlib.util.module_from_spec(audio_spec)
     audio_spec.loader.exec_module(audio)
     audio_port, audio_port_identity = audio.load_port_series()
+    pdr, pdr_port, pdr_identity = load_pdr_port()
+    pdr_tool_identity = digest(ROOT / 'tools/pdr_build.py')
+    pdr_inputs = pdr_tool_identity + pdr_identity + ''.join(
+        digest(pdr.SPEC / item['patch']['path']) for item in pdr_port['providers'].values())
     key = hashlib.sha256((lock['kernel_integration']['commit'] + (identity or 'baseline')
-                          + hook_source + haptics_identity + audio_identity + audio_port_identity).encode()).hexdigest()[:20]
+                          + hook_source + haptics_identity + audio_identity + audio_abi_identity + audio_port_identity
+                          + pdr_inputs).encode()).hexdigest()[:20]
     destination = root / (('hmos-native-' if native_abi else 'hmos-baseline-')
                           + 'integration-' + key)
     marker = destination / '.hmos-overlay.json'
@@ -144,12 +170,22 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         shutil.copy2(ROOT / 'tools/haptics_build.py', haptics_tool)
         audio_tool = temporary / 'kernel-6.18/hmos_audio_build.py'
         shutil.copy2(ROOT / 'tools/audio_build.py', audio_tool)
+        audio_abi_tool = temporary / 'kernel-6.18/hmos_module_abi.py'
+        shutil.copy2(ROOT / 'tools/module_abi.py', audio_abi_tool)
         audio_directory = temporary / 'patches/audio'
         if audio_directory.exists():
             raise ValueError('Unexpected upstream audio port directory')
         audio_directory.mkdir()
         for name in ['active-series.json'] + [item['path'] for item in audio_port['patches']]:
             shutil.copy2(audio.PORT_SPEC / name, audio_directory / name)
+        pdr_tool = temporary / 'kernel-6.18/hmos_pdr_build.py'
+        shutil.copy2(ROOT / 'tools/pdr_build.py', pdr_tool)
+        pdr_directory = temporary / 'patches/pdr'
+        if pdr_directory.exists():
+            raise ValueError('Unexpected upstream PDR port directory')
+        pdr_directory.mkdir()
+        for name in [pdr.MANIFEST] + [v['patch']['path'] for v in pdr_port['providers'].values()]:
+            shutil.copy2(pdr.SPEC / name, pdr_directory / name)
         audio_script = temporary / 'scripts/tapas-audio.sh'
         audio_script.write_text(
             '#!/usr/bin/env bash\nset -euo pipefail\n'
@@ -162,6 +198,12 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
             + ' --jobs "${JOBS:-4}"\n')
         script = temporary / 'kernel-6.18/k618_gki.sh'
         text = script.read_text()
+        pdr_anchor = '$M gki_defconfig > $O/../gki-config.log 2>&1'
+        if text.count(pdr_anchor) != 1:
+            raise ValueError('Pinned common GKI provider hook point changed')
+        pdr_gki = ('python3 "$K618_DIR/hmos_pdr_build.py" prepare --provider ack '
+                   '--source-root "$W/common" --manifest-root "$K618_DIR/../patches/pdr" || exit 1')
+        text = text.replace(pdr_anchor, pdr_gki + '\n' + pdr_anchor)
         if native_abi:
             target = '$M gki_defconfig > $O/../gki-config.log 2>&1'
             if text.count(target) != 1:
@@ -190,7 +232,15 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
                               '|| { tail -150 "$O/../gki-hdf-precompile.log"; '
                               'echo "HDF precompile failed; full kernel build not started"; exit 1; }')
                 text = text.replace(build, precompile + '\n' + build)
-            script.write_text(text)
+        script.write_text(text)
+        soc_script = temporary / 'kernel-6.18/k618_soc_build.sh'
+        text = soc_script.read_text()
+        copies = 'python3 -I $K618_DIR/k618_soc_kbuild.py copies $S $W/common || exit 1'
+        if text.count(copies) != 1:
+            raise ValueError('Pinned common SoC provider hook point changed')
+        pdr_soc = ('python3 "$K618_DIR/hmos_pdr_build.py" prepare --provider soc '
+                   '--source-root "$S" --manifest-root "$K618_DIR/../patches/pdr" || exit 1')
+        soc_script.write_text(text.replace(copies, copies + '\n' + pdr_soc))
         wrapper = temporary / 'scripts/run-limited.sh'
         text = wrapper.read_text()
         actions = 'vendor-modules|tapas-media|'
@@ -258,7 +308,11 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
         marker_data = {'schema': 1, 'key': key, 'stack_sha256': identity,
                        'haptics_inputs_sha256': haptics_identity,
                        'audio_tool_sha256': audio_identity,
+                       'audio_abi_tool_sha256': audio_abi_identity,
                        'audio_port_sha256': audio_port_identity,
+                       'pdr_tool_sha256': pdr_tool_identity,
+                       'pdr_manifest_sha256': pdr_identity,
+                       'pdr_inputs_sha256': hashlib.sha256(pdr_inputs.encode()).hexdigest(),
                        'integration_commit': lock['kernel_integration']['commit'],
                        'libclang_path_relative_to_build_root': CLANG_LIB,
                        'generated_scripts': {
@@ -268,6 +322,11 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
                            'kernel-6.18/' + VENDOR_FRAGMENT: digest(fragment)}}
         marker_data['generated_scripts']['kernel-6.18/hmos_haptics_build.py'] = digest(haptics_tool)
         marker_data['generated_scripts']['kernel-6.18/hmos_audio_build.py'] = digest(audio_tool)
+        marker_data['generated_scripts']['kernel-6.18/hmos_module_abi.py'] = digest(audio_abi_tool)
+        marker_data['generated_scripts']['kernel-6.18/hmos_pdr_build.py'] = digest(pdr_tool)
+        marker_data['generated_scripts']['kernel-6.18/k618_soc_build.sh'] = digest(soc_script)
+        for path in sorted(pdr_directory.iterdir()):
+            marker_data['generated_scripts'][str(path.relative_to(temporary))] = digest(path)
         marker_data['generated_scripts']['scripts/tapas-audio.sh'] = digest(audio_script)
         for path in sorted(audio_directory.iterdir()):
             marker_data['generated_scripts'][str(path.relative_to(temporary))] = digest(path)

@@ -25,7 +25,12 @@ linked output before making an initramfs.
 
 Supply the native candidate's real, uncompressed ARM64 `Image`, unchanged
 final `.config`, generated `.hmos-native-stack.json`, and that kernel build's
-exported UAPI include tree. For example, after a successful native build:
+exported UAPI include tree. Current admission also requires the exact captured
+common-provider manifest/patches, ACK and SoC source receipts, and both complete
+C/header snapshots in the baseline artifact layout. `--provider-evidence-root`
+selects that admitted artifact root; it does not accept a declaration in place
+of those files. See `pdr-provider-port.md`. For example, after a successful native
+build and its baseline artifact collection:
 
 ```sh
 common="$BUILD_ROOT/k618/ws/common"
@@ -38,6 +43,7 @@ python3 tools/native_vm.py prepare \
   --config "$out/.config" \
   --stack-receipt "$common/.hmos-native-stack.json" \
   --uapi-include "$ARTIFACTS/exported-uapi/include" \
+  --provider-evidence-root "$ARTIFACTS" \
   --cc aarch64-linux-gnu-gcc \
   --output "$ARTIFACTS/native-vm-bundle" \
   --disposable-test-kernel
@@ -63,6 +69,17 @@ by the candidate stack. The unchanged `CONFIG_ANDROID_BINDERFS` selects the
 guest's Binder backend through the recorded `HMOS_VM_BINDERFS=0/1` compile
 argument. Preparation records that backend, and run admission rechecks the
 metadata against the actual configuration. A forced kernel command line is refused.
+
+Current native series metadata includes the separate PDR provider requirement.
+Its selection changes the stack digest while leaving all eight native patch
+bodies unchanged. Native/config inspection and sparse application carry only
+the declaration; real preparation and bundle admission verify both actual
+source receipts and full snapshots against the current manifest. The host
+bundle's exact nineteen-member map includes these nine additional source
+inputs, while the guest initramfs remains unchanged. Source verification does
+not establish PDR compilation, symbol CRC closure or runtime. Earlier eight-
+patch no-PDR build/VM checkpoints remain historical evidence and cannot admit
+the newly selected common port; use their recorded harness for reproduction.
 
 ## Guest initialization and policy boundary
 
@@ -182,7 +199,8 @@ and source commit. It selects exactly one nonexpired
 same repository and source run with read-only Actions permissions. It rejects
 ambiguous artifacts instead of choosing an arbitrary rerun. The source artifact
 must include the newer `run-scope.json` fields `run_id`, `repository`, `workflow`
-(`kernel-baseline.yml`), `commit`, `scope` and `native_abi_candidate: true`.
+(`kernel-baseline.yml`), `commit`, `scope`, `native_abi_candidate: true` and
+the matching `required_common_provider` identity.
 Artifacts made before those fields were recorded must be rebuilt.
 
 Before installing the VM tools or compiling guest programs, the workflow

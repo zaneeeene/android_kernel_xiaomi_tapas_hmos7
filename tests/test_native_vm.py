@@ -7,6 +7,7 @@ import struct
 import tempfile
 import unittest
 from unittest.mock import patch
+from pdr_fixture import provider_artifact, add_requirement
 
 spec = importlib.util.spec_from_file_location('native_vm', Path(__file__).resolve().parents[1] / 'tools/native_vm.py')
 vm = importlib.util.module_from_spec(spec)
@@ -56,9 +57,9 @@ class NativeVmTests(unittest.TestCase):
                           + ''.join('# CONFIG_' + key + ' is not set\n'
                                     for key in record.get('config_disable', [])))
         marker = root / '.hmos-native-stack.json'
-        marker.write_text(json.dumps({'schema': 1, 'stack_sha256': vm.digest(manifest),
+        marker.write_text(json.dumps(add_requirement({'schema': 1, 'stack_sha256': vm.digest(manifest),
             'base_ack_commit': record['base_ack_commit'],
-            'patches': [dict(item, outcome='applied') for item in record['patches']]}))
+            'patches': [dict(item, outcome='applied') for item in record['patches']]}, record)))
         return config, marker
 
     def passing_log(self):
@@ -191,10 +192,11 @@ class NativeVmTests(unittest.TestCase):
                 Path(command[command.index('-o') + 1]).write_bytes(elf())
                 return vm.subprocess.CompletedProcess(command, 0)
             bundle = root / 'bundle'
+            providers = provider_artifact(root / 'provider-candidate')
             with patch.object(vm, 'tool_path', return_value='/fixture/cross-gcc'), \
                     patch.object(vm.subprocess, 'run', side_effect=compile_fixture), \
                     patch.object(vm.subprocess, 'Popen') as launch:
-                result = vm.prepare(image, config, marker, uapi, bundle, disposable=True)
+                result = vm.prepare(image, config, marker, uapi, bundle, disposable=True, provider_evidence_root=providers)
             launch.assert_not_called()
             self.assertEqual(len(commands), 4)
             self.assertEqual(result['status'], 'prepared-not-run')
@@ -310,7 +312,7 @@ class NativeVmTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); bundle = root / 'bundle'; bundle.mkdir()
             (bundle / 'prepare.json').write_text('{}')
-            prepared = {'nonce': self.nonce, 'files': {'Image': 'fixture'}}
+            prepared = {'nonce': self.nonce, 'files': {'Image': 'fixture'}, 'provider_source_evidence': {'scope':'failed-process-fixture-only'}}
             with patch.object(vm, 'verify_bundle', return_value=prepared), \
                     patch.object(vm, 'tool_path', return_value='/fixture/qemu'), \
                     patch.object(vm.subprocess, 'Popen', return_value=FailedProcess()) as launch:

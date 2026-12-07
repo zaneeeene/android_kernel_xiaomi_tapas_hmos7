@@ -24,6 +24,15 @@ STACK = ROOT / 'patches/linux-6.18'
 SELFTEST = ROOT / 'tests/native/access-token-selftest.c'
 HDF_SELFTEST = ROOT / 'tests/native/hdf-selftest.c'
 VM_INIT = ROOT / 'tests/native/vm-init.c'
+_pdr_spec = importlib.util.spec_from_file_location('native_vm_pdr_source', ROOT / 'tools/pdr_build.py')
+pdr = importlib.util.module_from_spec(_pdr_spec)
+_pdr_spec.loader.exec_module(pdr)
+PROVIDER_ROOTS = {'ack': 'build/k618/ws/common', 'soc': 'build/k618/soc'}
+PROVIDER_FILES = (*pdr.FILES, pdr.DEFAULT_RECEIPT)
+PROVIDER_BUNDLE_FILES = tuple('provider-evidence/' + provider + '/' + name
+                              for provider in PROVIDER_ROOTS for name in PROVIDER_FILES)
+PDR_MANIFEST_FILES = ('manifest.json', '0001-pdr-service-lookup-ack-6.18.patch',
+                     '0001-pdr-service-lookup-soc-6.18.patch')
 PREFIX = 'HMOS_NATIVE_VM_V1 '
 SCOPE = 'disposable-qemu-native-uapi-runtime-only'
 SELFTEST_PASS = ('PASS: token values, fork inheritance/reset, denied mutation, '
@@ -40,6 +49,7 @@ MAX_LOG_BYTES = 8 << 20
 ARTIFACT_NAMES = ('Image', '.config', '.hmos-native-stack.json', 'vm-init.c',
                   'access-token-selftest.c', 'hdf-selftest.c', 'init',
                   'access-token-selftest', 'hdf-selftest', 'initramfs.cpio')
+ARTIFACT_NAMES += PROVIDER_BUNDLE_FILES + tuple('common-provider/' + name for name in PDR_MANIFEST_FILES)
 
 
 def digest(path):
@@ -94,6 +104,52 @@ def static_aarch64(path):
     return {'machine': 'aarch64', 'static': True, 'bytes': len(data), 'sha256': digest(path)}
 
 
+def provider_requirement():
+    _, identity = pdr.load_manifest()
+    return {'manifest': 'patches/pdr/manifest.json', 'sha256': identity}
+
+
+def provider_tree(root, relative):
+    root = pdr.directory(root)
+    for part in relative.split('/'):
+        root = root / part
+        if root.is_symlink():
+            raise ValueError('Provider evidence contains a symlink component')
+    return pdr.directory(root)
+
+
+def verify_provider_evidence(root, bundle=False):
+    """Validate both complete source receipts/snapshots, not PDR runtime."""
+    root = pdr.directory(root)
+    selected, identity = pdr.load_manifest()
+    captured, captured_identity = pdr.load_manifest(root / 'common-provider')
+    if captured_identity != identity or captured != selected:
+        raise ValueError('Provider artifact manifest differs from current selected source port')
+    providers = {}
+    for provider, relative in PROVIDER_ROOTS.items():
+        tree = provider_tree(root, 'provider-evidence/' + provider if bundle else relative)
+        record = pdr.verify_source(provider, tree)
+        providers[provider] = {'receipt_sha256': digest(tree / pdr.DEFAULT_RECEIPT),
+                               'source_identity': record['source_identity'],
+                               'files': record['verified_after_files']}
+    return {'manifest_sha256': identity, 'preparation_tool_sha256': pdr.digest(pdr.__file__),
+            'scope': pdr.SCOPE, 'providers': providers,
+            'kernel_compile_verified': False, 'module_crc_closure_verified': False,
+            'physical_runtime_verified': False}
+
+
+def copy_provider_evidence(source, destination):
+    source, destination = Path(source).absolute(), Path(destination).absolute()
+    for provider, relative in PROVIDER_ROOTS.items():
+        for name in PROVIDER_FILES:
+            target = destination / 'provider-evidence' / provider / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(regular(source / relative / name), target)
+    (destination / 'common-provider').mkdir()
+    for name in PDR_MANIFEST_FILES:
+        shutil.copyfile(pdr.regular(source / 'common-provider' / name), destination / 'common-provider' / name)
+
+
 def verify_native(config, receipt, stack=STACK):
     spec = importlib.util.spec_from_file_location('native_vm_kernel_stack', ROOT / 'tools/kernel_stack.py')
     module = importlib.util.module_from_spec(spec)
@@ -101,10 +157,15 @@ def verify_native(config, receipt, stack=STACK):
     record, identity = module.load_stack(stack)
     module.verify_config(config, stack)
     marker = json.loads(regular(receipt).read_text())
+    requirement = record.get('required_common_provider')
+    if requirement != provider_requirement():
+        raise ValueError('Current native stack lacks matching common provider requirement')
     observed = [{key: patch.get(key) for key in ('path', 'sha256')}
                 for patch in marker.get('patches', [])]
     if (marker.get('schema') != 1 or marker.get('stack_sha256') != identity
             or marker.get('base_ack_commit') != record['base_ack_commit']
+            or marker.get('required_common_provider') != requirement
+            or marker.get('common_provider_source_verified') is not False
             or observed != record['patches']
             or any(patch.get('outcome') not in ('applied', 'already-applied')
                    for patch in marker.get('patches', []))):
@@ -123,6 +184,7 @@ def verify_native(config, receipt, stack=STACK):
     return {'stack_sha256': identity, 'base_ack_commit': record['base_ack_commit'],
             'config_sha256': digest(config), 'receipt_sha256': digest(receipt),
             'binder_device_backend': binder_backend,
+            'required_common_provider': requirement,
             'policy': 'enforcing=0; permissive disposable VM; no SELinux policy loaded',
             'kernel_config_modified': False}
 
@@ -190,10 +252,13 @@ def tool_path(name):
 
 
 def prepare(kernel, config, stack_receipt, uapi_include, output,
-            cc='aarch64-linux-gnu-gcc', disposable=False):
+            cc='aarch64-linux-gnu-gcc', disposable=False, provider_evidence_root=None):
     require_disposable(disposable)
     image = kernel_image(kernel)
     native = verify_native(config, stack_receipt)
+    if provider_evidence_root is None:
+        raise ValueError('Native VM requires both actual common provider source receipts and snapshots')
+    providers = verify_provider_evidence(provider_evidence_root)
     compiler = tool_path(cc)
     uapi = Path(uapi_include).absolute()
     headers = ['linux/access_tokenid.h', 'linux/android/binder.h', 'linux/magic.h']
@@ -205,6 +270,9 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
                          (VM_INIT, 'vm-init.c'), (SELFTEST, 'access-token-selftest.c'),
                          (HDF_SELFTEST, 'hdf-selftest.c')]:
         shutil.copyfile(regular(source), destination / name)
+    copy_provider_evidence(provider_evidence_root, destination)
+    if verify_provider_evidence(destination, bundle=True) != providers:
+        raise ValueError('Provider evidence changed while copying')
     # Recheck copied inputs so the receipt describes exactly the selected bytes.
     if (digest(destination / 'Image') != image['sha256']
             or digest(destination / '.config') != native['config_sha256']
@@ -236,7 +304,8 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
                                                        destination / 'hdf-selftest', nonce))
     receipt = {'schema': 1, 'scope': SCOPE, 'status': 'prepared-not-run', 'nonce': nonce,
                'disposable_test_kernel_acknowledged': True, 'kernel': image,
-               'native_stack': native, 'compiler': compiler, 'compiler_version': version,
+               'native_stack': native, 'provider_source_evidence': providers,
+               'compiler': compiler, 'compiler_version': version,
                'compile_commands': commands, 'uapi_headers': header_hashes,
                'guest_executables': executables,
                'files': {name: digest(destination / name) for name in ARTIFACT_NAMES},
@@ -264,6 +333,9 @@ def verify_bundle(bundle):
     native = verify_native(bundle / '.config', bundle / '.hmos-native-stack.json')
     if receipt.get('native_stack') != native:
         raise ValueError('VM preparation metadata differs from the selected native configuration')
+    providers = verify_provider_evidence(bundle, bundle=True)
+    if receipt.get('provider_source_evidence') != providers:
+        raise ValueError('Prepared VM provider evidence metadata is missing or inconsistent')
     for name in ('init', 'access-token-selftest', 'hdf-selftest'):
         static_aarch64(bundle / name)
     expected = initramfs(bundle / 'init', bundle / 'access-token-selftest',
@@ -373,6 +445,7 @@ def run(bundle, output, qemu='qemu-system-aarch64', timeout=180, disposable=Fals
                'elapsed_seconds': round(time.monotonic() - started, 3),
                'nonce': prepared['nonce'], 'prepare_receipt_sha256': digest(Path(bundle) / 'prepare.json'),
                'artifact_sha256': prepared['files'], 'console_log_sha256': digest(logfile),
+               'provider_source_evidence': prepared['provider_source_evidence'],
                'console_log_bytes': logfile.stat().st_size,
                'kernel_config_modified': False, 'guest_policy': 'permissive-vm-only; no policy loaded',
                'selinux_enforcement_tested': False, 'physical_tapas_tested': False,
@@ -390,6 +463,7 @@ def main(argv=None):
     for name in ('kernel', 'config', 'stack-receipt', 'uapi-include', 'output'):
         build.add_argument('--' + name, required=True, type=Path)
     build.add_argument('--cc', default='aarch64-linux-gnu-gcc')
+    build.add_argument('--provider-evidence-root', type=Path, required=True)
     execute = actions.add_parser('run', help='Boot the selected native kernel in disposable QEMU')
     execute.add_argument('--bundle', required=True, type=Path)
     execute.add_argument('--output', required=True, type=Path)
@@ -401,7 +475,8 @@ def main(argv=None):
     try:
         if args.action == 'prepare':
             result = prepare(args.kernel, args.config, args.stack_receipt,
-                             args.uapi_include, args.output, args.cc, args.disposable_test_kernel)
+                             args.uapi_include, args.output, args.cc, args.disposable_test_kernel,
+                             args.provider_evidence_root)
         else:
             result = run(args.bundle, args.output, args.qemu, args.timeout, args.disposable_test_kernel)
         print(json.dumps(result, indent=2))

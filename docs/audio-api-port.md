@@ -27,11 +27,11 @@ These source facts support this selected Qualcomm/Bengal compile candidate;
 they are not a claim that any arbitrary topology component or changed runtime
 binding preserves ordinals. The actual target-device graph remains untested.
 
-The existing source also allows pcm_id == num_aud_devs in aud_dev_sysfs_store,
-although the state array has exactly num_aud_devs entries. That is a separate
-pre-existing one-past-end write. Allocation failure, state-array lifetime,
-concurrency and dynamic runtime IDs need dedicated fixes/review. This API patch
-does not conceal or certify those paths.
+The original source also allows pcm_id == num_aud_devs in aud_dev_sysfs_store,
+although the state array has exactly num_aud_devs entries. Separate selected
+patch 0005 closes that bound and validates input/storage before mutation, and
+guards runtime access before its indexed log. It does not establish allocation
+lifetime, concurrency or dynamic runtime-ID equivalence.
 
 ## Codec access and metadata
 
@@ -108,5 +108,40 @@ and fixture checks, with no actual kernel/peripheral execution.
 primary source URLs, hashes and review scope. `active-series.json` records
 the selected patch bytes and full changed-file readbacks. The original
 per-layer review records are preparation snapshots, not later build claims.
-PDR's distinct service lookup remains unresolved in this four-patch selection;
-there is no blind rename to make it compile.
+PDR's distinct service lookup is now selected as a separate common-provider
+[extension](pdr-provider-port.md), applied to both GKI and SoC before their
+builds. It preserves named-service semantics; actual new kernel/module builds
+and consumer CRC closure are still pending.
+
+
+## State input and SoundWire source layers
+
+Selected patch 0005 changes only `asoc/msm_common.c` atop patch 0004. A bounded
+local copy must contain two complete base-10 unsigned tokens, a separating
+kernel whitespace character, an ID strictly below the allocated entry count
+and state 0 or 1. Negative, incomplete, overflowing, embedded-NUL or trailing
+junk input returns `-EINVAL` before state/session mutation. Optional plus,
+zero padding and outer kernel whitespace remain accepted. The original
+10-byte input limit and successful `count` return remain unchanged. A storage
+and ID check precedes the runtime's first indexed log/access. Ten host cases
+use the actual callbacks, ACK parser/string functions and kernel ctype table
+under explicit external-call/type fixtures, including both PCIe branches.
+These are bounded source tests, not a lifetime or hardware proof.
+
+Selected patch 0006 changes only `soc/soundwire.c`. It uses ACK's actual
+`of_alias_from_compatible()` and retains the caller's `< 0` check; the old and
+new helpers accept empty/truncated copies with zero return. `strscpy()` keeps
+the bounded name copy and ignored return. The public `bus_get_kset()` replaces
+private bus state observation; its result is borrowed, neither dereferenced
+nor put, and supplies no held registration reference or teardown guarantee.
+The bus match callback retains const through `container_of_const`; the distinct
+`device_driver.remove` callback correctly stays `int` in this ACK. Eight host
+cases exercise actual functions/header contracts, copy/alias edge cases,
+registration failures and expected const/callback compilation failures.
+
+The two preparation snapshots are `patches/audio/state-bounds-review.json`
+and `soundwire-api-review.json`. Complete combined application reread all 419
+files after the four OEM exclusions and six selected patches. The active
+manifest pins all thirteen affected final files, including the prior added
+IIR header. Full audio translation units, global modpost, physical Tapas,
+firmware/codec routing and HarmonyOS 7 audio/HDI remain unverified.

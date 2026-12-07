@@ -33,7 +33,10 @@ public-vendor compile so these actual generated inputs exist:
 - `k618/soc-kconfig/.config`, its matching canonical
   `soc/gen/autoconf_vendor.h`, actual SoC `Module.symvers`, `Kbuild` and
   `gen/modules.json`;
-- the pinned `clang-r584948c` toolchain checkout and executables.
+- the pinned `clang-r584948c` toolchain checkout and executables;
+- both current PDR source receipts and exact C/header postimages, plus their
+  built `pdr_interface.ko` modules and five matching GPL export/CRC entries
+  (including `pdr_add_service_lookup`) in each actual `Module.symvers`.
 
 The public local sequence is:
 
@@ -161,9 +164,10 @@ that an equivalent 6.18 audio interface exists. In particular:
   The prior script deletes those members. Their register/interrupt semantics
   remain a port requirement; this route preserves the source so compiler
   diagnostics expose the interface mismatch.
-- The SoundWire source calls `of_modalias_node`; the prior wrapper supplies
-  a different modalias helper and another script changes return-value
-  handling. Device matching, bounds and return semantics need review.
+- The prior wrapper changes SoundWire modalias handling. Selected patch 0006
+  instead uses the reviewed ACK alias API, preserves its zero/negative return
+  contract and const callback types, and has bounded host regression evidence.
+  Full SoundWire/Kbuild and hardware validation remain pending.
 - DSP `hyp_assign_phys` must map to the real SCM memory ownership operation
   with validated source/destination VMIDs and permissions. No stub or
   unconditional success is supplied.
@@ -176,8 +180,9 @@ the result receipt, explicitly marked as static source observations. Other
 5.15-to-6.18 changes, including platform remove callbacks, ASoC interfaces,
 namespace imports and timer/DMA-buffer/thermal interfaces, can still fail
 compilation. Run `47783780352` exposed real GPR, LPASS pinctrl, ASoC runtime, string-copy,
-platform callback and PDR lookup errors. The first batch of source ports is
-being selected from those actual diagnostics. The full compiler log
+platform callback and PDR lookup errors. Six audio source patches and the
+separate two-provider PDR extension are now selected from those diagnostics.
+The full compiler log
 is retained and the action remains failed whenever an error remains.
 
 ## Compile and acceptance gate
@@ -197,7 +202,12 @@ Even a zero result requires visible global `MODPOST`, no modpost warning or
 error, nonempty fresh `Module.symvers`, and a `modules.order` matching all
 actual outputs. Kernel config, generated headers, symbol files, SoC build
 metadata, exported audio source and build-control hashes are checked again
-after compilation.
+after compilation. Both PDR source receipts/files, manifest/patches, helper
+bytes and actual provider ELF metadata are included in these input hashes.
+The bounded export check uses `tools/module_abi.py` and checks each provider
+variant independently; it neither authenticates source-to-object causality
+nor selects both alternative modules for simultaneous loading. Consumer-wide
+CRC closure and real loader/runtime validation remain separate requirements.
 
 All required outputs must be real ELF64 little-endian AArch64 relocatables
 with their exact module identity, the current kernel release in vermagic,

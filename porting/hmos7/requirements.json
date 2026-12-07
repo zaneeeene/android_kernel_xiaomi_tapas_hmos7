@@ -13,7 +13,7 @@
     },
     {
       "id": "kernel-ipc-token-abi",
-      "status": "eight-patch-build-and-scoped-qemu-interfaces-passed; parent-registry-cross-process-and-complete-donor-validation-pending",
+      "status": "previous-no-pdr-eight-patch-build-and-scoped-qemu-interfaces-passed; parent-registry-cross-process-and-complete-donor-validation-pending; current-pdr-selected-build-unverified",
       "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests",
       "evidence": "docs/donor-ipc-abi.md",
       "evidence_records": [
@@ -23,7 +23,7 @@
     },
     {
       "id": "hdf-6.18",
-      "status": "eight-patch-build-basic-and-real-queued-ack-freezer-qemu-passed; concurrency-hardware-adapters-and-complete-donor-validation-pending",
+      "status": "previous-no-pdr-eight-patch-build-basic-and-real-queued-ack-freezer-qemu-passed; concurrency-hardware-adapters-and-complete-donor-validation-pending; current-pdr-selected-build-unverified",
       "requires": "Reviewed HDF forward port with build/runtime evidence",
       "evidence": "docs/hdf-port.md",
       "evidence_records": [
@@ -48,7 +48,7 @@
     },
     {
       "id": "module-abi",
-      "status": "eight-patch-first-stage-build-passed; native-vendor-rebuild-and-selected-provider-crc-closure-pending",
+      "status": "previous-no-pdr-eight-patch-first-stage-build-passed; native-vendor-rebuild-and-selected-provider-crc-closure-pending; current-pdr-selected-build-unverified",
       "requires": "Complete rebuilt modules and symbol/CRC dependency closure",
       "evidence": "docs/BRINGUP.md",
       "evidence_records": [
@@ -78,13 +78,30 @@
   },
   "current_native_candidate": {
     "patch_count": 8,
-    "stack_sha256": "17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f",
+    "stack_sha256": "91e9677376271c97b1f8f0ef6dc3b4ddd0437bc42812480dfe7d2eca9671d623",
     "source_integration": "patches/linux-6.18/hdf-events-integration.json",
-    "kernel_build_verified": true,
-    "runtime_verified": true,
+    "kernel_build_verified": false,
+    "runtime_verified": false,
     "previous_four_patch_checkpoint": "provenance/native-vm-47784977543.json",
-    "kernel_build_evidence": "provenance/native-kernel-47799487292.json",
-    "runtime_evidence": "provenance/native-vm-47804503664.json",
-    "runtime_scope": "disposable QEMU basic interfaces and one real queued-event/consumed-ACK/PM freezer cycle only"
+    "runtime_scope": "none for current PDR-selected identity; fresh build and VM validation required",
+    "previous_eight_patch_checkpoint": {
+      "stack_sha256": "17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f",
+      "kernel_build_evidence": "provenance/native-kernel-47799487292.json",
+      "runtime_evidence": "provenance/native-vm-47804503664.json",
+      "scope": "disposable QEMU basic interfaces and one real queued-event/consumed-ACK/PM freezer cycle only"
+    },
+    "required_common_provider": {
+      "manifest": "patches/pdr/manifest.json",
+      "sha256": "82e9ef24f5aa9874098c10071e796be81d29f0a1b68af3d721361730a138b4bc"
+    }
+  },
+  "current_audio_candidate": {
+    "source_series": "patches/audio/active-series.json",
+    "source_series_sha256": "d65e285944db7549bb1288470ec1b023cb8eaac7cfb136e010091f869f7808eb",
+    "patch_count": 6,
+    "complete_source_files_checked": 419,
+    "kernel_compile_verified": false,
+    "physical_runtime_verified": false,
+    "commercial_harmonyos7_hdi_verified": false
   }
 }

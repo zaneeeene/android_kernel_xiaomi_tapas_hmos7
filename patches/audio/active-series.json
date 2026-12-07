@@ -21,6 +21,14 @@
     {
       "path": "0004-asoc-runtime-api-6.18.patch",
       "sha256": "305b4e564a465c6d823ff005d7c22b2188ba8b032cb2811893347d1095e0db4a"
+    },
+    {
+      "path": "0005-validate-audio-device-state-input.patch",
+      "sha256": "81b6916da799d8f17f4c67bf21cfa7a77066966d3c9e916a075bf191ea6fc9b3"
+    },
+    {
+      "path": "0006-soundwire-api-6.18.patch",
+      "sha256": "25a759f268abf61a89526b6e1e3e3bfe59babe83829656cc343bd3ec6907c757"
     }
   ],
   "files": {
@@ -66,11 +74,15 @@
     },
     "asoc/msm_common.c": {
       "before_sha256": "c17f85013793fb74db92574e8e25552290e83501baf899edf9770120fa5c268b",
-      "after_sha256": "7cb8c4c0a83f4efd42e225893368a5a4536feae940fc907b068f5140c0968a88"
+      "after_sha256": "887347cc53e5b8facf2c36cdbbf6b315f0414f6cd8af779285f54a32509417b6"
     },
     "asoc/bengal.c": {
       "before_sha256": "258f713ebd54cebbb5dd864e772baf7568b4e2ab264e2e2a8a5613836b44b052",
       "after_sha256": "7d5a29030889a5de77b263e6bfa2eb2e53f0b7919813c7c594f73f882ba3c604"
+    },
+    "soc/soundwire.c": {
+      "before_sha256": "3a9119de8d94d32a3bf910f386d5530bf15b64c52638bdf1cecf67ed19c4b47e",
+      "after_sha256": "051a830564a9655bab3aebf3a49a38680bcc6d69b7c05d92c8e292249e4c5a3f"
     }
   },
   "kernel_compile_verified": false,

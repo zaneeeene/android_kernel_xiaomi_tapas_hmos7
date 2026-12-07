@@ -1,0 +1,182 @@
+diff --git a/drivers/soc/qcom/pdr_interface.c b/drivers/soc/qcom/pdr_interface.c
+index 5a2ea25..df53b84 100644
+--- a/drivers/soc/qcom/pdr_interface.c
++++ b/drivers/soc/qcom/pdr_interface.c
+@@ -19,6 +19,7 @@
+ struct pdr_service {
+ 	char service_name[SERVREG_NAME_LENGTH + 1];
+ 	char service_path[SERVREG_NAME_LENGTH + 1];
++	char domain_path[SERVREG_NAME_LENGTH + 1];
+ 
+ 	struct sockaddr_qrtr addr;
+ 
+@@ -31,6 +32,7 @@ struct pdr_service {
+ 	bool need_notifier_register;
+ 	bool need_notifier_remove;
+ 	bool need_locator_lookup;
++	bool service_lookup;
+ 	bool service_connected;
+ 
+ 	struct list_head node;
+@@ -449,10 +451,16 @@ static int pdr_locate_service(struct pdr_handle *pdr, struct pdr_service *pds)
+ 			if (strnlen(entry->name, sizeof(entry->name)) == sizeof(entry->name))
+ 				continue;
+ 
+-			if (!strcmp(entry->name, pds->service_path)) {
++			if (!strcmp(entry->name, pds->domain_path)) {
+ 				pds->service_data_valid = entry->service_data_valid;
+ 				pds->service_data = entry->service_data;
+ 				pds->instance = entry->instance;
++				if (pds->service_lookup) {
++					ret = snprintf(pds->service_path, sizeof(pds->service_path),
++						       "%s/%s", pds->domain_path, pds->service_name);
++					if (ret < 0 || ret > SERVREG_NAME_LENGTH)
++						return -ENAMETOOLONG;
++				}
+ 				return 0;
+ 			}
+ 		}
+@@ -527,20 +535,10 @@ static void pdr_locator_work(struct work_struct *work)
+ 	mutex_unlock(&pdr->list_lock);
+ }
+ 
+-/**
+- * pdr_add_lookup() - register a tracking request for a PD
+- * @pdr:		PDR client handle
+- * @service_name:	service name of the tracking request
+- * @service_path:	service path of the tracking request
+- *
+- * Registering a pdr lookup allows for tracking the life cycle of the PD.
+- *
+- * Return: pdr_service object on success, ERR_PTR on failure. -EALREADY is
+- * returned if a lookup is already in progress for the given service path.
+- */
+-struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
+-				   const char *service_name,
+-				   const char *service_path)
++static struct pdr_service *pdr_add_lookup_common(struct pdr_handle *pdr,
++					      const char *service_name,
++					      const char *service_path,
++					      bool service_lookup)
+ {
+ 	struct pdr_service *tmp;
+ 
+@@ -551,6 +549,11 @@ struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
+ 	    !service_path || strlen(service_path) > SERVREG_NAME_LENGTH)
+ 		return ERR_PTR(-EINVAL);
+ 
++	/* The notifier protocol has one fixed-size absolute path field. */
++	if (service_lookup && strlen(service_path) + strlen(service_name) + 1 >
++	    SERVREG_NAME_LENGTH)
++		return ERR_PTR(-ENAMETOOLONG);
++
+ 	struct pdr_service *pds __free(kfree) = kzalloc(sizeof(*pds), GFP_KERNEL);
+ 	if (!pds)
+ 		return ERR_PTR(-ENOMEM);
+@@ -558,11 +561,14 @@ struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
+ 	pds->service = SERVREG_NOTIFIER_SERVICE;
+ 	strscpy(pds->service_name, service_name, sizeof(pds->service_name));
+ 	strscpy(pds->service_path, service_path, sizeof(pds->service_path));
++	strscpy(pds->domain_path, service_path, sizeof(pds->domain_path));
++	/* Initialize lookup type before publishing to an already active worker. */
++	pds->service_lookup = service_lookup;
+ 	pds->need_locator_lookup = true;
+ 
+ 	mutex_lock(&pdr->list_lock);
+ 	list_for_each_entry(tmp, &pdr->lookups, node) {
+-		if (strcmp(tmp->service_path, service_path))
++		if (strcmp(tmp->domain_path, service_path))
+ 			continue;
+ 
+ 		mutex_unlock(&pdr->list_lock);
+@@ -576,8 +582,45 @@ struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
+ 
+ 	return_ptr(pds);
+ }
++
++/**
++ * pdr_add_lookup() - register a tracking request for a PD
++ * @pdr:		PDR client handle
++ * @service_name:	service name of the tracking request
++ * @service_path:	service path of the tracking request
++ *
++ * Registering a pdr lookup allows for tracking the life cycle of the PD.
++ *
++ * Return: pdr_service object on success, ERR_PTR on failure. -EALREADY is
++ * returned if a lookup is already in progress for the given service path.
++ */
++struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
++				   const char *service_name,
++				   const char *service_path)
++{
++	return pdr_add_lookup_common(pdr, service_name, service_path, false);
++}
+ EXPORT_SYMBOL_GPL(pdr_add_lookup);
+ 
++/**
++ * pdr_add_service_lookup() - track a named service inside a protection domain
++ * @pdr: PDR client handle
++ * @service_name: Service name to locate, for example "avs/audio"
++ * @service_path: Relative protection-domain path from the service locator
++ *
++ * Locate the domain first, then register for the absolute domain/service path.
++ * The relative domain is retained for repeat discovery and duplicate checks.
++ * Return: pdr_service on success, ERR_PTR on failure. Overlong absolute paths
++ * return -ENAMETOOLONG; an existing relative-domain lookup returns -EALREADY.
++ */
++struct pdr_service *pdr_add_service_lookup(struct pdr_handle *pdr,
++					 const char *service_name,
++					 const char *service_path)
++{
++	return pdr_add_lookup_common(pdr, service_name, service_path, true);
++}
++EXPORT_SYMBOL_GPL(pdr_add_service_lookup);
++
+ /**
+  * pdr_restart_pd() - restart PD
+  * @pdr:	PDR client handle
+@@ -604,7 +647,8 @@ int pdr_restart_pd(struct pdr_handle *pdr, struct pdr_service *pds)
+ 		if (tmp != pds)
+ 			continue;
+ 
+-		if (!pds->service_connected)
++		/* Reject service subscriptions only after validating membership. */
++		if (pds->service_lookup || !pds->service_connected)
+ 			break;
+ 
+ 		/* Prepare req message */
+diff --git a/include/linux/soc/qcom/pdr.h b/include/linux/soc/qcom/pdr.h
+index 246db34..5527bf2 100644
+--- a/include/linux/soc/qcom/pdr.h
++++ b/include/linux/soc/qcom/pdr.h
+@@ -5,6 +5,8 @@
+ #ifndef __QCOM_PDR_HELPER__
+ #define __QCOM_PDR_HELPER__
+ 
++#include <linux/err.h>
++#include <linux/errno.h>
+ #include <linux/soc/qcom/qmi.h>
+ 
+ #define SERVREG_NAME_LENGTH	64
+@@ -27,6 +29,9 @@ struct pdr_handle *pdr_handle_alloc(void (*status)(int state,
+ struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
+ 				   const char *service_name,
+ 				   const char *service_path);
++struct pdr_service *pdr_add_service_lookup(struct pdr_handle *pdr,
++					 const char *service_name,
++					 const char *service_path);
+ int pdr_restart_pd(struct pdr_handle *pdr, struct pdr_service *pds);
+ void pdr_handle_release(struct pdr_handle *pdr);
+ 
+@@ -41,6 +46,11 @@ static inline struct pdr_service *pdr_add_lookup(struct pdr_handle *pdr,
+ 				   const char *service_path)
+ { return NULL; }
+ 
++static inline struct pdr_service *pdr_add_service_lookup(struct pdr_handle *pdr,
++					 const char *service_name,
++					 const char *service_path)
++{ return ERR_PTR(-EOPNOTSUPP); }
++
+ static inline int pdr_restart_pd(struct pdr_handle *pdr, struct pdr_service *pds)
+ { return 0; }
+ 

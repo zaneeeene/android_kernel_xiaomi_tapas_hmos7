@@ -1,0 +1,403 @@
+{
+  "schema": 1,
+  "source_repo": "https://github.com/oppo-source/android_kernel_modules_and_devicetree_oppo_sm6225",
+  "source_commit": "c984ff8cfa146433289d8a3f26bd10bdc4192cf8",
+  "source_subtree": "vendor/qcom/opensource/audio-kernel",
+  "source_tree": "3c8d0b48924443b53c15195677b6907a263c10d9",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "base_active_stack": "patches/audio/0001 through 0004; soc/soundwire.c is byte-identical to original pinned source",
+  "patch": {
+    "path": "0006-soundwire-api-6.18.patch",
+    "bytes": 2299,
+    "sha256": "25a759f268abf61a89526b6e1e3e3bfe59babe83829656cc343bd3ec6907c757"
+  },
+  "changed_files": {
+    "soc/soundwire.c": {
+      "before": {
+        "bytes": 27810,
+        "sha256": "3a9119de8d94d32a3bf910f386d5530bf15b64c52638bdf1cecf67ed19c4b47e"
+      },
+      "after": {
+        "bytes": 27988,
+        "sha256": "051a830564a9655bab3aebf3a49a38680bcc6d69b7c05d92c8e292249e4c5a3f"
+      }
+    }
+  },
+  "unchanged_soundwire_headers": {
+    "include/soc/soundwire.h": {
+      "before": {
+        "bytes": 13413,
+        "sha256": "9e330304bfe5ac6ede93cc1fbccc8499603a453171f2925845af367f726f7a97"
+      },
+      "after": {
+        "bytes": 13413,
+        "sha256": "9e330304bfe5ac6ede93cc1fbccc8499603a453171f2925845af367f726f7a97"
+      }
+    },
+    "include/soc/audio_mod_devicetable.h": {
+      "before": {
+        "bytes": 712,
+        "sha256": "1b5bd7024846b7744a3dc50a9121ffe2c8b13d80105ddda8fef022a6df26823f"
+      },
+      "after": {
+        "bytes": 712,
+        "sha256": "1b5bd7024846b7744a3dc50a9121ffe2c8b13d80105ddda8fef022a6df26823f"
+      }
+    }
+  },
+  "verified_files": 419,
+  "verified_original_files": 418,
+  "verified_prior_patch_added_files": [
+    "asoc/codecs/bolero/rx-macro-iir-controls.h"
+  ],
+  "unchanged_files": 418,
+  "strict_application_readbacks_verified": 419,
+  "application_receipt": {
+    "path": "application-receipt.json",
+    "bytes": 132168,
+    "sha256": "7cb1e527ff66dd26ee16eaf05195937db8fefc764469a49914191ed69f6282cb"
+  },
+  "host_tests": {
+    "command": "python3 -B work/audio-soundwire-api/test_soundwire_api.py",
+    "cases": 8,
+    "passed": true,
+    "script_sha256": "be949035ea4ac1b92524f5423c3e5743f029cb64487e699bbee5e07f901f27d2",
+    "log_sha256": "eb2b5f64fb85abdf3803e7c73c0a311bfaf98184eaa6b191b13d20945adb3c6c",
+    "compiler": "clang version 21.1.8",
+    "base_flags": [
+      "-std=gnu11",
+      "-Wall",
+      "-Werror",
+      "-Wmissing-prototypes"
+    ],
+    "additional_flags": "-Wextra for match/remove, master registration, new-device copy and negative type cases. Actual unmodified ACK/old OF helper size_t-vs-int comparisons are not claimed -Wextra-clean.",
+    "warning_suppression_flags": [],
+    "scope": "Actual selected functions/header, extracted ACK callback members and actual ACK container_of_const header under explicit limited dependency fixtures; not a complete translation-unit/Kbuild compile.",
+    "cases_covered": [
+      "All 12 cached ACK/old source receipts verify exact byte counts and SHA-256; no network fetch repeated.",
+      "Actual SoundWire header + actual ACK bus.match and device_driver.remove members: ID-table/name/type/null matching; int remove return propagation; probe/remove/shutdown behavior.",
+      "Actual ACK container_of_const preserves const and mutable result types; attempted mutation fails compilation for the expected read-only reason.",
+      "Original unported match fails assignment to actual ACK bus.match with the expected incompatible-function-pointer diagnostic.",
+      "Actual old of_modalias_node, ACK of_alias_from_compatible and ACK sized_strscpy scalar branch: missing/short property, empty name, empty product suffix, first compatible list entry, all lengths 0..40, truncation output/return equivalence.",
+      "Actual of_register_swr_devices keeps caller <0 check: empty and truncated alias reach device creation; missing-compatible/reg failures skip; failed creation puts the node/decrements count.",
+      "Actual swr_register_master + actual ACK bus_get_kset: absent/registered bus, no reference retained by observation, allocation error, device_register error, alias bus ID, ID cleanup and successful list initialization.",
+      "Actual swr_new_device + copy implementation: empty/normal/31-byte names, device naming/fields/list/release, null/get/allocation/device-register failures preserve existing behavior."
+    ],
+    "fixture_limits": [
+      "Kernel device/OF/list/IDR/locking/allocation operations are explicit host fixtures, not implementations or runtime substitutes.",
+      "Actual ACK sized_strscpy is compiled without rewriting its body; IS_ENABLED fixture selects its CONFIG_KMSAN scalar branch. Architecture word-at-a-time operations abort if reached and are not claimed tested.",
+      "Only the actual strscpy macros used by these calls are extracted from ACK string.h. Generic argument-counting/C-string annotation dependencies are explicit fixtures; full fortified/architecture string API compilation is not established.",
+      "No concurrency, module-loader, physical device, audio hardware, commercial HarmonyOS 7 or full kernel compilation success is asserted."
+    ]
+  },
+  "source_review": [
+    {
+      "change": "Use of_alias_from_compatible from linux/of.h directly, retaining caller < 0.",
+      "finding": "Old and target helpers strip the vendor prefix from only the first compatible entry and return 0 on accepted properties, including empty/truncated copies. ACK ignores the sized_strscpy error; the caller must not reinterpret successful empty/truncated aliases as failures.",
+      "evidence": [
+        {
+          "family": "oplus",
+          "path": "drivers/of/base.c",
+          "line_start": 1201,
+          "line_end": 1213,
+          "source_sha256": "c6c69a3002bcedb3b4996d0b359e3aa8994e8df68a92b3a3631cb6a0944871a5"
+        },
+        {
+          "family": "ack",
+          "path": "drivers/of/base.c",
+          "line_start": 1217,
+          "line_end": 1229,
+          "source_sha256": "698b87cb8965c38186d15a4fde71ad6344b966d81811b4931569b19329e53874"
+        },
+        {
+          "family": "ack",
+          "path": "include/linux/of.h",
+          "line_start": 381,
+          "line_end": 381,
+          "source_sha256": "fdad806d55882665237994e4010511639d0c4033d42281dfdc1e02a59b69ab29"
+        }
+      ]
+    },
+    {
+      "change": "Use bounded strscpy for swr_new_device name, include linux/string.h directly.",
+      "finding": "The source ignored strlcpy return. For valid bounded C-string names, ACK strscpy retains the copied prefix/NUL behavior and its return remains ignored. The helper returns -E2BIG on truncation, while of_alias_from_compatible itself still returns 0.",
+      "evidence": [
+        {
+          "family": "oplus",
+          "path": "lib/string.c",
+          "line_start": 141,
+          "line_end": 152,
+          "source_sha256": "8ceac89195204bd8d2dd73697fe6dbd0f3a9e452db2494740499982fd49aeb5b"
+        },
+        {
+          "family": "ack",
+          "path": "lib/string.c",
+          "line_start": 113,
+          "line_end": 191,
+          "source_sha256": "9c80a09071384dd14bfe3f306930edf14e7c25a03a78b2db2da4ada87543d1fe"
+        },
+        {
+          "family": "ack",
+          "path": "include/linux/string.h",
+          "line_start": 82,
+          "line_end": 83,
+          "source_sha256": "6dad7c9cb1d6adf132da850f32fc7c3fbb263086925393db7fe1ef02d4f18881"
+        }
+      ]
+    },
+    {
+      "change": "Replace private soundwire_type.p registration observation with exported bus_get_kset.",
+      "finding": "ACK bus_type no longer exposes p. bus_get_kset calls bus_to_subsys, obtains &sp->subsys, releases the temporary internal reference with subsys_put and returns the pointer. The port tests only NULL/non-NULL, does not dereference or put the result, and claims no held registration/lifetime reference or teardown/concurrency protection.",
+      "evidence": [
+        {
+          "family": "ack",
+          "path": "include/linux/device/bus.h",
+          "line_start": 82,
+          "line_end": 118,
+          "source_sha256": "e401aa148ec3f600b4659d33eea7e2599f6e69bc18a98f205bb9bfdebf91167d"
+        },
+        {
+          "family": "ack",
+          "path": "include/linux/device/bus.h",
+          "line_start": 293,
+          "line_end": 293,
+          "source_sha256": "e401aa148ec3f600b4659d33eea7e2599f6e69bc18a98f205bb9bfdebf91167d"
+        },
+        {
+          "family": "ack",
+          "path": "drivers/base/bus.c",
+          "line_start": 1046,
+          "line_end": 1059,
+          "source_sha256": "79d04bb947977f3f410aeb7aa91f7c498876ea8ad4fc21276dd5cebc747c8c76"
+        }
+      ]
+    },
+    {
+      "change": "Make bus match driver const and recover const swr_driver using container_of_const directly.",
+      "finding": "The actual ACK bus.match accepts const device_driver. Existing mutable to_swr_driver helper is unchanged for its other callers. A driver NULL guard preserves old behavior before the direct const container conversion. No const-discarding cast or generic alias shim added.",
+      "evidence": [
+        {
+          "family": "ack",
+          "path": "include/linux/device/bus.h",
+          "line_start": 89,
+          "line_end": 89,
+          "source_sha256": "e401aa148ec3f600b4659d33eea7e2599f6e69bc18a98f205bb9bfdebf91167d"
+        },
+        {
+          "family": "ack",
+          "path": "include/linux/container_of.h",
+          "line_start": 35,
+          "line_end": 39,
+          "source_sha256": "28b735d62e73541345c11101e343bb202694226bc22d93a719c3bf9c57648304"
+        }
+      ]
+    },
+    {
+      "change": "Keep swr_drv_remove and swr_driver.remove int.",
+      "finding": "This function is assigned to device_driver.remove, whose pinned ACK signature is still int. The distinct bus_type.remove void signature does not apply to this assignment.",
+      "evidence": [
+        {
+          "family": "ack",
+          "path": "include/linux/device/driver.h",
+          "line_start": 111,
+          "line_end": 111,
+          "source_sha256": "869b082c557d32037a7964846ec2d3c155a3ea44a706575a6c1e8ae5fce6e6ac"
+        },
+        {
+          "family": "ack",
+          "path": "include/linux/device/bus.h",
+          "line_start": 93,
+          "line_end": 93,
+          "source_sha256": "e401aa148ec3f600b4659d33eea7e2599f6e69bc18a98f205bb9bfdebf91167d"
+        }
+      ]
+    }
+  ],
+  "build_selection_evidence": {
+    "config": {
+      "path": "config/bengalauto.conf",
+      "sha256": "998175db168c089537573ce9358cf4414143b851d7a52743bcb36295b591edd0",
+      "line": 23,
+      "value": "CONFIG_SOUNDWIRE=m"
+    },
+    "kbuild": {
+      "path": "soc/Kbuild",
+      "sha256": "0c9b7cab54d31d85167e0de746c262873898470cb90d1de29fba83708a8bfa48",
+      "lines": [
+        187,
+        188,
+        189,
+        246,
+        247
+      ],
+      "selection": "swr_dlkm.o includes regmap-swr.o and soundwire.o"
+    },
+    "meaning": "SoundWire is selected by the checked Bengal source configuration; this is not physical Tapas hardware verification."
+  },
+  "api_source_receipts": [
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "include/linux/of.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/of.h?format=TEXT",
+      "bytes": 53799,
+      "sha256": "fdad806d55882665237994e4010511639d0c4033d42281dfdc1e02a59b69ab29"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "drivers/of/base.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/of/base.c?format=TEXT",
+      "bytes": 57681,
+      "sha256": "698b87cb8965c38186d15a4fde71ad6344b966d81811b4931569b19329e53874"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "drivers/of/device.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/of/device.c?format=TEXT",
+      "bytes": 8867,
+      "sha256": "71ef202a21bf7ca797fa5427f367c8d0ad2a0447ea840767dfb30ce1e2ffb858"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "include/linux/device/bus.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/device/bus.h?format=TEXT",
+      "bytes": 11265,
+      "sha256": "e401aa148ec3f600b4659d33eea7e2599f6e69bc18a98f205bb9bfdebf91167d"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "include/linux/device/driver.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/device/driver.h?format=TEXT",
+      "bytes": 10519,
+      "sha256": "869b082c557d32037a7964846ec2d3c155a3ea44a706575a6c1e8ae5fce6e6ac"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "include/linux/container_of.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/container_of.h?format=TEXT",
+      "bytes": 1449,
+      "sha256": "28b735d62e73541345c11101e343bb202694226bc22d93a719c3bf9c57648304"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "include/linux/string.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/string.h?format=TEXT",
+      "bytes": 18600,
+      "sha256": "6dad7c9cb1d6adf132da850f32fc7c3fbb263086925393db7fe1ef02d4f18881"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "drivers/base/bus.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/base/bus.c?format=TEXT",
+      "bytes": 36602,
+      "sha256": "79d04bb947977f3f410aeb7aa91f7c498876ea8ad4fc21276dd5cebc747c8c76"
+    },
+    {
+      "family": "oplus",
+      "revision": "a2135df2260088d4177f8298498e9300de0fdc10",
+      "path": "drivers/of/base.c",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/drivers/of/base.c",
+      "bytes": 62040,
+      "sha256": "c6c69a3002bcedb3b4996d0b359e3aa8994e8df68a92b3a3631cb6a0944871a5"
+    },
+    {
+      "family": "oplus",
+      "revision": "a2135df2260088d4177f8298498e9300de0fdc10",
+      "path": "include/linux/of.h",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/include/linux/of.h",
+      "bytes": 44446,
+      "sha256": "58928f4e0324270920fa3660376dd4c547aa22eca9c76b7247d8a33421828890"
+    },
+    {
+      "family": "ack",
+      "revision": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "path": "lib/string.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/lib/string.c?format=TEXT",
+      "bytes": 18802,
+      "sha256": "9c80a09071384dd14bfe3f306930edf14e7c25a03a78b2db2da4ada87543d1fe"
+    },
+    {
+      "family": "oplus",
+      "revision": "a2135df2260088d4177f8298498e9300de0fdc10",
+      "path": "lib/string.c",
+      "url": "https://raw.githubusercontent.com/oppo-source/android_kernel_common_oppo_sm6225/a2135df2260088d4177f8298498e9300de0fdc10/lib/string.c",
+      "bytes": 26685,
+      "sha256": "8ceac89195204bd8d2dd73697fe6dbd0f3a9e452db2494740499982fd49aeb5b"
+    }
+  ],
+  "generated_test_sources": {
+    "alias-copy-contract-generated.c": {
+      "bytes": 6390,
+      "sha256": "8397d5b81b3d99083b405d56c4c4cee6dcbce06fefdf413b8d2604e6619cf9c6"
+    },
+    "const-mutation-negative-generated.c": {
+      "bytes": 457,
+      "sha256": "b3e6770579d654ba3cc1f3f00e4abb20e442efc06dfafb59135bf3ebc43e9c5e"
+    },
+    "master-registration-contract-generated.c": {
+      "bytes": 5134,
+      "sha256": "66fbef2ae3a20db083f8c0a9c775a03b006e94674f65038b5567d8081c869e97"
+    },
+    "match-remove-contract-generated.c": {
+      "bytes": 4618,
+      "sha256": "dff9567471bcf44b24e7e4e1f722eada8069dfbb27bba236ccf966acd2a7393f"
+    },
+    "new-device-copy-contract-generated.c": {
+      "bytes": 8901,
+      "sha256": "e76f9ae9bbf0a52bc9a36b1ced60e5a79f91a532e53782ad0680ba39fb7cce27"
+    },
+    "of-registration-contract-generated.c": {
+      "bytes": 7692,
+      "sha256": "7eaf3e5404dff43f5d2ef650ae46cf6c1c12d02ba30c69b2ffdee48acc9bd9dc"
+    },
+    "original-match-negative-generated.c": {
+      "bytes": 1221,
+      "sha256": "a24dcd793f5c8f87e912f23f5d8ba541560fd048cfc794b0b5dcd210ad7cddb3"
+    }
+  },
+  "expected_failure_diagnostics": {
+    "const-mutation-negative-diagnostic.log": {
+      "bytes": 348,
+      "sha256": "d964943e39600598f76a808458c9de7a4e190dceeb5809b4fd78bd8c2595ca29"
+    },
+    "original-match-negative-diagnostic.log": {
+      "bytes": 523,
+      "sha256": "e5db616089c31f71ecbedd43b5bd80ac52f324987f2b34a7b62b90bb4d09e8c9"
+    }
+  },
+  "source_only": true,
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false,
+  "audio_family_compiled": false,
+  "physical_tapas_tested": false,
+  "commercial_harmonyos7_audio_verified": false,
+  "local_review_directory": "work/audio-soundwire-api",
+  "boundary": "Frozen source and limited host fixture evidence only. Parent integration owns tracked patches/manifests and subsequent full build validation.",
+  "workspace_checks": {
+    "hmos_check": {
+      "command": "python3 tools/hmos.py check",
+      "passed": true,
+      "scope": "workspace-consistency-only",
+      "path": "workspace-check.log",
+      "bytes": 227,
+      "sha256": "59dae317d08c6ab08db253a03c00886b50eb181712d31c791cf638daaed06422"
+    },
+    "unittest_discovery": {
+      "command": "python3 -B -m unittest discover -s tests -v",
+      "passed": true,
+      "cases": 289,
+      "seconds": 98.86,
+      "path": "workspace-tests.log",
+      "bytes": 55514,
+      "sha256": "5843571b3b80a9fe1cbfa6ee3166f114162ab28ea5d114345af568e2d1d8f19e"
+    },
+    "boundary": "These read-only checks cover the shared repository state at this handoff. The isolated SoundWire patch has not been installed into the tracked active series, and later parent integration requires its own validation."
+  }
+}

@@ -45,5 +45,9 @@
   "config_disable": [
     "ANDROID_BINDER_IPC_RUST",
     "HDF_KEVENT_FB"
-  ]
+  ],
+  "required_common_provider": {
+    "manifest": "patches/pdr/manifest.json",
+    "sha256": "82e9ef24f5aa9874098c10071e796be81d29f0a1b68af3d721361730a138b4bc"
+  }
 }

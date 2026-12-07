@@ -7,6 +7,7 @@ runs the generic techpack compatibility wrapper or accepts partial coverage.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -387,6 +388,81 @@ def token_audit(source):
             'generic_wrapper_used': False, 'unresolved_api_observations': result}
 
 
+def build_support_module(name):
+    """Load the selected local helper, including the generated overlay layout."""
+    if name not in ('pdr_build', 'module_abi'):
+        raise ValueError('Unsupported audio build helper')
+    path = (Path(__file__).with_name('hmos_' + name + '.py')
+            if Path(__file__).name == 'hmos_audio_build.py'
+            else ROOT / 'tools' / (name + '.py'))
+    if not path.is_file() or path.is_symlink():
+        raise ValueError('Missing selected audio build helper: ' + str(path))
+    spec = importlib.util.spec_from_file_location('audio_' + name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def validate_pdr_inputs(build_root, kernel_config, vendor_config, release):
+    """Require real source receipts and built exports, not source/build causality.
+
+    GKI and SoC are alternative provider implementations, not a simultaneous
+    load set. This finite check does not establish their consumer CRC closure.
+    """
+    pdr, abi = build_support_module('pdr_build'), build_support_module('module_abi')
+    manifest, identity = pdr.load_manifest()
+    k618 = Path(build_root) / 'k618'
+    paths = {'pdr_preparation_tool': Path(pdr.__file__),
+             'pdr_export_audit_tool': Path(abi.__file__),
+             'pdr_manifest': pdr.SPEC / pdr.MANIFEST}
+    for provider, item in manifest['providers'].items():
+        paths['pdr_' + provider + '_patch'] = pdr.SPEC / item['patch']['path']
+    variants = (
+        ('ack', k618 / 'ws/common', k618 / 'out-gki',
+         'drivers/soc/qcom/pdr_interface', kernel_config),
+        ('soc', k618 / 'soc', k618 / 'soc', 'pdr_interface', vendor_config),
+    )
+    symbols = ('pdr_add_service_lookup', 'pdr_add_lookup', 'pdr_handle_alloc',
+               'pdr_handle_release', 'pdr_restart_pd')
+    records = {}
+    for provider, source, output, owner, selected in variants:
+        if any(selected.get('CONFIG_' + name) != 'm'
+               for name in ('QCOM_PDR_HELPERS', 'QCOM_PDR_MSG')):
+            raise ValueError('Audio requires both configured PDR modules: ' + provider)
+        source_record = pdr.verify_source(provider, source)
+        for name in (*pdr.FILES, pdr.DEFAULT_RECEIPT):
+            paths['pdr_' + provider + '_' + name.replace('/', '_')] = source / name
+        symvers = output / 'Module.symvers'
+        module_path = output / (owner + '.ko')
+        rows = abi.symvers(abi.read_regular(symvers, abi.MAX_TABLE))
+        module = abi.ElfModule(abi.read_regular(module_path))
+        if module.name != 'pdr_interface' or module.vermagic.split()[0:1] != [release]:
+            raise ValueError('PDR module identity/release mismatch: ' + provider)
+        exports = {}
+        for name in symbols:
+            matching = {key: value for key, value in rows.items() if key[1] == name}
+            row = matching.get((owner, name))
+            actual = module.exports.get(name)
+            if (len(matching) != 1 or row is None or actual is None
+                    or row['export'] != 'EXPORT_SYMBOL_GPL' or row['namespace']
+                    or actual != {**row, 'protected': False}):
+                raise ValueError('PDR built export/CRC metadata mismatch: ' + provider + ':' + name)
+            exports[name] = row
+        paths['pdr_' + provider + '_module'] = module_path
+        paths['pdr_' + provider + '_symvers'] = symvers
+        records[provider] = {
+            'source_receipt_sha256': digest(source / pdr.DEFAULT_RECEIPT),
+            'source_identity': source_record['source_identity'],
+            'module_sha256': digest(module_path), 'module_owner': owner,
+            'module_vermagic': module.vermagic, 'exports': exports,
+        }
+    return paths, {'manifest_sha256': identity, 'providers': records,
+                   'scope': 'two-file source consistency and five built exports per alternative provider',
+                   'source_to_compiled_module_causality_verified': False,
+                   'selected_consumer_crc_closure_verified': False,
+                   'module_load_verified': False, 'physical_runtime_verified': False}
+
+
 def validate_inputs(build_root, integration):
     build_root, integration = Path(build_root), Path(integration)
     if git(integration, 'rev-parse', 'HEAD').decode().strip() != INTEGRATION_COMMIT:
@@ -445,10 +521,13 @@ def validate_inputs(build_root, integration):
         original += [f'#ifndef {macro}', f'#define {macro} {literal}', '#endif']
     if paths['vendor_autoconf'].read_text() != '\n'.join(original) + '\n':
         raise ValueError('Current vendor header does not match evaluated GKI/SoC configuration')
+    provider_paths, provider_record = validate_pdr_inputs(build_root, actual, vendor, release)
+    paths.update(provider_paths)
     for name in (CLANG + '/clang', CLANG + '/ld.lld'):
         if not os.access(k618 / 'ws' / name, os.X_OK):
             raise ValueError('Missing executable pinned audio toolchain: ' + name)
     return paths, {'source_pins': pins, 'soc_base_tree': tree, 'kernel_release': release,
+                   'provider_prerequisites': provider_record,
                    'input_files': {name: {'path': str(path), 'sha256': digest(path)} for name, path in paths.items()},
                    'kernel_config': actual, 'vendor_config': vendor}
 

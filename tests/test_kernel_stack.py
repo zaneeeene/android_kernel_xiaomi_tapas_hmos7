@@ -160,7 +160,8 @@ class KernelStackTests(unittest.TestCase):
             self.assertEqual(wrapper.count('env BUILD_ROOT="$BUILD_ROOT" LIBCLANG_PATH="$BUILD_ROOT/'
                                            + k.CLANG_LIB + '" '), 3)
             subprocess.run(['bash', '-n', str(destination / 'scripts/run-limited.sh')], check=True)
-            self.assertEqual(k.digest(destination / 'kernel-6.18/k618_gki.sh'), source_gki)
+            self.assertIn('hmos_pdr_build.py', (destination / 'kernel-6.18/k618_gki.sh').read_text())
+            self.assertEqual(k.digest(k.SUB / 'kernel-6.18/k618_gki.sh'), source_gki)
             self.assertEqual(k.digest(k.SUB / 'scripts/run-limited.sh'), source_wrapper)
             self.assertEqual(k.prepare_overlay(tmp, native_abi=False), (destination, None))
             receipt = json.loads((destination / '.hmos-overlay.json').read_text())

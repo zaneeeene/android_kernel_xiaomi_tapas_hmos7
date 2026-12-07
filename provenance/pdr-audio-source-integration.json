@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "recorded_at_utc": "2026-12-07T11:55:42.365009+00:00",
+  "scope": "reviewed source integration and host checks only",
+  "status": "selected-awaiting-fresh-native-kernel-vendor-audio-compile",
+  "native_series_sha256": "91e9677376271c97b1f8f0ef6dc3b4ddd0437bc42812480dfe7d2eca9671d623",
+  "native_patch_count": 8,
+  "pdr_manifest_sha256": "82e9ef24f5aa9874098c10071e796be81d29f0a1b68af3d721361730a138b4bc",
+  "audio_series_sha256": "d65e285944db7549bb1288470ec1b023cb8eaac7cfb136e010091f869f7808eb",
+  "audio_patches": [
+    {
+      "path": "0001-use-actual-scalar-mixer-private-types.patch",
+      "sha256": "a81b70e3b04902791512139605ef559fe7603b24b51b469a0aba5dc8df5b57fa"
+    },
+    {
+      "path": "0002-preserve-five-value-rx-iir-controls.patch",
+      "sha256": "a5b602554142c045160efe250d83cb8ab8e22ac863830f1f97aa49898cc4739f"
+    },
+    {
+      "path": "0003-audio-core-api-6.18.patch",
+      "sha256": "6810fd956a2e79686f9bb656cd4292364dc87234222e4a61d1b0bcd301f74c66"
+    },
+    {
+      "path": "0004-asoc-runtime-api-6.18.patch",
+      "sha256": "305b4e564a465c6d823ff005d7c22b2188ba8b032cb2811893347d1095e0db4a"
+    },
+    {
+      "path": "0005-validate-audio-device-state-input.patch",
+      "sha256": "81b6916da799d8f17f4c67bf21cfa7a77066966d3c9e916a075bf191ea6fc9b3"
+    },
+    {
+      "path": "0006-soundwire-api-6.18.patch",
+      "sha256": "25a759f268abf61a89526b6e1e3e3bfe59babe83829656cc343bd3ec6907c757"
+    }
+  ],
+  "source_application": {
+    "original_regular_files": 418,
+    "final_regular_files": 419,
+    "oem_scope_edits": 4,
+    "affected_final_files": 13,
+    "all_final_files_read_back": true,
+    "local_receipt": "work/audio-port-integration/six-patch-application-receipt.json",
+    "receipt_sha256": "19c3345b80027066b060854653baa7e41c81649c2dc367541b9907da7777704c"
+  },
+  "validation": {
+    "full_suite": {
+      "command": "python3 -B -m unittest discover -s tests -v",
+      "tests": 297,
+      "passed": true,
+      "seconds": 93.266,
+      "log_sha256": "f0193f87b1b5bcbfac54fa7cf962cfd4ccd772eb44f49e9a012e72dec9f344e4"
+    },
+    "workspace_consistency_passed": true,
+    "pinned_submodule_pristine": true,
+    "bounded_state_host_cases": 10,
+    "bounded_soundwire_host_cases": 8,
+    "pdr_independent_review": {
+      "receipt_sha256": "11602565d4f02519b6483911788836d4725f29ecf471c0f804a55be26fb3d1e6",
+      "new_blockers_found": false,
+      "optional_json_scalar_alias_issue": "fixed with type-sensitive canonical receipt comparison and regression case"
+    }
+  },
+  "selected_file_sha256": {
+    "tools/audio_build.py": "1be2607490db59e341b808c43ae6058cf73f5bc8e4e6dd63cb7d10cf6b6ae702",
+    "tools/kernel_stack.py": "a6a73c69ab0032ce988280c78651136bdce64c5412a3e2476dfd18ee5dd3e99e",
+    "tools/pdr_build.py": "8d046e131fc2b5fb1e448a890ccd6f6d39d8b4127a1a250d15f1b6cb71e9ccfc",
+    "tools/module_abi.py": "acb5e917d399e2daffff5c39ba42af36d9800cf7df0af8e92b481a44cac63618",
+    "tools/native_vm.py": "a54fb2fc529724bc0736ba90d7a9af96d2bce0c015452e47c180e9a02075779a",
+    "tools/native_pm_vm.py": "9ac104f45133f5c74131ea1a95fe6bb38f3e88df2ca11e20d34df26bd9e6f53f",
+    ".github/workflows/kernel-baseline.yml": "be87a75162bd8d2eef1b9d5e28d4efe7d2de534dbae940648e6908237c6cba27",
+    ".github/workflows/native-vm.yml": "0b26107515f0920c7a3160f2468a02813bd49d07e8c5504e1d309c26ae24861c",
+    "patches/pdr/manifest.json": "82e9ef24f5aa9874098c10071e796be81d29f0a1b68af3d721361730a138b4bc",
+    "patches/linux-6.18/series.json": "91e9677376271c97b1f8f0ef6dc3b4ddd0437bc42812480dfe7d2eca9671d623",
+    "patches/audio/active-series.json": "d65e285944db7549bb1288470ec1b023cb8eaac7cfb136e010091f869f7808eb",
+    "tests/test_audio_pdr_inputs.py": "b353945acffb17f509777bf21163b442fc5ab6cba704ef71332ab80e32c84e74",
+    "tests/test_pdr_build.py": "6ad4ff4a915164d36915e12b166a8b0ade2b45f5d5353d71ee85c3f69ee96913",
+    "tests/test_pdr_integration.py": "54b433ced3107668b74f8512fec5c44dfaa56a1da703afef7bec621d4cb964ea",
+    "tests/test_pdr_vm_admission.py": "15164108fb7c4c373ad27732b777cbfe191cb4b69f6ab45fe4c8e286fce7643d"
+  },
+  "previous_checkpoint": {
+    "kernel": "provenance/native-kernel-47799487292.json",
+    "basic_and_pm_runtime": "provenance/native-vm-47804503664.json",
+    "scope": "historical no-PDR eight-patch identity only; unchanged"
+  },
+  "kernel_compile_verified": false,
+  "audio_family_compile_verified": false,
+  "selected_provider_consumer_crc_closure_verified": false,
+  "concurrent_pdr_lifetime_verified": false,
+  "current_candidate_runtime_verified": false,
+  "physical_tapas_tested": false,
+  "commercial_harmonyos7_boot_verified": false,
+  "all_drivers_verified": false,
+  "flashable": false
+}

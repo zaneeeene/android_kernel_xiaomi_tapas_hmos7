@@ -2,7 +2,7 @@
 
 ## Current state
 
-The eight-patch token/Binder/HDF candidate passed its complete first-stage
+The recorded no-PDR eight-patch token/Binder/HDF checkpoint passed its complete first-stage
 Linux 6.18.32 build in run `47799487292`, at
 `673f512936852ed950fc1476c06d1edd20ff052e`. All 77 HDF C units and the full
 kernel linked; all 1,046 retained artifact checksums passed. The structured
@@ -23,14 +23,24 @@ physical device/platform suspend, timeout veto, concurrency, cross-process
 Binder identity, donor execution or Tapas drivers. See
 [HDF event integration](hdf-event-integration.md) and [PM test](hdf-pm-test.md).
 
+The current native selection retains those eight patch bodies and separately
+requires the [PDR provider source extension](pdr-provider-port.md) in both GKI
+and SoC. Its new stack identity is
+`91e9677376271c97b1f8f0ef6dc3b4ddd0437bc42812480dfe7d2eca9671d623`.
+No build or runtime result has yet been credited to that identity. The older
+checkpoint remains immutable and cannot satisfy current artifact admission.
+
 Corrected Android full-baseline run `47759755122` passes media and vendor
 compilation but fails its final audit with 95 uncovered stock module entries;
 see [vendor recovery](vendor-build-recovery.md). A later vendor run compiled
 the scoped GPIO-vibrator module, but that does not retroactively change the
 full run's missing-entry count. Audio run `47783780352` reached real C
 compilation and failed
-on Linux 6.18 APIs. Four reviewed mixer/core/ASoC patches are now selected;
-PDR service-provider extension and further compiler validation remain open.
+on Linux 6.18 APIs. Six reviewed mixer/core/ASoC/state-bounds/SoundWire patches are now selected.
+Both PDR provider source extensions are integrated at their real build reset
+boundaries; audio requires their current receipts and matching built export
+metadata. Fresh native kernel/vendor/audio compilation remains pending; source
+checks do not establish driver operation.
 Native SoC/peripheral rebuilding and explicit same-build module
 provider/CRC closure remain required, separately from file-name coverage.
 The [parent-token investigation](parent-token-registry.md) identifies a separate

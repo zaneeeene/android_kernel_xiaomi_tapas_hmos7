@@ -157,6 +157,12 @@ jobs:
                   'source-inventory.json', 'adapted-source-inventory.json',
                   'vendor-config.h', 'build.sh', 'build.log', 'result.json'))
           paths.add(root / 'k618/ws/common/.hmos-native-stack.json')
+          # Preserve actual source-only provider receipts and complete C/header
+          # snapshots for both variants, including failed compile diagnostics.
+          for provider_root in (root / 'k618/ws/common', root / 'k618/soc'):
+              paths.update(provider_root / name for name in (
+                  '.hmos-pdr-source.json', 'drivers/soc/qcom/pdr_interface.c',
+                  'include/linux/soc/qcom/pdr.h'))
           paths.update((root / 'k618').glob('*.log'))
           paths.update((root / 'k618').glob('*errors*.txt'))
           paths.update((root / 'k618/tp-log').glob('*.log'))
@@ -176,12 +182,20 @@ jobs:
                   for path in sorted(modules):
                       archive.add(path, arcname=path.relative_to(root), recursive=False)
           (dest / 'module-names.txt').write_text(''.join(str(p.relative_to(root)) + '\n' for p in sorted(modules)))
+          pdr_manifest = Path('patches/pdr/manifest.json')
+          pdr_identity = hashlib.sha256(pdr_manifest.read_bytes()).hexdigest()
+          pdr_record = json.loads(pdr_manifest.read_text())
+          pdr_dest = dest / 'common-provider'
+          pdr_dest.mkdir(exist_ok=True)
+          for name in ['manifest.json'] + [v['patch']['path'] for v in pdr_record['providers'].values()]:
+              shutil.copy2(pdr_manifest.parent / name, pdr_dest / name)
           (dest / 'run-scope.json').write_text(json.dumps({
               'scope': os.environ['BUILD_SCOPE'], 'commit': os.environ['GITHUB_SHA'],
               'run_id': os.environ['GITHUB_RUN_ID'],
               'repository': os.environ['GITHUB_REPOSITORY'],
               'workflow': 'kernel-baseline.yml',
               'native_abi_candidate': os.environ['NATIVE_ABI'] == 'true',
+              'required_common_provider': {'manifest': 'patches/pdr/manifest.json', 'sha256': pdr_identity},
               'meaning': 'Android kernel baseline compile attempt; inspect job/step outcomes',
               'harmonyos7_boot_verified': False, 'all_drivers_verified': False,
           }, indent=2) + '\n')
