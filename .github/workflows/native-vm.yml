@@ -22,14 +22,19 @@ jobs:
         shell: bash
     env:
       SOURCE_RUN_ID: ${{ inputs.run_id }}
-      CANDIDATE_DIR: ${{ runner.temp }}/native-vm-candidate
-      VM_EVIDENCE: ${{ runner.temp }}/native-vm-evidence
       GH_TOKEN: ${{ github.token }}
       DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Select disposable VM directories
+        run: |
+          # BEGIN vm-directory-selection
+          set -eu
+          printf '%s\n' "CANDIDATE_DIR=$RUNNER_TEMP/native-vm-candidate" \
+            "VM_EVIDENCE=$RUNNER_TEMP/native-vm-evidence" >> "$GITHUB_ENV"
+          # END vm-directory-selection
       - name: Resolve successful same-repository source run
         id: source
         run: |

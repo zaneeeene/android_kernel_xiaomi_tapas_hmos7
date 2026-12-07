@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import textwrap
 import unittest
@@ -133,6 +134,26 @@ class VmWorkflowTests(unittest.TestCase):
         self.assertNotIn('olddefconfig', text)
         self.assertNotIn('sudo python', text)
         self.assertNotIn('continue-on-error', text)
+
+    def test_runner_directories_are_selected_by_a_step_before_use(self):
+        text = WORKFLOW.read_text()
+        # GitHub rejected runner.temp in job-level env before starting any job.
+        job_env = text.split('    env:\n', 1)[1].split('    steps:\n', 1)[0]
+        self.assertNotIn('runner.', job_env)
+        self.assertNotIn('CANDIDATE_DIR:', job_env)
+        self.assertNotIn('VM_EVIDENCE:', job_env)
+        self.assertLess(text.index('name: Select disposable VM directories'),
+                        text.index('name: Resolve successful same-repository source run'))
+        runner_temp = self.root / 'runner temp'
+        env_file = self.root / 'github env'
+        environment = dict(os.environ, RUNNER_TEMP=str(runner_temp), GITHUB_ENV=str(env_file))
+        subprocess.run(['sh', '-eu', '-c', script('vm-directory-selection')],
+                       env=environment, check=True, capture_output=True, timeout=5)
+        self.assertEqual(env_file.read_text().splitlines(), [
+            'CANDIDATE_DIR=' + str(runner_temp / 'native-vm-candidate'),
+            'VM_EVIDENCE=' + str(runner_temp / 'native-vm-evidence'),
+        ])
+        self.assertFalse(runner_temp.exists())
 
     def test_accepts_only_selected_successful_same_repository_source_artifact(self):
         self.select()
