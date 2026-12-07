@@ -1,0 +1,484 @@
+{
+  "schema": 1,
+  "status": "blocked-source-diagnostic-only",
+  "module": "frpc-adsprpc.ko",
+  "integration_commit": "1f827a7e2a48521534a1e8eccf115a56d91b0246",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "soc_commit": "fc30e54174d254ff7f33622a9278e4435f6718d2",
+  "soc_target_tree": "3ddaf72a978d520b5ce6aa5e25d5a21d13f9787f",
+  "source_subtree": "patches/adsprpc-515",
+  "files": [
+    {
+      "path": "Kbuild",
+      "bytes": 312,
+      "sha256": "8cf8533049d4d77aa65fe4937f7489b728c78cc88b178092f2e90573702eec24"
+    },
+    {
+      "path": "adsprpc.c",
+      "bytes": 227410,
+      "sha256": "87dd6a6f74b33ef9d69f98518a68d7d8b63520dfb4902c822f8b8625312ace23"
+    },
+    {
+      "path": "adsprpc_compat.c",
+      "bytes": 29413,
+      "sha256": "794fabd176500e4769218208bf44c7f488b7588daeb96422c1f663ca9a1fef33"
+    },
+    {
+      "path": "adsprpc_compat.h",
+      "bytes": 409,
+      "sha256": "edc33f50a0bf7f898279b0995f7201dcb13ad6bdb11e8a08725a4ab74fefb8ca"
+    },
+    {
+      "path": "adsprpc_rpmsg.c",
+      "bytes": 7127,
+      "sha256": "57b839d6a1b244e918d09a0549be6ab7e2e11f71b18fe52c78f8fb8723766146"
+    },
+    {
+      "path": "adsprpc_shared.h",
+      "bytes": 33016,
+      "sha256": "3de5793fd1f8a4d62185c975271b0b48ec630d08594d56d625935fb1a8b50b2e"
+    },
+    {
+      "path": "adsprpc_socket.c",
+      "bytes": 14936,
+      "sha256": "9d3d6207ed5814ad2def9e02fa29fed467e45e31e58056ac6e1165f118338b40"
+    },
+    {
+      "path": "include/linux/fastrpc.h",
+      "bytes": 4520,
+      "sha256": "cf68f49d70c594b38f2659336ce0af65f0a8855cc55236903bfbd453e2e4eefc"
+    },
+    {
+      "path": "include/linux/qcom-dma-mapping.h",
+      "bytes": 1504,
+      "sha256": "e0f240956fd1c665fb8b24104b72c7b911ec3e5985b5438d8c20c70cea5173e6"
+    },
+    {
+      "path": "include/trace/events/fastrpc.h",
+      "bytes": 8527,
+      "sha256": "993084be242e1d5d3fd545025769fe1e50d14155dd641036d9b00f506b4f5828"
+    },
+    {
+      "path": "include/uapi/linux/msm_ion.h",
+      "bytes": 2583,
+      "sha256": "9362cee3e3b617956f4cbe0c72a6ce3d28ddbe7fb392cac023007d8915662c28"
+    },
+    {
+      "path": "include/uapi/linux/msm_ion_ids.h",
+      "bytes": 1306,
+      "sha256": "d5f7f5c3b6676bc6fce031e359517a546f628161d55664cb9f7ede703a30b899"
+    },
+    {
+      "path": "include/uapi/misc/fastrpc.h",
+      "bytes": 1438,
+      "sha256": "2564299aa99f2f91bfdb601cb37100f84c3e19c5c0bcfdc89f24114fa7988de3"
+    },
+    {
+      "path": "k618_rpc_compat.h",
+      "bytes": 1891,
+      "sha256": "6791f6b0abf16d2c312702474224e45542029e05d5591d5272beda5ece7dcc77"
+    }
+  ],
+  "objects": [
+    "adsprpc.o",
+    "adsprpc_rpmsg.o",
+    "adsprpc_compat.o"
+  ],
+  "references": [
+    {
+      "repository": "ack",
+      "path": "include/linux/dma-buf.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/dma-buf.h?format=TEXT",
+      "bytes": 28001,
+      "sha256": "45909f7a7d40fc1cffc53783d5e81183cad35ef15b7feb21e53064e9a9f7605e",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/dma-mapping.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/dma-mapping.h?format=TEXT",
+      "bytes": 26443,
+      "sha256": "d8e6f160eff91019bdc96dbaa5a2bc0837dec915fea5731b958f6328366c54d3",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/firmware/qcom/qcom_scm.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/firmware/qcom/qcom_scm.h?format=TEXT",
+      "bytes": 5958,
+      "sha256": "cc44fea6618c141e11d5a921b4ed6bc09a057076b802f05d6538567e7b298793",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "drivers/firmware/qcom/qcom_scm.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/firmware/qcom/qcom_scm.c?format=TEXT",
+      "bytes": 66012,
+      "sha256": "a4e8f6226c7396af2cb5073b6198ed0dd9215dc78e2ccd72e0fd8456be20c1de",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "drivers/misc/fastrpc.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/misc/fastrpc.c?format=TEXT",
+      "bytes": 61509,
+      "sha256": "3774bb8433360323b539fcdb5d0da812750e1423825cb7a3a770bbb52d22a728",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/uapi/misc/fastrpc.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/uapi/misc/fastrpc.h?format=TEXT",
+      "bytes": 4455,
+      "sha256": "1b75dd9e95a2cda193cff7b9ba4a306642c9f6e1454bf99771b3a1e5862b1132",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "drivers/misc/Kconfig",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/misc/Kconfig?format=TEXT",
+      "bytes": 23131,
+      "sha256": "f6dcc8bcf5cb581dd1ce85fa5ff59a9367789e87ccee932a92888f226439216a",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/rpmsg.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/rpmsg.h?format=TEXT",
+      "bytes": 9120,
+      "sha256": "0c41f22399d6dcac658c956832e5f1373bcdc969a8635885644157e185000c20",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/platform_device.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/platform_device.h?format=TEXT",
+      "bytes": 13546,
+      "sha256": "b4638fdda4b92de4c9af4f57a8bcc4505d09e4a4044b99db4ca0102ba5ac7360",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/iommu.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/iommu.h?format=TEXT",
+      "bytes": 58133,
+      "sha256": "5c80407da2b365708e57eb989c58ca7d051986eb7ad34d15bfb784d583efc13c",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/remoteproc/qcom_rproc.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/remoteproc/qcom_rproc.h?format=TEXT",
+      "bytes": 1121,
+      "sha256": "87140d70087baf1e00db9ff691a107d60c222eabe19c541ac04f9c11dd9cf1ff",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/soc/qcom/pdr.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/soc/qcom/pdr.h?format=TEXT",
+      "bytes": 845,
+      "sha256": "edc64a8952cd8214eb6f1acef75e37eeb3f8da9488232f284e3dc1b52799a771",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "include/linux/soc/qcom/qmi.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/linux/soc/qcom/qmi.h?format=TEXT",
+      "bytes": 8047,
+      "sha256": "dfabf53ce8dd70df9e99feb7d71f6a9b20570da1168a265472c04d79a41f1136",
+      "status": 200
+    },
+    {
+      "repository": "soc",
+      "path": "include/linux/mem-buf.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/linux/mem-buf.h",
+      "status": 200,
+      "sha256": "d4ca6730c3942342bc43d6d4cacabcf2e667ce92fc5855f26b9e97735028fe4a",
+      "bytes": 5857
+    },
+    {
+      "repository": "soc",
+      "path": "include/soc/qcom/secure_buffer.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/soc/qcom/secure_buffer.h",
+      "status": 200,
+      "sha256": "bad28e36313d4d9a2173f1b783bf716a0447e821364cfb5a6cf0d90049fba6b6",
+      "bytes": 2004
+    },
+    {
+      "repository": "soc",
+      "path": "include/linux/msm_dma_iommu_mapping.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/linux/msm_dma_iommu_mapping.h",
+      "status": 200,
+      "sha256": "3df550d1305f1be25cdfa9db116cc2b65906929738b1f6240c2459febe235055",
+      "bytes": 4458
+    },
+    {
+      "repository": "soc",
+      "path": "include/linux/ipc_logging.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/linux/ipc_logging.h",
+      "status": 200,
+      "sha256": "bd844816a83ec14c872fa3cfe74f4f1c906ea81a27f255b20c6e3bf36d76fd72",
+      "bytes": 8559
+    },
+    {
+      "repository": "soc",
+      "path": "include/soc/qcom/qcom_ramdump.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/soc/qcom/qcom_ramdump.h",
+      "status": 200,
+      "sha256": "d8843e70e49cfa6c400940ddce68558eed5d818a3690415846dd403da5dd5686",
+      "bytes": 1438
+    },
+    {
+      "repository": "soc",
+      "path": "include/soc/qcom/minidump.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/soc/qcom/minidump.h",
+      "status": 200,
+      "sha256": "cf4b98adea59a85ba37940a0e197e675b48f5b3f41742782cfaa5db881c081cf",
+      "bytes": 3463
+    },
+    {
+      "repository": "soc",
+      "path": "include/trace/events/rproc_qcom.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/include/trace/events/rproc_qcom.h",
+      "status": 200,
+      "sha256": "b26383b04621e733bd9cd61c98e2fab0fd08176e2bb4100ea074231555ee0d11",
+      "bytes": 900
+    },
+    {
+      "repository": "soc",
+      "path": "drivers/soc/qcom/secure_buffer.c",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/drivers/soc/qcom/secure_buffer.c",
+      "status": 200,
+      "sha256": "3b5b4097a710de9c91b9e408b8496a72bddb105861e4af1f45223efa8df20ef7",
+      "bytes": 19407
+    },
+    {
+      "repository": "soc",
+      "path": "drivers/soc/qcom/mem_buf/mem-buf-dev.h",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/drivers/soc/qcom/mem_buf/mem-buf-dev.h",
+      "status": 200,
+      "sha256": "2572db96a97ef542b92fe84c78e3094f48c3c1ef5b1fcab6b46872d7cd993109",
+      "bytes": 3948
+    },
+    {
+      "repository": "soc",
+      "path": "drivers/soc/qcom/mem_buf/mem-buf-dev.c",
+      "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8850/fc30e54174d254ff7f33622a9278e4435f6718d2/drivers/soc/qcom/mem_buf/mem-buf-dev.c",
+      "status": 200,
+      "sha256": "70d65c46ebb6aea3d8b4c9e60998c81d1a74c8029d25e7f968e21f5501589dad",
+      "bytes": 7730
+    },
+    {
+      "repository": "ack",
+      "path": "include/dt-bindings/firmware/qcom,scm.h",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/include/dt-bindings/firmware/qcom,scm.h?format=TEXT",
+      "bytes": 1338,
+      "sha256": "cfe40837bd64dfe3b85e72a7cba7d6091f3080ca5f65e4b0126fdefd383879ed",
+      "status": 200
+    },
+    {
+      "repository": "ack",
+      "path": "drivers/dma-buf/dma-buf.c",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/drivers/dma-buf/dma-buf.c?format=TEXT",
+      "bytes": 66995,
+      "sha256": "fbe0c31cc18ed19db82cc103b8867f8a07554bd02d2fa0149dc595a3c1d75565",
+      "status": 200
+    }
+  ],
+  "target_reference": {
+    "artifact_sha256": "80178083ca03f9c6726a85d863dd5b6500a270a84779b5e765477fa27afc00c4",
+    "source": "retained public Tapas OS2.0.209.0.VMTMIXM vendor_boot base DTB1",
+    "nodes": [
+      {
+        "path": "/soc/remoteproc-adsp@ab00000/glink-edge/qcom,msm_fastrpc_rpmsg",
+        "compatible": [
+          "qcom,msm-fastrpc-rpmsg"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/remoteproc-cdsp@b300000/glink-edge/qcom,msm_fastrpc_rpmsg",
+        "compatible": [
+          "qcom,msm-fastrpc-rpmsg"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc",
+        "compatible": [
+          "qcom,msm-fastrpc-compute"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb1",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb2",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb3",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb4",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb5",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb6",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb9",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb10",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb11",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb12",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb13",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/qcom,msm_fastrpc/qcom,msm_fastrpc_compute_cb14",
+        "compatible": [
+          "qcom,msm-fastrpc-compute-cb"
+        ],
+        "local_status": null
+      },
+      {
+        "path": "/soc/remoteproc-mss@6080000/glink-edge/qcom,msm_fastrpc_rpmsg",
+        "compatible": [
+          "qcom,msm-fastrpc-rpmsg"
+        ],
+        "local_status": null
+      }
+    ],
+    "effective_merged_status_verified": false,
+    "physical_unit_verified": false
+  },
+  "required_kernel_config": {
+    "MODULES": [
+      "y"
+    ],
+    "ARM64": [
+      "y"
+    ],
+    "DMA_SHARED_BUFFER": [
+      "y"
+    ],
+    "OF": [
+      "y"
+    ],
+    "RPMSG": [
+      "y",
+      "m"
+    ],
+    "QCOM_SCM": [
+      "y",
+      "m"
+    ],
+    "QCOM_PDR_HELPERS": [
+      "y",
+      "m"
+    ],
+    "MODVERSIONS": [
+      "y"
+    ]
+  },
+  "required_vendor_config": {
+    "QCOM_MEM_BUF_DEV": [
+      "y",
+      "m"
+    ]
+  },
+  "required_exports": [
+    "qcom_scm_assign_mem",
+    "mem_buf_dma_buf_exclusive_owner",
+    "__register_rpmsg_driver",
+    "rpmsg_send",
+    "pdr_handle_alloc",
+    "pdr_add_lookup"
+  ],
+  "safety_blockers": [
+    {
+      "id": "scm-reclaim-before-release",
+      "path": "adsprpc.c",
+      "lines": "698-711, 1001-1020",
+      "finding": "Failed hyp_assign_phys reclaim is logged, then dma_free_attrs / dma_buf_unmap_attachment and dma_buf_put can release pages still accessible to a DSP. Review all ownership transitions and quarantine/retry lifetimes before use."
+    },
+    {
+      "id": "scm-input-validation",
+      "path": "k618_rpc_compat.h",
+      "lines": "10-26",
+      "finding": "The shim only checks dest_nelems > 8; negative/empty counts, NULL arrays, out-of-range VMIDs for BIT_ULL, alignment and size bounds are not validated. The return is propagated but src owner bitmap update is discarded."
+    },
+    {
+      "id": "cache-and-iova-semantics",
+      "path": "k618_rpc_compat.h",
+      "lines": "32-50",
+      "finding": "DMA_ATTR_SYS_CACHE_ONLY is defined to 0 and iommu_dma_enable_best_fit_algo unconditionally succeeds without doing anything. Neither downstream semantics nor safe replacement is established."
+    },
+    {
+      "id": "dma-reservation-locking",
+      "path": "adsprpc.c",
+      "lines": "982-983, 1015-1016, 1162-1163, 1258-1259",
+      "finding": "Legacy map/unmap attachment calls require a reservation-locking review against this ACK; the pinned ACK FastRPC uses unlocked wrappers. No global rename is justified without auditing call paths."
+    },
+    {
+      "id": "memory-owner-provider",
+      "path": "include/linux/mem-buf.h (SoC)",
+      "lines": "96-198",
+      "finding": "Actual CONFIG_QCOM_MEM_BUF_DEV and its exported ownership implementation are required; the disabled inline returns false and is not an ownership proof."
+    }
+  ]
+}
