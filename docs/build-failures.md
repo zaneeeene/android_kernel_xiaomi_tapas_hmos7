@@ -156,3 +156,65 @@ change, and retain a new run ID for its compile result.
 The diagnostics were downloaded locally and all eight files listed in their
 `SHA256SUMS` were verified. There is no native Image or native ABI compile-success
 claim from this attempt.
+
+## 2026-12-07 — HDF utility definitions lacked prior prototypes
+
+| Item | Observed value |
+| --- | --- |
+| Workflow run | [47758525055](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47758525055) |
+| Job | `146427332546` |
+| Project commit | `18ebf86eca6ee56234680b909a4c982794f16aff` |
+| Requested scope | `gate4`, `native_abi: true` |
+| Started / completed | `2026-12-07T05:44:28Z` / `2026-12-07T06:09:39Z` |
+| First failing step | `Build first-stage baseline` |
+| Result | HDF C compile failure; no Image or completed module payload |
+
+Bootstrap and workspace/host validation passed. The native receipt confirms all
+four patches applied against ACK `ff4a6c3bb0f471a9dd186293a47b62c83829b97d`.
+The final config retains `CONFIG_ACCESS_TOKENID=y`, `CONFIG_BINDER_SENDER_INFO=y`,
+`CONFIG_DRIVERS_HDF=y` and C Binder, with the Rust Binder alternative disabled.
+That establishes source/config selection, not a successful kernel build.
+
+The retained `build/k618/gki-build.log` reports three fatal diagnostics in one
+translation unit:
+
+```text
+drivers/hdf/framework/utils/src/hdf_sbuf.c:314:6: error: no previous prototype for function 'HdfSBufWriteString16' [-Werror,-Wmissing-prototypes]
+drivers/hdf/framework/utils/src/hdf_sbuf.c:488:17: error: no previous prototype for function 'HdfSBufObtainDefaultSize' [-Werror,-Wmissing-prototypes]
+drivers/hdf/framework/utils/src/hdf_sbuf.c:549:6: error: no previous prototype for function 'HdfSBufRecycle' [-Werror,-Wmissing-prototypes]
+```
+
+The pinned HDF implementation already defines those capital-`B` entry points,
+but its selected public header declares only the other spellings. The required
+repair is accurate prior declarations for the existing functions, preserving
+their operations and linkage. Do not disable missing-prototype warnings or
+drop the interfaces. Other HDF translation units need the same declaration
+audit rather than assuming these are the only missing prototypes.
+
+The generated native build overlay now runs the real `drivers/hdf/` Kbuild
+target after config verification and before the full Image/modules build,
+using the same compiler variables and resource boundary. It retains
+`gki-hdf-precompile.log` and stops on failure. Baseline-only builds are unchanged.
+This catches HDF errors earlier; its host control-flow regression is not a
+kernel compile pass. The next native attempt must establish both HDF compile
+and the complete Image/module result before any VM test is admitted.
+
+The failed run used HDF patch digest
+`fa191c3b52507ac13c52c951768135eda49b28dfb529afbdf686025bc04a43e2`.
+The subsequently published reply-disclosure repairs were not in that build.
+No VM workflow was dispatched against the failed or stale candidate, and no
+donor UAPI test, HDF runtime test or physical-device result is established.
+
+| Preserved diagnostics | Value |
+| --- | --- |
+| Artifact | `baseline-gate4-47758525055-not-a-rom` |
+| Artifact ID | `16033414905` |
+| Archive size | 115,591 bytes |
+| GitHub-reported archive digest | `sha256:b6b43f85be1f8a3ab5a85a662981173b5ee4f10caee559fe7823d403bbd53358` |
+| Hosted expiry | `2026-12-21T06:09:26Z` |
+| Ignored local copy | `local/builds/47758525055/` |
+
+The artifact was downloaded once; all **15** listed `SHA256SUMS` entries passed.
+As with the other `gh run download` records, the archive digest is GitHub's
+reported value, not a separately retained ZIP hash. The raw failed-step log is
+also retained at `work/build-failures/47758525055-failed.log`.

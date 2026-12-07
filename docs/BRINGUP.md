@@ -6,8 +6,11 @@ The two-patch native-candidate first-stage build passed in run `47667025139`
 at commit `46d23a6262774554636c47b1d941d7ca44941045`. The separate full
 baseline run `47667020276` passed media, then failed vendor-module expansion.
 Those results do not compile or validate the newly added HDF and donor-wire
-patches; the expanded four-patch stack needs its own build. Earlier failures
-and their source corrections are recorded in [build evidence](build-failures.md).
+patches. Expanded native run `47758525055`, at commit `18ebf86`, reached HDF
+compilation and failed on missing function declarations. The source now has
+the declaration/linkage corrections and an early HDF Kbuild check; it still
+requires a fresh kernel build. Failures and their source corrections are
+recorded in [build evidence](build-failures.md).
 The vendor failure has a source-backed charger config correction in the
 generated overlay; see [vendor recovery](vendor-build-recovery.md). HDF reply
 context/padding repairs and actual-ioctl VM tests are now included, but host

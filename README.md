@@ -2,7 +2,8 @@
 
 **Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: source bring-up.
 The earlier token/Binder kernel candidate passed its first-stage build. The
-expanded HDF and donor-matched IPC stack needs a new build and runtime tests.
+expanded HDF build failed on missing declarations; the corrected stack needs
+a fresh kernel build and runtime tests.
 No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the

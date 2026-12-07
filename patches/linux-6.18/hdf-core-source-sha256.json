@@ -2,7 +2,7 @@
   "schema": 1,
   "scope": "real HDF core/transport source candidate; kernel compile, donor runtime and hardware unverified",
   "patch": "0003-hdf-core-6.18.patch",
-  "sha256": "d98dbe208679a020205494ce5bebede9e02fd27d4bd6965e271738e2899c51dd",
+  "sha256": "7b0a4117c8ab3d10c32df53ecfa32c8c16a096de624fa4b9e2f7c0f8a2cf3c0d",
   "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
   "upstreams": [
     {
@@ -96,15 +96,23 @@
     },
     {
       "path": "drivers/hdf/Makefile",
-      "bytes": 3901,
-      "sha256": "d0567e3d779f1e5648cd0b31c9432fca94795ec58b0df43811eb468e6907c958",
-      "source": "tapas-hdf-port"
+      "bytes": 4049,
+      "sha256": "b271a6226cd2d643ead335184a00ec9c2ff60c55f1e47c4b3d93419c4dad42e6",
+      "source": "tapas-hdf-port",
+      "local_adaptation": "Supply the generated HCS entry-point declaration without modifying generated C bytes or weakening compiler diagnostics."
     },
     {
       "path": "drivers/hdf/config/hdf.hcs",
       "bytes": 757,
       "sha256": "c3665c7d762aa81add6b514b50d0df79142c067861713e57a493ba5b90721360",
       "source": "tapas-hdf-port"
+    },
+    {
+      "path": "drivers/hdf/config/hdf_config.h",
+      "bytes": 210,
+      "sha256": "c3233df7e04b5ca4905ef0f3a3b8d30815aeabd6e0513c4886b9df8caca4fef5",
+      "source": "tapas-hdf-port",
+      "local_adaptation": "Private declaration for the unchanged hc-gen-generated HCS entry point."
     },
     {
       "path": "drivers/hdf/config/hdf_config_hex.c",
@@ -124,14 +132,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
-      "bytes": 26426,
-      "sha256": "2c50e6962f1e08f8013d783015b7ad4b1dd386a022c391930689b8bfe00bc229",
+      "bytes": 26447,
+      "sha256": "4fe9d11a3ca5e29fc09df2d7bbfb8763974e792fc1ea1082bcdbca64f60a9f47",
       "source": "drivers_hdf_core/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
       "source_sha256": "a179d63719e96145565336381267a52a4396184718d2f7d031a9a31b5df7d4b9",
       "source_git_blob_sha1": "066479e55edb58438ea16dd42ec9ae066e878373",
       "modified": true,
       "normalization_only": false,
-      "local_adaptation": "Flush the unused private vnode client context before direct kernel-service validation and dispatch; preserve manager/context-consuming dispatchers."
+      "local_adaptation": "Flush the unused private vnode client context before direct kernel-service validation and dispatch; preserve manager/context-consuming dispatchers. Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/common/include/host/hdf_device_section.h",
@@ -185,13 +193,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/common/src/devmgr_service_start.c",
-      "bytes": 4710,
-      "sha256": "e73e8b130d449c2cb6fe1d92b21d44dcf47adde81fd7cf731d2e21fb1cbe39aa",
+      "bytes": 4717,
+      "sha256": "8a236290ae80e7f68ab7046a31d2bc2efe130d05cce63fe58d587fd2f4e0c330",
       "source": "drivers_hdf_core/framework/core/common/src/devmgr_service_start.c",
       "source_sha256": "8e98cbf764ea3d0b400c1b0f0c279d5942a44a1dcf52905df0a065fee996aa6f",
       "source_git_blob_sha1": "e789fe5d7786d70455ed374e08e382c8e10fc357",
       "modified": true,
-      "normalization_only": true
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/common/src/hdf_attribute.c",
@@ -205,13 +214,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/common/src/hdf_device_node_ext.c",
-      "bytes": 4625,
-      "sha256": "41141d9722f0f142a480a66d34dcb3c0ecbb58e205cfc13baaf396bd2ad643b8",
+      "bytes": 4632,
+      "sha256": "04f727fd1151b510a19b6551bc89c625da91dcf43799413ce37f805f1941703d",
       "source": "drivers_hdf_core/framework/core/common/src/hdf_device_node_ext.c",
       "source_sha256": "41141d9722f0f142a480a66d34dcb3c0ecbb58e205cfc13baaf396bd2ad643b8",
       "source_git_blob_sha1": "4a9c15c6dd4135c80b4d51bc8ee60b8ed2fd22e3",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/host/include/devhost_service.h",
@@ -235,13 +245,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/host/include/devsvc_manager_clnt.h",
-      "bytes": 1128,
-      "sha256": "d17d8529608ce0c19fb8d492c41e5cbd2462b0b64bb8acf1bd6fc636f14bcca7",
+      "bytes": 1200,
+      "sha256": "5246fd697be8b31d1d773f1d326489562b42e845e7308e14b1d9c960e8fdddca",
       "source": "drivers_hdf_core/framework/core/host/include/devsvc_manager_clnt.h",
       "source_sha256": "d17d8529608ce0c19fb8d492c41e5cbd2462b0b64bb8acf1bd6fc636f14bcca7",
       "source_git_blob_sha1": "91a6f68d9e1b11e99615559439b32febd32d2d64",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Declare the existing externally linked client-instance release function; preserve its implementation and linkage."
     },
     {
       "path": "drivers/hdf/framework/core/host/include/hdf_device_token.h",
@@ -365,13 +376,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_device_node.c",
-      "bytes": 9750,
-      "sha256": "bacfed7548a35bf639bc0d56e7cfc4195f8248a68fa60f7a8fff8de4ce0b219c",
+      "bytes": 9757,
+      "sha256": "9501808fa4b3f7ac893a1eb7957e76ce67a9f6782b813c6a7d2b242567761ef0",
       "source": "drivers_hdf_core/framework/core/host/src/hdf_device_node.c",
       "source_sha256": "bacfed7548a35bf639bc0d56e7cfc4195f8248a68fa60f7a8fff8de4ce0b219c",
       "source_git_blob_sha1": "f32045bf1aea9e646697bff39542dde3b26d08c1",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_device_object.c",
@@ -395,13 +407,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_driver_loader.c",
-      "bytes": 2481,
-      "sha256": "b32995d347e07ac0cfc25f6a5498f9555dfdcd85aee12ec47d46ee44653af5be",
+      "bytes": 2495,
+      "sha256": "1639bf46b55c6647cda3409482310735d30ad27145312bf518a956182eebe98b",
       "source": "drivers_hdf_core/framework/core/host/src/hdf_driver_loader.c",
       "source_sha256": "b32995d347e07ac0cfc25f6a5498f9555dfdcd85aee12ec47d46ee44653af5be",
       "source_git_blob_sha1": "e8c55456914147b80a09e5ecb418f22d89acae9c",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_observer_record.c",
@@ -415,13 +428,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_power_manager.c",
-      "bytes": 2936,
-      "sha256": "a3883b5b4f7f64ceb44598635c1f51baed0360912c42f8bcea280cca55d42d6c",
+      "bytes": 2943,
+      "sha256": "03b12f89c671a95b3f46fbe7902cebc0f87d68386fe9a71bfe32c2845084a972",
       "source": "drivers_hdf_core/framework/core/host/src/hdf_power_manager.c",
       "source_sha256": "c764fc27bbaeb2a478f197b486926c38c758612ada884e7bb7c4db1ea6fe92bc",
       "source_git_blob_sha1": "a1bcf64623048219a7d84cada9250ad90a8c5370",
       "modified": true,
-      "normalization_only": true
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/host/src/hdf_service_observer.c",
@@ -565,33 +579,36 @@
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/devmgr_service.c",
-      "bytes": 22002,
-      "sha256": "279de09521094136ac3a67ef5b474c1871566e39f9dc354e75cc8c56e461d16d",
+      "bytes": 22009,
+      "sha256": "588077e0a05d9f427470460e378b0317c1291bd798c92dcaa23b1e27959a10bc",
       "source": "drivers_hdf_core/framework/core/manager/src/devmgr_service.c",
       "source_sha256": "279de09521094136ac3a67ef5b474c1871566e39f9dc354e75cc8c56e461d16d",
       "source_git_blob_sha1": "25416bd2dfbf340ad3a069bcb453aa39e58ae260",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/devsvc_manager.c",
-      "bytes": 16694,
-      "sha256": "b2d5a00397f5776776321918a0443686201f67ba8e8227faa6041dc2183b217f",
+      "bytes": 16736,
+      "sha256": "ebe9debbf3ede6867145f22518e74e40985056d6e8d61f03a388dc94cfa784ff",
       "source": "drivers_hdf_core/framework/core/manager/src/devsvc_manager.c",
       "source_sha256": "b2d5a00397f5776776321918a0443686201f67ba8e8227faa6041dc2183b217f",
       "source_git_blob_sha1": "cf5de160d59164480f3d59a8a811e1fe3bbeeb07",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
-      "bytes": 6360,
-      "sha256": "554a3705bb410296e5f532ee934a66e3a09dc0d6ee7ea5833763a4ba4d2d1be9",
+      "bytes": 6388,
+      "sha256": "3633d4df3983e8d97bf5c5281df2d8b69b30fbb5a69b63931f482724de8226fb",
       "source": "drivers_hdf_core/framework/core/manager/src/devsvc_manager_ext.c",
       "source_sha256": "554a3705bb410296e5f532ee934a66e3a09dc0d6ee7ea5833763a4ba4d2d1be9",
       "source_git_blob_sha1": "195cb1983a0fe4a0c6ddedc41c142f5370416cc5",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/driver_manager.c",
@@ -635,13 +652,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/manager/src/servstat_listener_holder.c",
-      "bytes": 4138,
-      "sha256": "0985737b3d63f485a0a02f20191066f787cda63f3ff4bfe6122a38ab0cc99623",
+      "bytes": 4152,
+      "sha256": "c28450c5a28d58d665f89a400bc3413f22677cf738d4a7bda153c72c0a913adf",
       "source": "drivers_hdf_core/framework/core/manager/src/servstat_listener_holder.c",
       "source_sha256": "9f036c9196fde8e0db61bc81a190fd54dfd25b26baa761eaed334b0db4a59fcf",
       "source_git_blob_sha1": "d7df5bee876e6d07b9c0d11719d7e3075423600c",
       "modified": true,
-      "normalization_only": true
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/framework/core/shared/include/devhost_service_if.h",
@@ -855,13 +873,14 @@
     },
     {
       "path": "drivers/hdf/framework/utils/include/hdf_sbuf_impl.h",
-      "bytes": 3426,
-      "sha256": "91041c66b3197abb17b2a08b57d1523c90fb709be97b421f5a7e78fa9f113af8",
+      "bytes": 3610,
+      "sha256": "2633c4f11362de1d3b02f8577782698fb971db25d988a782879e487d9f67fea4",
       "source": "drivers_hdf_core/framework/utils/include/hdf_sbuf_impl.h",
       "source_sha256": "91041c66b3197abb17b2a08b57d1523c90fb709be97b421f5a7e78fa9f113af8",
       "source_git_blob_sha1": "dfdec5f40bccd91e62e33031be6db874c78b27cb",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Declare the existing cross-translation-unit raw SBuf constructors in their shared implementation header."
     },
     {
       "path": "drivers/hdf/framework/utils/include/hdf_task_queue.h",
@@ -1116,13 +1135,14 @@
     },
     {
       "path": "drivers/hdf/inner_api/host/shared/hdf_device_object.h",
-      "bytes": 1319,
-      "sha256": "2f2fc4dd640dc8f5f3c1aec4c123849c64357b88c3ca17afd28f6abba2bb480a",
+      "bytes": 1382,
+      "sha256": "1ed214b5f3503c72063e64f4ada9cc5dce5e5e50d99b92a432165629248d7f1b",
       "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_device_object.h",
       "source_sha256": "2f2fc4dd640dc8f5f3c1aec4c123849c64357b88c3ca17afd28f6abba2bb480a",
       "source_git_blob_sha1": "ed8ded89db90e182f348601d507b151d144fabd0",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Declare the existing externally linked device-service removal function; preserve its implementation and linkage."
     },
     {
       "path": "drivers/hdf/inner_api/host/shared/hdf_driver.h",
@@ -1296,13 +1316,14 @@
     },
     {
       "path": "drivers/hdf/inner_api/utils/hdf_sbuf.h",
-      "bytes": 20773,
-      "sha256": "c7f703b906b9334a8c4555addf53c6e86b82b8d8c589e8330ba3b8b52ae8d1d2",
+      "bytes": 21122,
+      "sha256": "2ea8b99d29e675e77fb74fd76503103a144033715a8f307e6daee1cca56531df",
       "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_sbuf.h",
       "source_sha256": "c7f703b906b9334a8c4555addf53c6e86b82b8d8c589e8330ba3b8b52ae8d1d2",
       "source_git_blob_sha1": "0b836e1f5d68e65f0b967e08a5100ea7932ca723",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Declare the three existing uppercase-B SBuf compatibility entry points without changing their definitions or external linkage."
     },
     {
       "path": "drivers/hdf/inner_api/utils/hdf_slist.h",
@@ -1362,13 +1383,14 @@
     },
     {
       "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
-      "bytes": 13753,
-      "sha256": "d9a1b29d50663d46656c8a19ef650c5d456f82a919a0189a8a2595b89f888738",
+      "bytes": 13760,
+      "sha256": "db519272399f291d9235276ccbe1dd47800afa2bb67aac1bc13d9fc072bb649b",
       "source": "drivers_hdf_core/adapter/khdf/linux/manager/src/hdf_kevent.c",
       "source_sha256": "66f83c68e475a7f4e9212950e608f3353227a5cb5a6f184ddd7c38f20db0d45d",
       "source_git_blob_sha1": "b48b4e818aefc5d1d1897f30accffc58dacb5e84",
       "modified": true,
-      "normalization_only": false
+      "normalization_only": false,
+      "local_adaptation": "Give proven translation-unit-private callbacks/helpers internal linkage; their only references are within this source and they have no exported symbol or public declaration."
     },
     {
       "path": "drivers/hdf/khdf/manager/src/sym_export.c",
@@ -1782,7 +1804,10 @@
     "OSAL thread returns through the real kthread exit wrapper",
     "new self-contained Kbuild, Kconfig, linked HDF driver section, HCS and ABI assertions",
     "Direct kernel-service dispatch removes the private vnode reply context on success and validation errors",
-    "Raw SBuf writes zero their 1-3 alignment bytes before publishing the new extent; no flush or ownership contract change"
+    "Raw SBuf writes zero their 1-3 alignment bytes before publishing the new extent; no flush or ownership contract change",
+    "Declare pre-existing externally linked SBuf compatibility, raw-constructor, client-release and device-removal functions in matching headers",
+    "Give 23 source-private helpers/callbacks internal linkage after complete pinned-source reference checks",
+    "Force-include a private prototype for the hc-gen entry point; generated C and HCB bytes remain unchanged"
   ],
   "api_header_inspection": {
     "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",

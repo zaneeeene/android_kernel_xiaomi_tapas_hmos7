@@ -85,6 +85,11 @@ first candidate. No unsupported peripheral operation is reported as working.
 7. `hdf_sbuf_impl_raw.c`: initialize the one to three bytes of raw SBuf alignment
    padding before publishing a successful write. This prevents an otherwise
    valid short reply from exposing a prior private pointer through stale padding.
+8. Add matching declarations for eight existing external entry points and give
+   23 proven source-private helpers/callbacks internal linkage. Supply the
+   generated HCS entry-point declaration through a private header in Kbuild;
+   generated C/HCB bytes and existing external function implementations stay
+   unchanged. The compile-failure record below describes the scope and checks.
 
 Separately, imported text is normalized to LF, has trailing spaces/tabs removed,
 and has exactly one terminal newline so this stack passes strict git whitespace
@@ -163,6 +168,69 @@ older in-flight kernel run cannot validate this source change. This hardening
 does not resolve synchronous-event address tokens, acknowledgement accounting,
 character-device concurrency or commercial security-policy compatibility.
 
+## 2026-12-07 strict-prototype compile failure and correction
+
+Kernel workflow run `47758525055` failed while compiling the earlier HDF
+candidate's actual `framework/utils/src/hdf_sbuf.c`. At
+`2026-12-07T06:09:26Z`, Clang reported `-Werror,-Wmissing-prototypes` for
+`HdfSBufWriteString16` at line 314, `HdfSBufObtainDefaultSize` at line 488 and
+`HdfSBufRecycle` at line 549. This is a real kernel compile failure; that run
+does not validate the corrected source or any later stage of the kernel build.
+The retained failed-step log is
+`work/build-failures/47758525055-failed.log`.
+
+All three functions already exist in pinned upstream `hdf_sbuf.c`, with real
+implementations matching the corresponding lowercase-`b` entry points. The
+pinned public `hdf_sbuf.h` declares only the lowercase forms. The correction
+adds exact declarations for the existing uppercase spellings to that same
+header. It preserves their names, external linkage, signatures and bodies;
+neither warning suppression nor removal of those entry points is used. Raw
+SBuf still lacks UTF-16 operations, and both string16 spellings continue to
+report that unsupported operation rather than inventing an implementation.
+
+To identify related omissions before another full build, the selected 77 C
+translation units and their imported headers were inspected for ordinary
+external definitions and prior declarations. Cross-file raw SBuf constructors
+now have declarations in `hdf_sbuf_impl.h`. The existing externally linked
+`DevSvcManagerClntFreeInstance` and `HdfDeviceObjectRemoveService` also receive
+matching declarations in their own headers. These functions remain externally
+linked; no implementation or callback behavior changes.
+
+Twenty-three other undeclared definitions are used only within their own
+translation units, generally as callback targets. A complete search of the
+pinned upstream C/header sources and all installed candidate C/headers found
+no references outside those defining files and no symbol exports. Those
+helpers now use `static`. The reference proof is retained in ignored
+`work/hdf-prototypes/private-linkage-proof.json`; the source receipts retain
+the original Git blob identity and the local adaptation for each affected file.
+
+hc-gen's unmodified generated C contains the global
+`HdfGetBuildInConfigData` definition but no include directives. A new private
+`config/hdf_config.h` declares its exact signature. The self-contained HDF
+Kbuild uses the directory-wide
+`ccflags-y += -include $(srctree)/drivers/hdf/config/hdf_config.h`, avoiding
+ambiguity over nested per-object CFLAGS names. The parser's existing weak
+reference and the generated provider's normal definition remain intact. The
+generated C and 488-byte HCB digests remain unchanged.
+
+`tests/test_hdf_prototypes.py` compiles the actual SBuf translation unit and
+real imported headers using `-Wall -Wextra -Werror -Wmissing-prototypes
+-Wmissing-declarations`. Its linked caller uses the existing external SBuf
+spellings with the real raw serializer and secure-C implementations, checks
+allocation/read/write/recycle behavior and preserves the unsupported UTF-16
+result. A separate strict compile checks the untouched generated C with its
+real new declaration header. Only C types, allocation and logs use host-only
+fixtures. The 77-unit source audit guards the remaining ordinary external
+definitions against declarations in the selected project headers or earlier
+in the same source. Macro expansion, conditional include visibility, Linux
+APIs and full linking still require the real kernel compiler; this audit is
+not a claim that all 77 kernel objects compile.
+
+All four prototype tests pass locally. The earlier host reply-security
+regressions remain required. A fresh native kernel run must establish the
+complete HDF Kbuild and full Image result before this compile failure can be
+considered resolved in kernel build evidence.
+
 ## Configuration generation
 
 The checked-in C blob was generated, not handwritten, using hc-gen 0.7 from the
@@ -212,8 +280,8 @@ with an opaque identifier without changing its u64 wire slot is an outstanding
 hardening item. Hardware bridges and commercial security policy are also
 outstanding. Merely creating correctly named files would not close those gaps.
 
-The local check applies all three patches after the bootstrap's exact KernelSU
-edits to the exact ACK sparse inputs, checks all 172 installed file hashes,
+The local check applies the native series after the bootstrap's exact KernelSU
+edits to the exact ACK sparse inputs, checks all 173 installed file hashes,
 and checks all 77 Kbuild source paths. It proves source application/object
 closure only. Workspace checks and the existing 42 tests passed before series
 integration. A complete ARM64 6.18 compile is required next; isolated

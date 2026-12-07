@@ -104,6 +104,36 @@ class KernelStackTests(unittest.TestCase):
             (stack / 'series.json').write_text(json.dumps(record))
             with self.assertRaises(ValueError): k.load_stack(stack)
 
+    def test_hdf_precompile_uses_real_kbuild_target_and_fails_before_full_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, stack, record = self.fixture(root)
+            lock = json.loads((k.ROOT / 'sources.lock.json').read_text())
+            record['base_ack_commit'] = lock['kernel_integration']['ack_commit']
+            record['config'].append('DRIVERS_HDF')
+            (stack / 'series.json').write_text(json.dumps(record))
+            destination, _ = k.prepare_overlay(root, stack)
+            script = destination / 'kernel-6.18/k618_gki.sh'
+            text = script.read_text()
+            line, = [line for line in text.splitlines() if line.startswith('$M -j$J drivers/hdf/')]
+            self.assertLess(text.index('verify-config --config'), text.index(line))
+            self.assertLess(text.index(line), text.index('$M -j$J Image modules >'))
+            subprocess.run(['bash', '-n', str(script)], check=True)
+            fake = root / 'fixture-make'
+            fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\nexit "${FIXTURE_HDF_RC:-0}"\n')
+            fake.chmod(0o700)
+            out = root / 'out'; out.mkdir()
+            for status in ('0', '9'):
+                env = dict(os.environ, M=str(fake), J='3', O=str(out), FIXTURE_HDF_RC=status)
+                result = subprocess.run(['bash', '-c', line + '\nprintf "FULL_BUILD_NEXT\\n"\n'],
+                                        text=True, capture_output=True, env=env)
+                self.assertEqual((root / 'gki-hdf-precompile.log').read_text(), '-j3\ndrivers/hdf/\n')
+                self.assertEqual(result.returncode, 0 if status == '0' else 1)
+                self.assertEqual('FULL_BUILD_NEXT' in result.stdout, status == '0')
+            baseline, _ = k.prepare_overlay(root, native_abi=False)
+            self.assertNotIn('gki-hdf-precompile.log',
+                             (baseline / 'kernel-6.18/k618_gki.sh').read_text())
+
     def test_baseline_overlay_pins_bindgen_after_all_resource_boundaries(self):
         with tempfile.TemporaryDirectory() as tmp:
             source_wrapper = k.digest(k.SUB / 'scripts/run-limited.sh')

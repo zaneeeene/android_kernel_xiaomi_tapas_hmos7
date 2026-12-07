@@ -681,9 +681,11 @@ diff --git a/drivers/hdf/Makefile b/drivers/hdf/Makefile
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/Makefile
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,104 @@
 +# SPDX-License-Identifier: GPL-2.0-only
 +# Self-contained core/transport build; hardware models are intentionally absent.
++# hc-gen emits a C blob without includes; supply its real entry-point declaration.
++ccflags-y += -include $(srctree)/drivers/hdf/config/hdf_config.h
 +obj-$(CONFIG_DRIVERS_HDF) += hdf_core.o
 +hdf_core-y := \
 +	framework/utils/src/hdf_cstring.o \
@@ -955,7 +957,7 @@ new file mode 100644
 +    struct HdfDeviceIoClient client;
 +};
 +
-+int HdfKIoServiceDispatch(struct HdfObject *service, int cmdId, struct HdfSBuf *data, struct HdfSBuf *reply)
++static int HdfKIoServiceDispatch(struct HdfObject *service, int cmdId, struct HdfSBuf *data, struct HdfSBuf *reply)
 +{
 +    struct HdfIoService *ioService = (struct HdfIoService*)service;
 +    struct HdfIoServiceKClient *kClient = NULL;
@@ -1552,7 +1554,7 @@ new file mode 100644
 +    OsalMemFree(client);
 +}
 +
-+int HdfVNodeAdapterOpen(struct OsalCdev *cdev, struct file *filep)
++static int HdfVNodeAdapterOpen(struct OsalCdev *cdev, struct file *filep)
 +{
 +    struct HdfVNodeAdapter *adapter = (struct HdfVNodeAdapter *)OsalGetCdevPriv(cdev);
 +    struct HdfVNodeAdapterClient *client = NULL;
@@ -1619,7 +1621,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+struct HdfIoService *HdfIoServiceAdapterRegCdev(struct HdfVNodeAdapter *vnodeAdapter,
++static struct HdfIoService *HdfIoServiceAdapterRegCdev(struct HdfVNodeAdapter *vnodeAdapter,
 +    const struct OsalCdevOps *fileOps, uint32_t mode)
 +{
 +    int32_t ret;
@@ -1992,7 +1994,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+int DeviceManagerDispatch(struct HdfObject *stub, int code, struct HdfSBuf *data, struct HdfSBuf *reply)
++static int DeviceManagerDispatch(struct HdfObject *stub, int code, struct HdfSBuf *data, struct HdfSBuf *reply)
 +{
 +    int ret = HDF_FAILURE;
 +    const char *svcName = NULL;
@@ -2425,7 +2427,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+int DeviceNodeExtRemoveService(struct HdfDeviceNode *devNode)
++static int DeviceNodeExtRemoveService(struct HdfDeviceNode *devNode)
 +{
 +    struct DeviceNodeExt *devNodeExt = CONTAINER_OF(devNode, struct DeviceNodeExt, super);
 +    if (devNode == NULL) {
@@ -2568,7 +2570,7 @@ diff --git a/drivers/hdf/framework/core/host/include/devsvc_manager_clnt.h b/dri
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/core/host/include/devsvc_manager_clnt.h
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,35 @@
 +/*
 + * Copyright (c) 2020-2021 Huawei Device Co., Ltd.
 + *
@@ -2591,6 +2593,7 @@ new file mode 100644
 +};
 +
 +struct DevSvcManagerClnt *DevSvcManagerClntGetInstance(void);
++void DevSvcManagerClntFreeInstance(struct DevSvcManagerClnt *instance);
 +struct HdfDeviceObject *DevSvcManagerClntGetDeviceObject(const char *svcName);
 +int DevSvcManagerClntAddService(struct HdfDeviceObject *service, const struct HdfServiceInfo *servinfo);
 +int DevSvcManagerClntUpdateService(struct HdfDeviceObject *service, const struct HdfServiceInfo *servinfo);
@@ -3749,7 +3752,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+int HdfDeviceLaunchNode(struct HdfDeviceNode *devNode)
++static int HdfDeviceLaunchNode(struct HdfDeviceNode *devNode)
 +{
 +    const struct HdfDriverEntry *driverEntry = NULL;
 +    int ret;
@@ -4428,7 +4431,7 @@ new file mode 100644
 +
 +#define HDF_LOG_TAG driver_loader
 +
-+int32_t HdfDriverEntryConstruct(void)
++static int32_t HdfDriverEntryConstruct(void)
 +{
 +    int i;
 +    struct HdfDriverEntry *driverEntry = NULL;
@@ -4462,7 +4465,7 @@ new file mode 100644
 +    return HdfDriverManagerGetDriver(moduleName);
 +}
 +
-+void HdfDriverLoaderReclaimDriver(struct HdfDriver *driver)
++static void HdfDriverLoaderReclaimDriver(struct HdfDriver *driver)
 +{
 +    // kernel driver do not need release
 +    (void)driver;
@@ -4646,7 +4649,7 @@ new file mode 100644
 +    return pmTaskQueue;
 +}
 +
-+void HdfPmTaskQueueDestroy(void)
++static void HdfPmTaskQueueDestroy(void)
 +{
 +    struct PmTaskQueue *pmTaskQueue = HdfPmTaskQueueInstance();
 +    HdfTaskQueueDestroy(pmTaskQueue->taskQueue);
@@ -6069,7 +6072,7 @@ new file mode 100644
 +    return ret;
 +}
 +
-+int DevmgrServicePowerStateChange(struct IDevmgrService *devmgrService, enum HdfPowerState powerState)
++static int DevmgrServicePowerStateChange(struct IDevmgrService *devmgrService, enum HdfPowerState powerState)
 +{
 +    struct DevHostServiceClnt *hostClient = NULL;
 +    struct DevmgrService *devmgr = NULL;
@@ -6335,7 +6338,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+int DevSvcManagerUpdateService(struct IDevSvcManager *inst,
++static int DevSvcManagerUpdateService(struct IDevSvcManager *inst,
 +    struct HdfDeviceObject *service, const struct HdfServiceInfo *servInfo)
 +{
 +    struct DevSvcManager *devSvcManager = (struct DevSvcManager *)inst;
@@ -6370,7 +6373,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+int DevSvcManagerSubscribeService(struct IDevSvcManager *inst, const char *svcName, struct SubscriberCallback callBack)
++static int DevSvcManagerSubscribeService(struct IDevSvcManager *inst, const char *svcName, struct SubscriberCallback callBack)
 +{
 +    struct DevmgrService *devMgrSvc = (struct DevmgrService *)DevmgrServiceGetInstance();
 +    struct HdfObject *deviceService = NULL;
@@ -6419,7 +6422,7 @@ new file mode 100644
 +    }
 +}
 +
-+struct HdfDeviceObject *DevSvcManagerGetObject(struct IDevSvcManager *inst, const char *svcName)
++static struct HdfDeviceObject *DevSvcManagerGetObject(struct IDevSvcManager *inst, const char *svcName)
 +{
 +    struct DevSvcManager *devSvcManager = (struct DevSvcManager *)inst;
 +    struct DevSvcRecord *serviceRecord = NULL;
@@ -6468,7 +6471,7 @@ new file mode 100644
 +    return (struct HdfObject *)deviceObject->service;
 +}
 +
-+void DevSvcManagerListAllService(struct IDevSvcManager *inst, struct HdfSBuf *reply)
++static void DevSvcManagerListAllService(struct IDevSvcManager *inst, struct HdfSBuf *reply)
 +{
 +    struct DevSvcRecord *record = NULL;
 +    struct DevSvcManager *devSvcManager = (struct DevSvcManager *)inst;
@@ -6532,7 +6535,7 @@ new file mode 100644
 +    return status;
 +}
 +
-+int DevSvcManagerRegsterServListener(struct IDevSvcManager *inst, struct ServStatListenerHolder *listenerHolder)
++static int DevSvcManagerRegsterServListener(struct IDevSvcManager *inst, struct ServStatListenerHolder *listenerHolder)
 +{
 +    struct DevSvcManager *devSvcManager = (struct DevSvcManager *)inst;
 +    if (devSvcManager == NULL || listenerHolder == NULL) {
@@ -6547,7 +6550,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+void DevSvcManagerUnregsterServListener(struct IDevSvcManager *inst, struct ServStatListenerHolder *listenerHolder)
++static void DevSvcManagerUnregsterServListener(struct IDevSvcManager *inst, struct ServStatListenerHolder *listenerHolder)
 +{
 +    struct DevSvcManager *devSvcManager = (struct DevSvcManager *)inst;
 +    if (devSvcManager == NULL || listenerHolder == NULL) {
@@ -6684,7 +6687,7 @@ new file mode 100644
 +    bool started;
 +};
 +
-+int32_t DeviceSvcMgrOpen(struct HdfDeviceIoClient *client)
++static int32_t DeviceSvcMgrOpen(struct HdfDeviceIoClient *client)
 +{
 +    (void)client;
 +    return HDF_SUCCESS;
@@ -6747,7 +6750,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+int32_t DeviceSvcMgrDispatch(struct HdfObject *service, int cmdId, struct HdfSBuf *data, struct HdfSBuf *reply)
++static int32_t DeviceSvcMgrDispatch(struct HdfObject *service, int cmdId, struct HdfSBuf *data, struct HdfSBuf *reply)
 +{
 +    uint64_t ioClientPtr = 0;
 +    struct HdfDeviceIoClient *client = NULL;
@@ -6773,7 +6776,7 @@ new file mode 100644
 +    return HDF_ERR_NOT_SUPPORT;
 +}
 +
-+void DeviceSvcMgrRelease(struct HdfDeviceIoClient *client)
++static void DeviceSvcMgrRelease(struct HdfDeviceIoClient *client)
 +{
 +    if (client == NULL) {
 +        return;
@@ -6781,7 +6784,7 @@ new file mode 100644
 +    DevSvcManagerExtUnRegisterListener(client);
 +}
 +
-+int DevSvcManagerExtStart(struct IDevSvcManager *svcmgr)
++static int DevSvcManagerExtStart(struct IDevSvcManager *svcmgr)
 +{
 +    struct DevSvcManagerExt *inst = (struct DevSvcManagerExt *)svcmgr;
 +    static struct HdfDeviceObject svcmgrDevObj = { 0 };
@@ -7193,7 +7196,7 @@ new file mode 100644
 +    KServStatListenerHolderListInit();
 +}
 +
-+int32_t KServStatListenerHolderNotifyStatus(struct ServStatListenerHolder *holder,
++static int32_t KServStatListenerHolderNotifyStatus(struct ServStatListenerHolder *holder,
 +    struct ServiceStatus *status)
 +{
 +    if (holder == NULL || status == NULL) {
@@ -7227,7 +7230,7 @@ new file mode 100644
 +    return HDF_SUCCESS;
 +}
 +
-+void KServStatListenerHolderRecycle(struct ServStatListenerHolder *holder)
++static void KServStatListenerHolderRecycle(struct ServStatListenerHolder *holder)
 +{
 +    if (holder == NULL) {
 +        return;
@@ -8540,7 +8543,7 @@ diff --git a/drivers/hdf/framework/utils/include/hdf_sbuf_impl.h b/drivers/hdf/f
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/utils/include/hdf_sbuf_impl.h
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,78 @@
 +/*
 + * Copyright (c) 2020-2021 Huawei Device Co., Ltd.
 + *
@@ -8564,6 +8567,10 @@ new file mode 100644
 +};
 +
 +struct HdfRemoteService;
++
++/* Raw constructors shared by the SBuf facade and implementation. */
++struct HdfSBufImpl *SbufObtainRaw(size_t capacity);
++struct HdfSBufImpl *SbufBindRaw(uintptr_t base, size_t size);
 +
 +struct HdfSBufImpl {
 +    bool (*writeBuffer)(struct HdfSBufImpl *sbuf, const uint8_t *data, uint32_t writeSize);
@@ -12980,7 +12987,7 @@ diff --git a/drivers/hdf/inner_api/host/shared/hdf_device_object.h b/drivers/hdf
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/inner_api/host/shared/hdf_device_object.h
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,32 @@
 +/*
 + * Copyright (c) 2020-2021 Huawei Device Co., Ltd.
 + *
@@ -13003,6 +13010,7 @@ new file mode 100644
 +int HdfDeviceObjectUnRegister(struct HdfDeviceObject *dev);
 +int HdfDeviceObjectPublishService(struct HdfDeviceObject *dev, const char *servName, uint8_t policy, uint32_t perm);
 +int HdfRemoveService(struct HdfDeviceObject *deviceObject);
++int HdfDeviceObjectRemoveService(struct HdfDeviceObject *dev);
 +int HdfDeviceObjectSetServInfo(struct HdfDeviceObject *dev, const char *info);
 +int HdfDeviceObjectUpdate(struct HdfDeviceObject *dev);
 +int HdfDeviceObjectSetInterfaceDesc(struct HdfDeviceObject *dev, const char *interfaceDesc);
@@ -15421,7 +15429,7 @@ diff --git a/drivers/hdf/inner_api/utils/hdf_sbuf.h b/drivers/hdf/inner_api/util
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/inner_api/utils/hdf_sbuf.h
-@@ -0,0 +1,608 @@
+@@ -0,0 +1,614 @@
 +/*
 + * Copyright (c) 2020-2021 Huawei Device Co., Ltd.
 + *
@@ -15613,6 +15621,8 @@ new file mode 100644
 + * @since 1.0
 + */
 +bool HdfSbufWriteString16(struct HdfSBuf *sbuf, const char16_t *value, uint32_t size);
++/* Existing case-sensitive compatibility entry point. */
++bool HdfSBufWriteString16(struct HdfSBuf *sbuf, const char16_t *value, uint32_t size);
 +
 +/**
 + * @brief Writes a floating-point number to a <b>SBuf</b>.
@@ -15913,6 +15923,8 @@ new file mode 100644
 + * @since 1.0
 + */
 +struct HdfSBuf *HdfSbufObtainDefaultSize(void);
++/* Existing case-sensitive compatibility entry point. */
++struct HdfSBuf *HdfSBufObtainDefaultSize(void);
 +
 +/**
 + * @brief Creates a <b>SBuf</b> instance with the specified data and size.
@@ -15935,6 +15947,8 @@ new file mode 100644
 + * @since 1.0
 + */
 +void HdfSbufRecycle(struct HdfSBuf *sbuf);
++/* Existing case-sensitive compatibility entry point. */
++void HdfSBufRecycle(struct HdfSBuf *sbuf);
 +
 +/**
 + * @brief Creates a <b>SBuf</b> instance with an original <b>SBuf</b>.
@@ -16837,7 +16851,7 @@ new file mode 100644
 +
 +#endif /* CONFIG_HDF_KEVENT_FB */
 +
-+void CompleteKevent(struct HdfKeventModule *keventModule, struct HdfSBuf *tokenBuffer)
++static void CompleteKevent(struct HdfKeventModule *keventModule, struct HdfSBuf *tokenBuffer)
 +{
 +    uint64_t token = 0;
 +    struct HdfKeventWait *wait = NULL;
@@ -27692,3 +27706,15 @@ new file mode 100644
 +#if SECUREC_EXPORT_KERNEL_SYMBOL
 +EXPORT_SYMBOL(vsprintf_s);
 +#endif
+diff --git a/drivers/hdf/config/hdf_config.h b/drivers/hdf/config/hdf_config.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/hdf/config/hdf_config.h
+@@ -0,0 +1,7 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef TAPAS_HDF_CONFIG_H
++#define TAPAS_HDF_CONFIG_H
++
++void HdfGetBuildInConfigData(const unsigned char **data, unsigned int *size);
++
++#endif /* TAPAS_HDF_CONFIG_H */

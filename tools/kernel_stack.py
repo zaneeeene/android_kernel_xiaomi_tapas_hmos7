@@ -144,7 +144,16 @@ def prepare_overlay(build_root, directory=STACK, integration=SUB, native_abi=Tru
             verify = ('python3 ' + shlex.quote(str(Path(__file__).resolve()))
                       + ' verify-config --config "$O/.config" --stack '
                       + shlex.quote(str(directory)) + ' || exit 1')
-            script.write_text(text.replace(oldconfig, oldconfig + '\n' + verify))
+            text = text.replace(oldconfig, oldconfig + '\n' + verify)
+            if 'DRIVERS_HDF' in record['config']:
+                build = '$M -j$J Image modules >'
+                if text.count(build) != 1:
+                    raise ValueError('Pinned upstream Image build hook changed')
+                precompile = ('$M -j$J drivers/hdf/ > "$O/../gki-hdf-precompile.log" 2>&1 '
+                              '|| { tail -150 "$O/../gki-hdf-precompile.log"; '
+                              'echo "HDF precompile failed; full kernel build not started"; exit 1; }')
+                text = text.replace(build, precompile + '\n' + build)
+            script.write_text(text)
         wrapper = temporary / 'scripts/run-limited.sh'
         text = wrapper.read_text()
         boundary = 'env BUILD_ROOT="$BUILD_ROOT" '
