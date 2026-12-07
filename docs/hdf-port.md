@@ -7,10 +7,14 @@ transport to the pinned ACK 6.18 tree after patches 0001 and 0002. The kernel
 compile passed in source run `47777240874`, including all 77 HDF C units and
 full kernel linking. After correcting a guest Binderfs assumption, the minimal
 HDF and token/Binder interface tests passed in ARM64 QEMU run `47784977543`.
-Queued events, PM completion, concurrency, device execution, commercial donor
-interoperability and Tapas hardware support remain unverified. No phone write
-was performed. The newly selected patches 0005–0008 add event and client-origin
-repairs and require a separate build/runtime cycle; see `hdf-event-integration.md`.
+That original checkpoint did not cover queued events or PM completion.
+Concurrency, device execution, commercial donor interoperability and Tapas
+hardware support remain unverified. No phone write was performed. Patches 0005–0008 add event and client-origin repairs. Their
+separate full eight-patch compile passed in run `47799487292`; basic and real
+queued-event/consumed-ACK/freezer tests then passed in VM run `47804503664`.
+Those new scoped results are recorded in `hdf-event-integration.md` and
+`provenance/native-vm-47804503664.json`; concurrency, hardware adapters and
+commercial donor interoperability remain unverified.
 The four-patch compile record is
 `provenance/native-kernel-47777240874.json`; `native-vm.md` records the failed
 first runtime attempt, harness correction and subsequent limited runtime pass.
@@ -234,10 +238,11 @@ in the same source. Macro expansion, conditional include visibility, Linux
 APIs and full linking still require the real kernel compiler; this audit is
 not a claim that all 77 kernel objects compile.
 
-All seven prototype tests pass locally. The earlier host reply-security
-regressions remain required. A fresh native kernel run must establish the
-complete HDF Kbuild and full Image result before this compile failure can be
-considered resolved in kernel build evidence.
+All seven prototype tests pass locally. Their host results do not replace a
+kernel build. Source run `47777240874` subsequently resolved this failure with
+the actual 77-unit HDF Kbuild and full Image pass. Eight-patch run `47799487292`
+repeated that real compile with the event layers selected. The separate basic
+and PM runtime scopes are recorded at the beginning of this document.
 
 The next actual attempt, `47763735455`, passed source/config selection but its
 early HDF target failed on the original `HdfSbufConstructorGet` static helper's

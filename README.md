@@ -1,12 +1,10 @@
 # HarmonyOS 7 bring-up for Redmi Note 12 4G (tapas)
 
 **Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: source bring-up.
-The four-patch token/Binder/HDF kernel candidate passed its first-stage build.
-After correcting a Binderfs harness assumption, its token/Binder and minimal
-HDF interface tests passed in disposable ARM64 QEMU. Physical Tapas hardware,
-complete donor ABI and HarmonyOS 7 system boot remain unverified.
-The current eight-patch source candidate adds reviewed event-delivery and
-client-origin repairs and requires its own kernel build/runtime cycle.
+The current eight-patch token/Binder/HDF candidate passed its first-stage build,
+basic ARM64 QEMU interface tests and a separate real queued-event/consumed-ACK
+freezer notification cycle. Physical Tapas hardware, complete donor ABI and
+HarmonyOS 7 system boot remain unverified.
 No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the
@@ -33,8 +31,8 @@ Android build or OpenHarmony release to HarmonyOS 7.
 - A byte-verified public Tapas OTA boot-layout/DT reference, separate from the
   user's unverified partition geometry and board selection.
 - A disposable ARM64 VM harness that requires real token/Binder and HDF ioctl
-  tests against the selected compiled kernel; the tested interfaces passed in
-  [run 47784977543](provenance/native-vm-47784977543.json).
+  tests against the selected compiled kernel; the basic and separate real HDF
+  PM freezer cycle passed in [run 47804503664](provenance/native-vm-47804503664.json).
 - A scoped Tapas GPIO-vibrator source/build route, with error/lifetime fixes;
   its named module compiled in a recorded Android baseline. Haptics operation
   and HarmonyOS integration remain unverified.

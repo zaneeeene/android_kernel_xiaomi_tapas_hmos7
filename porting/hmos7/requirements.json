@@ -13,22 +13,22 @@
     },
     {
       "id": "kernel-ipc-token-abi",
-      "status": "four-patch-build-and-scoped-qemu-interfaces-passed; parent-registry-cross-process-and-complete-donor-validation-pending",
+      "status": "eight-patch-build-and-scoped-qemu-interfaces-passed; parent-registry-cross-process-and-complete-donor-validation-pending",
       "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests",
       "evidence": "docs/donor-ipc-abi.md",
       "evidence_records": [
-        "provenance/native-kernel-47777240874.json",
-        "provenance/native-vm-47784977543.json"
+        "provenance/native-kernel-47799487292.json",
+        "provenance/native-vm-47804503664.json"
       ]
     },
     {
       "id": "hdf-6.18",
-      "status": "four-patch-core-build-and-minimal-qemu-ioctls-passed; queued-event-pm-concurrency-and-hardware-adapters-pending",
+      "status": "eight-patch-build-basic-and-real-queued-ack-freezer-qemu-passed; concurrency-hardware-adapters-and-complete-donor-validation-pending",
       "requires": "Reviewed HDF forward port with build/runtime evidence",
       "evidence": "docs/hdf-port.md",
       "evidence_records": [
-        "provenance/native-kernel-47777240874.json",
-        "provenance/native-vm-47784977543.json"
+        "provenance/native-kernel-47799487292.json",
+        "provenance/native-vm-47804503664.json"
       ]
     },
     {
@@ -48,11 +48,11 @@
     },
     {
       "id": "module-abi",
-      "status": "four-patch-first-stage-build-passed; native-vendor-rebuild-and-selected-provider-crc-closure-pending",
+      "status": "eight-patch-first-stage-build-passed; native-vendor-rebuild-and-selected-provider-crc-closure-pending",
       "requires": "Complete rebuilt modules and symbol/CRC dependency closure",
       "evidence": "docs/BRINGUP.md",
       "evidence_records": [
-        "provenance/native-kernel-47777240874.json",
+        "provenance/native-kernel-47799487292.json",
         "docs/module-abi-provider-review.md",
         "docs/vendor-coverage-gaps.md"
       ]
@@ -80,8 +80,11 @@
     "patch_count": 8,
     "stack_sha256": "17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f",
     "source_integration": "patches/linux-6.18/hdf-events-integration.json",
-    "kernel_build_verified": false,
-    "runtime_verified": false,
-    "previous_four_patch_checkpoint": "provenance/native-vm-47784977543.json"
+    "kernel_build_verified": true,
+    "runtime_verified": true,
+    "previous_four_patch_checkpoint": "provenance/native-vm-47784977543.json",
+    "kernel_build_evidence": "provenance/native-kernel-47799487292.json",
+    "runtime_evidence": "provenance/native-vm-47804503664.json",
+    "runtime_scope": "disposable QEMU basic interfaces and one real queued-event/consumed-ACK/PM freezer cycle only"
   }
 }

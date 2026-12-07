@@ -273,5 +273,36 @@ It does not prove queued system-event payloads, PM acknowledgement, concurrency,
 Binder cross-process identity propagation, SELinux enforcement, donor userspace,
 Tapas drivers or a booting HarmonyOS 7 product. The separate event-delivery
 patches were absent from this tested kernel. They are now selected in the
-eight-patch source series and need new compiler/runtime evidence; see
-`hdf-event-integration.md`.
+eight-patch source series; its separate compiler/runtime results are recorded
+below and in `hdf-event-integration.md`.
+
+## Eight-patch basic and separate PM checkpoint
+
+Source run `47799487292` compiled current stack
+`17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f` at
+`673f512936852ed950fc1476c06d1edd20ff052e`. All 77 HDF units and full first-stage
+kernel build passed. All 1,046 retained file checksums passed locally. Image
+SHA-256 is `c5f4b9c659b3ae7e86b7dc1e587e0b0ceab39f8bf15438b9ec1a2f1bf5ba649e`;
+its final config stays `52c3763e1174f5398aeedd6ff97fa38910422b067a175f9ae6fd6f15fcc03bde`.
+
+VM run `47804503664`, harness `b3f46dff696283f6b75449828f608272dfa01fa4`,
+passed the basic test and explicit `pm_cycle=true` stages on that identical
+Image/config/stack. Each started a fresh VM with a separate nonce/initramfs.
+Basic QEMU elapsed 1.503 seconds, PM 1.504; both exited zero without host
+timeout/log limit. Exact bundle hashes, current guest sources, executables,
+archive composition, prerequisite basic proof, and both actual console hashes
+were rechecked locally. Both consoles independently parsed as PASS.
+
+Basic console: 23,709 bytes, SHA-256
+`831bd2d330a5308391b4a2d03e4d30639ab4150c1f291818b87ce61e7d5c90d1`.
+PM console: 22,717 bytes, SHA-256
+`b9a5c184b0a3a0ddb4126e4a223c007cb28c88b0bd976a557891276da001c93e`.
+The structured records are `provenance/native-kernel-47799487292.json` and
+`provenance/native-vm-47804503664.json`.
+
+The PM guest exercised a real PREPARE event, error-208 resize/retry, same-open
+CONSUMED receipt ACK with empty reply, asynchronous resume, writer success and
+restored mode. It did not exercise the device/platform suspend path. The basic
+invalid-zero ACK remains an error case, separate from this valid ACK. These
+results do not cover multiple recipients, overflow/cancellation, races,
+timeout veto, enforced policy, physical Tapas drivers or commercial userspace.

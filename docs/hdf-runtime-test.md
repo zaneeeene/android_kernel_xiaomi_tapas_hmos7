@@ -149,7 +149,8 @@ synchronous token completion or the five-second kernel acknowledgement timeout.
 The separate default-off `pm_cycle` workflow route now uses the real HDF PM
 notifier as its producer in a distinct nonce-bound freezer-test guest. It
 requires this basic VM to pass first against identical kernel bytes; see
-`hdf-pm-test.md`. Preparing that route is not a PM runtime result. Synthetic
+`hdf-pm-test.md`. Its separately recorded real cycle passed in run
+`47804503664`; preparing the route alone remains insufficient evidence. Synthetic
 userspace payloads or successful zero-token acknowledgements do not close the
 gap, and the basic test itself retains no power-write path.
 

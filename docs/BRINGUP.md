@@ -2,33 +2,36 @@
 
 ## Current state
 
-The expanded four-patch token/Binder/HDF candidate passed its complete
-first-stage Linux 6.18.32 build in run `47777240874`, at
-`41142594abbefaba3aa2e9a47c0549849b0a3213`. All 77 HDF C units and the full
+The eight-patch token/Binder/HDF candidate passed its complete first-stage
+Linux 6.18.32 build in run `47799487292`, at
+`673f512936852ed950fc1476c06d1edd20ff052e`. All 77 HDF C units and the full
 kernel linked; all 1,046 retained artifact checksums passed. The structured
-[compile record](../provenance/native-kernel-47777240874.json) identifies the
-exact Image, config and stack. Earlier failures and source corrections remain
-recorded in [build evidence](build-failures.md).
+[compile record](../provenance/native-kernel-47799487292.json) identifies the
+exact Image, config and stack. Earlier failures and the original four-patch
+checkpoint remain recorded in [build evidence](build-failures.md) and
+`provenance/native-kernel-47777240874.json`.
 
-After fixing a guest Binderfs initialization assumption, VM run `47784977543`
-passed the real token/cache, donor/legacy Binder reply-layout and minimal HDF
-manager/listener/error tests against that unchanged kernel. Both guest children
-exited zero and the actual retained console passed independent protocol
-re-evaluation. The [runtime record](../provenance/native-vm-47784977543.json)
-is explicitly scoped to disposable ARM64 QEMU with no SELinux policy. It does
-not establish cross-process Binder identity, queued-event/PM completion, HDF
-concurrency, donor execution or physical Tapas drivers. Reviewed queue,
-delivery-receipt, client-origin and kevent changes are now selected as patches
-0005–0008. This expanded candidate needs a fresh kernel/runtime cycle; see
-[HDF event integration](hdf-event-integration.md).
+VM run `47804503664`, harness `b3f46df`, passed both real token/Binder/minimal
+HDF tests and a separate real queued-event PM freezer cycle against the same
+unchanged eight-patch kernel. Both actual retained consoles were independently
+re-evaluated after exact bundle and hash verification. The PM child consumed
+a real suspend event, checked resize/retry, sent one valid same-open ACK,
+received async resume, and restored `pm_test`. The
+[runtime record](../provenance/native-vm-47804503664.json) is scoped to those
+disposable ARM64 QEMU operations with no SELinux policy. It establishes no
+physical device/platform suspend, timeout veto, concurrency, cross-process
+Binder identity, donor execution or Tapas drivers. See
+[HDF event integration](hdf-event-integration.md) and [PM test](hdf-pm-test.md).
 
 Corrected Android full-baseline run `47759755122` passes media and vendor
 compilation but fails its final audit with 95 uncovered stock module entries;
 see [vendor recovery](vendor-build-recovery.md). A later vendor run compiled
 the scoped GPIO-vibrator module, but that does not retroactively change the
-full run's missing-entry count. The current audio source path has corrected
-configuration parsing and exact OEM-link export; a fresh compiler attempt is
-in progress. Native SoC/peripheral rebuilding and explicit same-build module
+full run's missing-entry count. Audio run `47783780352` reached real C
+compilation and failed
+on Linux 6.18 APIs. Four reviewed mixer/core/ASoC patches are now selected;
+PDR service-provider extension and further compiler validation remain open.
+Native SoC/peripheral rebuilding and explicit same-build module
 provider/CRC closure remain required, separately from file-name coverage.
 The [parent-token investigation](parent-token-registry.md) identifies a separate
 setter wire contract while leaving allocation, authorization and lifetime

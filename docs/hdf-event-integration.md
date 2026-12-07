@@ -2,8 +2,12 @@
 
 The opt-in native series now has eight patches. Patches 0001–0004 are unchanged
 from the kernel and scoped QEMU checkpoint in runs `47777240874` and
-`47784977543`. The four added layers need their own real kernel build and
-runtime evidence. The old four-patch receipt cannot admit the new series.
+`47784977543`. The full eight-patch series compiled in run `47799487292`,
+including all 77 HDF C units. Basic and a separate real queued-event/ACK/freezer
+VM cycle passed in run `47804503664`; both exact bundles and actual consoles
+were independently rechecked. The old four-patch receipt still cannot admit
+this series. See `provenance/native-kernel-47799487292.json` and
+`provenance/native-vm-47804503664.json` for the exact evidence and scope.
 
 | Active patch | Reviewed source reference | Purpose |
 | --- | --- | --- |
@@ -49,9 +53,10 @@ ACKs now report actual errors instead of silently succeeding.
 
 The basic guest test now expects errno 3 for a zero ACK and checks untouched
 buffers. That rejected request cannot exercise a successful empty reply. A
-real queued/consumed ACK test remains required; no new fake-success command
-was introduced to make the basic test pass. The generic reply-clearing and
-event-copy functions remain byte-identical to the earlier tested source.
+real queued/consumed ACK is required to test that success path. The separate
+PM guest exercised it successfully in run `47804503664`; no new fake-success
+command was introduced to make the basic test pass. The generic reply-clearing
+and event-copy functions remain byte-identical to the earlier tested source.
 
 Queue/receipt tests, full kevent tests and nine constructor/origin cases compile
 actual source functions and headers under explicitly limited host fixtures.
@@ -59,11 +64,13 @@ They do not establish Linux scheduler/memory-model behavior, KASAN/KCSAN or
 lockdep results. Broad adapter/cdev removal and device-object lifetime remain
 unresolved; the live-client/service-lifetime preconditions still apply.
 
-The pending real validation sequence is a new native kernel build, the basic
-QEMU test using that exact successful artifact, and separately reviewed queued
-event/PM/concurrency tests. The basic harness remains separate from the
+The compiled current series and its basic/one-cycle PM runtime now have
+separate evidence. The manifests' false compile/runtime flags remain frozen
+source-preparation snapshots. New source changes require a fresh matching build
+and runtime; overflow/cancellation, multiple recipients, timeout veto, real
+kernel concurrency instrumentation and hardware adapters remain unverified.
+The basic harness remains separate from the
 new default-off `pm_cycle` workflow route; `hdf-pm-test.md` describes its own
 real-producer freezer guest and actual-basic-pass admission. Preparing that
 route does not establish a queued-event or PM runtime result. No phone write,
-donor execution, working hardware
-claim or complete HarmonyOS 7 ABI claim follows from this source integration.
+donor execution, working hardware claim or complete HarmonyOS 7 ABI claim follows from this source integration.

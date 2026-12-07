@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-07T10:58:08.743241+00:00",
+  "target": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "device": "tapas"
+  },
+  "scope": "eight-patch-native-token-binder-hdf-events-first-stage-kernel-compile-only",
+  "repository": "zaneeeene/android_kernel_xiaomi_tapas_hmos7",
+  "workflow": "kernel-baseline.yml",
+  "run_id": "47799487292",
+  "source_commit": "673f512936852ed950fc1476c06d1edd20ff052e",
+  "conclusion": "success",
+  "completed_at": "2026-12-07T10:49:29Z",
+  "integration_commit": "1f827a7e2a48521534a1e8eccf115a56d91b0246",
+  "ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "kernel_release": "6.18.32-4k-gff4a6c3bb0f4-dirty",
+  "stack_sha256": "17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f",
+  "patches": [
+    {
+      "path": "0001-ohos-access-token-binder-6.18.patch",
+      "sha256": "42eb3d7adf2622c20e70aea77f34ca8f7cc9465b9037cfc4b15e40dbae676016",
+      "outcome": "applied"
+    },
+    {
+      "path": "0002-ohos-binder-oneway-sender-info-6.18.patch",
+      "sha256": "3a4ed50157f9ec775fb455102139a4c65d342417dd1b1f579725e1ddc12e0ca8",
+      "outcome": "applied"
+    },
+    {
+      "path": "0003-hdf-core-6.18.patch",
+      "sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
+      "outcome": "applied"
+    },
+    {
+      "path": "0004-hmos7-ipc-wire-and-feature-negotiation.patch",
+      "sha256": "b84b392b0cf9bf0400c7dbe1bfd20bdc91d12ebc4f144e053ee5bc79784dfcb4",
+      "outcome": "applied"
+    },
+    {
+      "path": "0005-hdf-vnode-owned-event-queue.patch",
+      "sha256": "10d77ea1bca018132d9c37fd7c448ce40e17b0ba93a8e0b74fc84ab012da9882",
+      "outcome": "applied"
+    },
+    {
+      "path": "0006-hdf-tracked-event-delivery.patch",
+      "sha256": "ac26709efe3897c328ddba865f3d799623fe1a679f35ca4cc4faa86f5fa9603c",
+      "outcome": "applied"
+    },
+    {
+      "path": "0007-hdf-client-transport-origin.patch",
+      "sha256": "c7a9f2d89fb6023bf39117badc36724640ff2ebc13cc12fc7dd65e34449af0b7",
+      "outcome": "applied"
+    },
+    {
+      "path": "0008-hdf-kevent-recipient-delivery.patch",
+      "sha256": "78761b2a33bd4e4fb7a207b5a28ccf8a9bc32e5623f6ec67a8e341dea6283a94",
+      "outcome": "applied"
+    }
+  ],
+  "hdf_compilation_units": 77,
+  "full_kernel_build_passed": true,
+  "image": {
+    "machine": "aarch64",
+    "bytes": 44583424,
+    "sha256": "c5f4b9c659b3ae7e86b7dc1e587e0b0ceab39f8bf15438b9ec1a2f1bf5ba649e"
+  },
+  "config_sha256": "52c3763e1174f5398aeedd6ff97fa38910422b067a175f9ae6fd6f15fcc03bde",
+  "native_stack_receipt_sha256": "ea85d93023c0b33c2417fc4eb7fbc6fe7899ffa0d7acf94125d6ec2cacaeeb4d",
+  "host_uapi_layout_result": "PASS: donor and legacy token/Binder ioctl numbers, widths, offsets match pinned source",
+  "artifact": {
+    "id": 16052583007,
+    "name": "baseline-gate4-47799487292-not-a-rom",
+    "size_in_bytes": 95967937,
+    "digest": "sha256:ab02b832e029490eb72d152ca6d281e02c6b92376f61069f5779f74b540bc194",
+    "expires_at": "2026-12-21T10:49:20Z"
+  },
+  "local_artifact_directory": "local/builds/47799487292",
+  "artifact_checksum_index_sha256": "e3ad63ecb3c4f69f7232f28bc8c38813086ac2a51c08b4c7856201ee6167c605",
+  "artifact_files_checksum_verified": 1046,
+  "native_runtime_test_passed": false,
+  "commercial_harmonyos7_abi_verified": false,
+  "harmonyos7_boot_verified": false,
+  "physical_tapas_tested": false,
+  "all_drivers_verified": false,
+  "flashable_image_produced": false,
+  "boundary": "Eight selected native patches compiled, including all 77 HDF units and the complete first-stage kernel. This compile snapshot does not claim peripheral rebuilds, commercial ABI or runtime; separate VM record supplies its narrower subsequent execution evidence."
+}

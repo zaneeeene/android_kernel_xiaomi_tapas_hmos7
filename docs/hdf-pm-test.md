@@ -9,8 +9,9 @@ Selecting `pm_cycle=true` permits PM preparation only after the actual basic VM
 has passed. The PM guest uses the identical admitted Image, final configuration
 and current native-stack receipt, with its own initramfs, nonce, process,
 console and result. It does not execute commercial donor programs or access a
-phone. The initial implementation and host tests establish no PM kernel runtime
-result; that requires a retained successful execution with this exact stack.
+phone. The initial host implementation tests were not runtime proof. A later
+actual run `47804503664` passed this real cycle on the exact compiled eight-patch
+kernel; the retained result is described below.
 
 ## Prerequisites and proof identity
 
@@ -218,3 +219,22 @@ and console fixtures are explicit host test inputs, never kernel/runtime proof.
 The original six PM parser/serialization/guard tests remain separate. Earlier
 inactive-source preparation is recorded under ignored `work/hdf-pm-test/`;
 its old four-patch whole-file hashes are historical, not current admission.
+
+## Verified one-cycle runtime checkpoint
+
+Run `47804503664` at harness `b3f46df` executed the opt-in PM steps after its
+actual basic VM pass, using source kernel `47799487292` and unchanged stack
+`17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f`.
+The real PM guest passed in 1.504 seconds with QEMU exit zero, no host timeout
+or log limit. Its retained console shows actual freezing/thawing, HDF PREPARE
+and resume, the C one-cycle PASS, zero child exit, nonce-bound PID 1 completion
+and subsequent kernel powerdown. Both basic and PM bundles and both actual
+consoles were independently revalidated after download.
+
+PM console SHA-256:
+`b9a5c184b0a3a0ddb4126e4a223c007cb28c88b0bd976a557891276da001c93e`.
+`provenance/native-vm-47804503664.json` records source/Image/config identity,
+prepared bundle hashes, the separate basic prerequisite and both outcomes.
+Only the exact one-cycle scope above is established. None of the separately
+listed timeout-veto, concurrency, physical suspend or hardware requirements
+is closed by this result.
