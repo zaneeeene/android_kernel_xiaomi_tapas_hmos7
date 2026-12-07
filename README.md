@@ -2,8 +2,9 @@
 
 **Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: source bring-up.
 The four-patch token/Binder/HDF kernel candidate passed its first-stage build.
-Its first QEMU boot registered HDF services, then stopped at a Binderfs harness
-assumption before running the interface tests. Runtime validation is pending.
+After correcting a Binderfs harness assumption, its token/Binder and minimal
+HDF interface tests passed in disposable ARM64 QEMU. Physical Tapas hardware,
+complete donor ABI and HarmonyOS 7 system boot remain unverified.
 No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the
@@ -30,15 +31,16 @@ Android build or OpenHarmony release to HarmonyOS 7.
 - A byte-verified public Tapas OTA boot-layout/DT reference, separate from the
   user's unverified partition geometry and board selection.
 - A disposable ARM64 VM harness that requires real token/Binder and HDF ioctl
-  tests against the selected compiled kernel; no VM runtime pass is recorded yet.
+  tests against the selected compiled kernel; the tested interfaces passed in
+  [run 47784977543](provenance/native-vm-47784977543.json).
 - A scoped Tapas GPIO-vibrator source/build route, with error/lifetime fixes;
   its named module compiled in a recorded Android baseline. Haptics operation
   and HarmonyOS integration remain unverified.
 - A pinned Bengal/Khaje audio build stage that exposes unresolved 6.18 APIs and
   requires complete module/dependency results before publishing its payload.
 
-**Remaining:** complete donor IPC/token compatibility, HDF runtime
-validation, HarmonyOS 7 security adaptation, boot/init integration, native display/audio/camera/
+**Remaining:** complete donor IPC/token compatibility, queued-event/PM and HDF
+concurrency validation, HarmonyOS 7 security adaptation, boot/init integration, native display/audio/camera/
 radio HDI services, complete driver validation, and flashable packaging. A source pin is not a passing kernel build.
 
 ## Quick start

@@ -5,12 +5,13 @@ working commercial HarmonyOS 7 device port. Patch
 `patches/linux-6.18/0003-hdf-core-6.18.patch` adds the framework and Linux
 transport to the pinned ACK 6.18 tree after patches 0001 and 0002. The kernel
 compile passed in source run `47777240874`, including all 77 HDF C units and
-full kernel linking. Its first QEMU boot registered the HDF services but failed
-in guest initialization before either interface self-test. VM test success,
-device execution, commercial donor interoperability and Tapas hardware support
-remain unverified. No phone write was performed. The compile record is
+full kernel linking. After correcting a guest Binderfs assumption, the minimal
+HDF and token/Binder interface tests passed in ARM64 QEMU run `47784977543`.
+Queued events, PM completion, concurrency, device execution, commercial donor
+interoperability and Tapas hardware support remain unverified. No phone write
+was performed. The compile record is
 `provenance/native-kernel-47777240874.json`; `native-vm.md` records the failed
-first runtime attempt and its separate harness correction.
+first runtime attempt, harness correction and subsequent limited runtime pass.
 
 ## Source boundary and licenses
 

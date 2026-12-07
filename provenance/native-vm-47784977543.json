@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-07T09:02:22.596937+00:00",
+  "target": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "device": "tapas"
+  },
+  "scope": "disposable-qemu-native-uapi-runtime-only",
+  "repository": "zaneeeene/android_kernel_xiaomi_tapas_hmos7",
+  "workflow": "native-vm.yml",
+  "run_id": "47784977543",
+  "completed_at": "2026-12-07T08:57:21Z",
+  "harness_commit": "4a8fa552c0a9293afff0af5eb14d7fbe05a6aded",
+  "source_run_id": "47777240874",
+  "source_commit": "41142594abbefaba3aa2e9a47c0549849b0a3213",
+  "source_artifact_id": 16042133182,
+  "selected_source_files_checksum_verified": 1046,
+  "kernel": {
+    "machine": "aarch64",
+    "bytes": 44583424,
+    "sha256": "8c5239e0783cdc2a7e946564895ef80f1a7ae3316cc40e35131ecd97fb1d2c33"
+  },
+  "native_stack": {
+    "stack_sha256": "203f8f5611b59bb6700c6230507a9619cc3fb40c7b452db581eb1e869b2046af",
+    "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+    "config_sha256": "52c3763e1174f5398aeedd6ff97fa38910422b067a175f9ae6fd6f15fcc03bde",
+    "receipt_sha256": "a68baf5bc1146557b61555847034f592293abaebe478161a7741ebcc47630529",
+    "binder_device_backend": "binderfs",
+    "policy": "enforcing=0; permissive disposable VM; no SELinux policy loaded",
+    "kernel_config_modified": false
+  },
+  "status": "passed",
+  "tested": {
+    "native_runtime_test_passed": true,
+    "token_binder_child_exit_zero": true,
+    "hdf_child_exit_zero": true,
+    "hdf_core_test_passed": true,
+    "qemu_returncode": 0,
+    "timed_out": false,
+    "log_limit_exceeded": false,
+    "elapsed_seconds": 1.403,
+    "timeout_seconds": 180
+  },
+  "guest_policy": "permissive-vm-only; no policy loaded",
+  "artifact": {
+    "id": 16044057612,
+    "name": "native-vm-47784977543-not-device-proof",
+    "size_in_bytes": 22024634,
+    "digest": "sha256:5118e186b8034aa7edc41e313c88488ad3bc2b3f7c45d0628767f883cd4fa339",
+    "expires_at": "2026-12-21T08:57:14Z"
+  },
+  "local_artifact_directory": "local/builds/47784977543",
+  "prepare_receipt_sha256": "d29e36c0e02e9f9d9678e208acd431acd40cf2d9ad60cef50e12a1e9843fbdc8",
+  "bundle_files_sha256": {
+    "Image": "8c5239e0783cdc2a7e946564895ef80f1a7ae3316cc40e35131ecd97fb1d2c33",
+    ".config": "52c3763e1174f5398aeedd6ff97fa38910422b067a175f9ae6fd6f15fcc03bde",
+    ".hmos-native-stack.json": "a68baf5bc1146557b61555847034f592293abaebe478161a7741ebcc47630529",
+    "vm-init.c": "4212c57291784a2c0f6360ec9aab33f8184d93efa58aa27ed6ef93de2a5646f5",
+    "access-token-selftest.c": "71499f3ba2d79609d30b93f10c6e0eaebcb68dc0106d58cfc55da9e583d0309e",
+    "hdf-selftest.c": "02e2edcdbbee51632eba5f7d29d2b910104a06265911f721eb92cbcc767b31a0",
+    "init": "d7d7bac7700f187f2b43ea9e62b5dc951fffc7bd080b8660b09d90a491b6944a",
+    "access-token-selftest": "34b5e8cab23513bf771ba4830053179dca65434e6ebb807f1c9efd7cd7d18abc",
+    "hdf-selftest": "8e3b82362d45e0ab962283cf85e44baf3e867a67b9e3d15f503ec3c4ffbe40b4",
+    "initramfs.cpio": "0499945f49d1b74e0b34c4aa31c090306af754ba5d7a1fb1812670adb0a5f0c5"
+  },
+  "console_log_sha256": "3271d88a5854a7554fdb45c4adadda4e7ebee056f5abccc90544a47ce851aa57",
+  "console_log_bytes": 24892,
+  "local_verification": "All ten bundle hashes, actual native stack/config and initramfs verified; preparation/console digests checked; actual retained console re-evaluated using tools/native_vm.py protocol parser.",
+  "unverified": {
+    "selinux_enforcement_tested": false,
+    "physical_tapas_tested": false,
+    "harmonyos7_abi_verified": false,
+    "harmonyos7_boot_verified": false,
+    "hdf_queued_system_events_tested": false,
+    "hdf_pm_completion_tested": false,
+    "binder_cross_process_identity_verified": false,
+    "drivers_verified": false
+  },
+  "boundary": "Disposable ARM64 QEMU virt/TCG, unchanged source Image/config, no disks/NIC/donor userspace. This does not establish a booting HarmonyOS7 system or physical Tapas hardware.",
+  "kernel_config_modified": false
+}

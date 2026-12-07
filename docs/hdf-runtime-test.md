@@ -5,6 +5,10 @@ from patch 0003. It is a test for the minimal framework-only HCS in that patch,
 whose only driver is `HDF_KEVENT`. It supplies no replacement service, device,
 event queue, fixed successful ioctl, firmware or proprietary donor executable.
 Creation and compile-only validation of this test are not runtime evidence.
+The test subsequently passed against the real kernel in disposable ARM64 QEMU
+run `47784977543`; `provenance/native-vm-47784977543.json` and `native-vm.md`
+record the exact source kernel, harness, hashes and limited scope. Queued events,
+PM completion, concurrency and physical Tapas remain untested by that run.
 
 The local candidate's 172 imported/generated files were checked against
 `patches/linux-6.18/hdf-core-source-sha256.json` before deriving these assertions.

@@ -241,3 +241,27 @@ Neither self-test child ran, and the result remains **failed**, despite orderly
 QEMU poweroff with status zero. The config-selected Binderfs handling above
 repairs that harness assumption and requires a separate fresh VM result.
 Kernel boot observations are not a passing token/Binder/HDF test or Tapas boot.
+
+## Verified interface checkpoint
+
+VM run `47784977543`, using harness commit `4a8fa552c0a9293afff0af5eb14d7fbe05a6aded`
+and the unchanged Image/config from source run `47777240874`, passed at
+`2026-12-07T08:57:21Z`. Both real guest children exited zero. The console
+contains the token/cache and donor/legacy Binder reply-layout PASS results,
+HDF node identity and actual manager enumeration, listener/error checks, both
+nonce-bound child-exit markers, final PASS and orderly kernel poweroff. QEMU
+exited zero after 1.403 seconds without timeout or log-limit failure.
+
+The artifact was downloaded once to `local/builds/47784977543/`. All ten
+prepared bundle hashes, selected native stack/config and exact initramfs
+composition were rechecked; the preparation and 24,892-byte console digests
+matched the result. Re-evaluating that actual retained console with the host
+protocol parser independently returned PASS. Console SHA-256:
+`3271d88a5854a7554fdb45c4adadda4e7ebee056f5abccc90544a47ce851aa57`.
+The structured record is `provenance/native-vm-47784977543.json`.
+
+This proves only the enumerated interfaces in the disposable permissive guest.
+It does not prove queued system-event payloads, PM acknowledgement, concurrency,
+Binder cross-process identity propagation, SELinux enforcement, donor userspace,
+Tapas drivers or a booting HarmonyOS 7 product. The separate event-delivery
+patches remain inactive and were absent from this tested kernel.
