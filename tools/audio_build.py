@@ -110,13 +110,13 @@ def config(text, make_fragment=False):
         line = line.strip()
         if not line or line.startswith('//'):
             continue
-        disabled = re.fullmatch(r'# (CONFIG_[A-Z0-9_]+) is not set', line)
+        disabled = re.fullmatch(r'# (CONFIG_[A-Za-z0-9_]+) is not set', line)
         if disabled:
             name, value = disabled[1], 'n'
         elif line.startswith('#'):
             continue
         else:
-            match = re.fullmatch(r'(?:export\s+)?(CONFIG_[A-Z0-9_]+)=(y|m|n|0x[0-9a-fA-F]+|[0-9]+|"(?:[^"\\\n]|\\.)*")', line)
+            match = re.fullmatch(r'(?:export\s+)?(CONFIG_[A-Za-z0-9_]+)=(y|m|n|0x[0-9a-fA-F]+|-?[0-9]+|"(?:[^"\\\n]|\\.)*")', line)
             if not match or (not make_fragment and line.startswith('export ')):
                 raise ValueError(f'Invalid configuration data at line {number}: {line}')
             name, value = match[1], match[2]
@@ -249,7 +249,7 @@ def verify_kernel_autoconf(kernel, text):
             macro, literal = (name + '_MODULE', '1') if value == 'm' else (name, '1' if value == 'y' else value)
             expected[macro] = literal
     actual = {}
-    for name, value in re.findall(r'^#define (CONFIG_[A-Z0-9_]+) (.+)$', text, re.M):
+    for name, value in re.findall(r'^#define (CONFIG_[A-Za-z0-9_]+) (.+)$', text, re.M):
         if name in actual:
             raise ValueError('Duplicate kernel autoconf macro: ' + name)
         actual[name] = value

@@ -426,3 +426,78 @@ It expires `2026-12-21T07:45:02Z`. The artifact was downloaded once to
 There is no separately retained ZIP, Image, completed module payload, executed
 UAPI test or VM result. The failed-step log is retained at
 `work/build-failures/47772689381-failed.log`.
+
+## 2026-12-07 — Audio preflight rejected valid mixed-case Kconfig data
+
+Audio run
+[47769962776](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47769962776)
+used `7e6079b03f34e6e0cc00949f60241be33b5118d2`, was created at
+`2026-12-07T07:12:33Z`, and reached terminal failure at
+`2026-12-07T07:52:22Z`. Its vendor expansion completed successfully, including
+the newly enabled haptics module. The subsequent audio stage stopped before
+invoking make:
+
+```text
+ERROR: Invalid configuration data at line 8434: CONFIG_FONT_8x16=y
+```
+
+The parser incorrectly restricted Kconfig names to uppercase. The retained
+complete GKI configuration also contains the valid signed integer
+`CONFIG_PANIC_TIMEOUT=-1`. The correction accepts ASCII mixed-case identifiers
+and signed decimal integers, preserving data-only parsing, duplicate rejection,
+quoted-string handling and rejection of shell statements/substitutions. The
+autoconf consistency reader uses the same identifier alphabet. The full retained
+configuration, SHA-256
+`90aa73d618a4f3a2723950c2704561111e01767c86a42131b8d250bc880f87f5`, now
+parses all 6,964 assignments, and the newly retained actual generated autoconf
+agrees. Focused regressions cover the real font spelling, negative timeout,
+duplicate mixed-case keys, stale autoconf and malformed commands. No kernel
+configuration or audio driver C source is changed by this correction.
+
+`build/tapas-audio-report.json` records `status=preparation-failed`,
+`build_exit_code=null`, no partial modules and all 25 required audio outputs
+uncompiled. Mixer patches remain inactive. The successful vendor step alone
+is not a successful audio run or a full-baseline result.
+
+Artifact `baseline-audio-47769962776-not-a-rom`, ID `16040280685`, is
+121,994,000 bytes with GitHub-reported ZIP digest
+`sha256:da18062cf9b3f77ade1f56742f21dcea85c1fe1de1a53e84f2798fb0216e9b9a`.
+It expires `2026-12-21T07:52:10Z`. It was downloaded once to
+`local/builds/47769962776/`; all **41** listed `SHA256SUMS` entries passed.
+The retained archive contains the actual haptics module; its 229,704 bytes,
+SHA-256 `ac7629a216800e7a4d83dcc27307d8eed3199bd202d57fb36a30aaabcea8ea73`,
+ELF64 little-endian AArch64 relocatable type, exact identity/compatible and
+matching kernel release were independently checked against the build receipt.
+This is module compiler evidence only. No GPIO operation, haptics service,
+module load or phone result was obtained.
+
+## 2026-12-07 — GCC diagnosed the inactive PM candidate's short default nonce
+
+Native run
+[47775815633](https://github.com/zaneeeene/android_kernel_xiaomi_tapas_hmos7/actions/runs/47775815633)
+used commit `7689048c55ec71cc2dc222daf8664dc3d65bd9ba` and stopped at hosted
+validation, with terminal update `2026-12-07T07:59:02Z`. The test runner reported
+135 tests, one setup error and one offline-cache skip; the six PM tests could
+not run because their host fixture did not compile. GCC reported:
+
+```text
+hdf-pm-selftest.c:249:25: error: 'memcmp' specified bound 32 exceeds source size 26 [-Werror=stringop-overread]
+```
+
+The deliberately invalid default compile nonce is shorter than 32 bytes.
+An earlier runtime admission check rejects it, but GCC still correctly flagged
+the fixed-length comparison against the short literal. The candidate now
+checks the marker's exact length and newline, terminates its 32-byte nonce
+portion, and compares terminated strings. The invalid default still refuses
+admission before any power write. No warning is suppressed, and the candidate
+remains inactive. Local parser/serialization/refusal tests pass again; the
+next hosted run must establish GCC success. Patch-0003 digest `0960dd91…`
+is unchanged by this test-candidate correction, and this failed job did not
+bootstrap sources or compile a kernel.
+
+Artifact `baseline-gate4-47775815633-not-a-rom`, ID `16040717295`, is 7,228
+bytes with GitHub-reported ZIP digest
+`sha256:5e1411189e1d6aad80fd1fd9bc57ec96478f3548e0cbc88f740311bb831b34e4`.
+It expires `2026-12-21T07:58:57Z`, was downloaded once to
+`local/builds/47775815633/`, and all four listed checksums passed. It contains
+only host/workspace/scope diagnostics and an empty module list.

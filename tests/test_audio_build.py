@@ -85,6 +85,25 @@ class AudioBuildTests(unittest.TestCase):
             with self.assertRaises(ValueError): a.config(text, True)
         with self.assertRaises(ValueError): a.config('export CONFIG_X=y\n')
 
+    def test_real_mixed_case_kconfig_symbols_and_autoconf_are_preserved(self):
+        # Real GKI names: Kconfig identifiers are not restricted to uppercase.
+        text = ('CONFIG_FONT_8x16=y\nCONFIG_FONT_8x8=m\n'
+                '# CONFIG_FONT_6x10 is not set\nCONFIG_PANIC_TIMEOUT=-1\n')
+        expected = {'CONFIG_FONT_8x16': 'y', 'CONFIG_FONT_8x8': 'm',
+                    'CONFIG_FONT_6x10': 'n', 'CONFIG_PANIC_TIMEOUT': '-1'}
+        self.assertEqual(a.config(text), expected)
+        a.verify_kernel_autoconf(expected, '#define CONFIG_FONT_8x16 1\n'
+                                 '#define CONFIG_FONT_8x8_MODULE 1\n#define CONFIG_PANIC_TIMEOUT -1\n')
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            a.config(text + 'CONFIG_FONT_8x16=n\n')
+        with self.assertRaises(ValueError):
+            a.verify_kernel_autoconf(expected, '#define CONFIG_FONT_8x16 1\n')
+        for invalid in ('CONFIG_FONT_8x16=y; false\n',
+                        'CONFIG_FONT_8x16=$(touch /tmp/no)\n',
+                        'CONFIG_FONT_8x16-name=y\n'):
+            with self.assertRaises(ValueError):
+                a.config(invalid)
+
     def test_selected_bengal_config_and_exact_declarations_are_both_required(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary)

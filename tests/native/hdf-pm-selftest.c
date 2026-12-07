@@ -246,7 +246,12 @@ static bool require_disposable_vm(int argc, char **argv)
         marker.st_uid != 0 || marker.st_nlink != 1 || (marker.st_mode & 022) || marker.st_size != 33)
         return false;
     length = read_path("/hmos-vm-only", bytes, sizeof(bytes));
-    if (length != 33 || memcmp(bytes, HMOS_VM_NONCE, 32) != 0 || bytes[32] != '\n')
+    if (length != 33 || bytes[32] != '\n')
+        return false;
+    /* Compare terminated strings: the default invalid nonce is shorter than
+     * 32 bytes and must still compile safely before its early refusal. */
+    bytes[32] = '\0';
+    if (strcmp((const char *)bytes, HMOS_VM_NONCE) != 0)
         return false;
     length = read_path("/proc/cmdline", bytes, sizeof(bytes));
     if (length <= 0 || !bootargs_valid((char *)bytes, HMOS_VM_NONCE))
