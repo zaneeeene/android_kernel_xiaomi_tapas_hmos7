@@ -1,0 +1,13 @@
+diff --git a/src/lexer.cpp b/src/lexer.cpp
+--- a/src/lexer.cpp
++++ b/src/lexer.cpp
+@@ -173,7 +173,8 @@
+     if (bufferStart_ != nullptr && bufferStart_ <= bufferEnd_) {
+         return true;
+     }
+-    auto size = src_.readsome(buffer_, BUFFER_SIZE);
++    src_.read(buffer_, BUFFER_SIZE);
++    auto size = src_.gcount();
+     if (size == 0) {
+         return false;
+     }

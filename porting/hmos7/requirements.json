@@ -13,13 +13,15 @@
     },
     {
       "id": "kernel-ipc-token-abi",
-      "status": "common-interface-candidate-implemented; full-compile-and-HMOS7-ABI-pending",
-      "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests"
+      "status": "donor-32-40-byte-wire-candidate-implemented; expanded-stack-compile-and-runtime-pending; parent-registry-unimplemented",
+      "requires": "Actual donor Binder/IPC/token ioctl ABI and native tests",
+      "evidence": "docs/donor-ipc-abi.md"
     },
     {
       "id": "hdf-6.18",
-      "status": "unimplemented",
-      "requires": "Reviewed HDF forward port with build/runtime evidence"
+      "status": "real-core-osal-hcs-source-candidate; compile-runtime-and-hardware-adapters-pending",
+      "requires": "Reviewed HDF forward port with build/runtime evidence",
+      "evidence": "docs/hdf-port.md"
     },
     {
       "id": "security-abi",
@@ -38,8 +40,9 @@
     },
     {
       "id": "module-abi",
-      "status": "unimplemented",
-      "requires": "Complete rebuilt modules and symbol/CRC dependency closure"
+      "status": "two-patch-first-stage-build-passed; expanded-stack-rebuild-and-complete-vendor-coverage-pending",
+      "requires": "Complete rebuilt modules and symbol/CRC dependency closure",
+      "evidence": "docs/BRINGUP.md"
     },
     {
       "id": "hardware-runtime",
@@ -57,6 +60,7 @@
     "package_sha256": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
     "package_bytes": 6951202460,
     "receipt": "provenance/hmos7-donor-extraction.json",
-    "scope": "Verified local BASE donor images; no Tapas runtime or complete auxiliary partition assembly"
+    "scope": "Verified local BASE donor images; no Tapas runtime or complete auxiliary partition assembly",
+    "auxiliary_receipt": "provenance/hmos7-donor-auxiliary.json"
   }
 }

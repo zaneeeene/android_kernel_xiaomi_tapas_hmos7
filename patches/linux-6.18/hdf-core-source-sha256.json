@@ -1,0 +1,1840 @@
+{
+  "schema": 1,
+  "scope": "real HDF core/transport source candidate; kernel compile, donor runtime and hardware unverified",
+  "patch": "0003-hdf-core-6.18.patch",
+  "sha256": "fa191c3b52507ac13c52c951768135eda49b28dfb529afbdf686025bc04a43e2",
+  "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "upstreams": [
+    {
+      "name": "drivers_hdf_core",
+      "url": "https://github.com/openharmony/drivers_hdf_core.git",
+      "commit": "e14801f662a84540349248d843e7143dbb927b40",
+      "license": "framework GPL-2.0-or-BSD-3-Clause; Linux adapter GPL-2.0-only; preserve individual header notices"
+    },
+    {
+      "name": "bounds_checking_function",
+      "url": "https://github.com/openharmony/third_party_bounds_checking_function.git",
+      "commit": "61baa7a3eb9347efca58397d1d0504faa96d79f0",
+      "license": "MulanPSL-2.0; full LICENSE and README.OpenSource included"
+    },
+    {
+      "name": "linux_common",
+      "url": "https://android.googlesource.com/kernel/common",
+      "commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+      "license": "GPL-2.0-only",
+      "scope": "Complete GPL-2.0 license text and API-header inspection only"
+    }
+  ],
+  "base_inputs": [
+    {
+      "path": "drivers/Kconfig",
+      "sha256": "9e43ef8fc6377e2097a8eaaca3b92a635d854a5cc3f8b16cf991f7f75e22f7d7",
+      "git_blob_sha1": "4915a63866b0165940208c83b568e2e67c09523b"
+    },
+    {
+      "path": "drivers/Makefile",
+      "sha256": "32d5e6823a71712aaab73276e574a8c24c386602c2c05a4085d1e2abfa381d01",
+      "git_blob_sha1": "8e1ffa4358d5f1aadb0b1559ba3b41b44de6daa4"
+    },
+    {
+      "path": "arch/arm64/kernel/vmlinux.lds.S",
+      "sha256": "1789fa63e26b6d4a6f52d6f18dc039e802c38d7e7e7b5db8a52b6fd9c90956de",
+      "git_blob_sha1": "caf9ae304e8f9b564c3e2761c00aee2451120d72"
+    }
+  ],
+  "config": {
+    "required": [
+      "DRIVERS_HDF"
+    ],
+    "default_disabled": [
+      "HDF_KEVENT_FB"
+    ],
+    "hdf_support_level": 2
+  },
+  "hcs": {
+    "compiler_upstream": "drivers_hdf_core/framework/tools/hc-gen",
+    "compiler_version": "0.7",
+    "source_sha256": "c3665c7d762aa81add6b514b50d0df79142c067861713e57a493ba5b90721360",
+    "hcb_sha256": "8604b4c2f626ed2bf986af39138dc17a61bfcc8be01b7a54cb4ad67e42164e41",
+    "hcb_bytes": 488,
+    "generated_c_sha256": "6c7fa59e34150c4ccaacdb418a9aeda0ba2e5ef62a9bf307fcdbe23b665a41b5",
+    "command": "hc-gen -b -a -i -o hdf_config hdf.hcs",
+    "host_portability_change": "lexer.cpp FillBuffer: blocking read()+gcount() replaces readsome(); no grammar or generator change",
+    "host_patch": {
+      "path": "hdf-hcgen-host.patch",
+      "sha256": "fc2f8c24c173461c24d0782e370948ba23cdcf771ae53af5b0ceaab2e3718583",
+      "source_lexer_sha256": "2cc5543ebbd64dce7a77f1fcbbaa422c55f5cf0d72e4a7e1daa5e8caa29c79f1",
+      "patched_lexer_sha256": "d177a9e28c4f4fc58e888da52dadc56febdcd5ea49cbf66d3af0c2b7d5f8b96d"
+    }
+  },
+  "files": [
+    {
+      "path": "drivers/hdf/Kconfig",
+      "bytes": 817,
+      "sha256": "f57cc35bfdd917e5ec24d5728ae6a6142e781c6c646a3561c2e68c43956cce4c",
+      "source": "tapas-hdf-port"
+    },
+    {
+      "path": "drivers/hdf/LICENSE",
+      "bytes": 13207,
+      "sha256": "fb8dbedf4bdb8ad876a29237ff47a9e4576ad8ca19940accb75762e44a21d1e2",
+      "source": "drivers_hdf_core/LICENSE",
+      "source_sha256": "fb8dbedf4bdb8ad876a29237ff47a9e4576ad8ca19940accb75762e44a21d1e2",
+      "source_git_blob_sha1": "d6d7bf2344f70b7f27ee9fe664b38fe041f06357",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/LICENSES/GPL-2.0",
+      "bytes": 18600,
+      "sha256": "b235474da534b143ac3fc43dc259c62ef51e23e60a65905b15fde43ec3d3e772",
+      "source": "linux_common/LICENSES/preferred/GPL-2.0",
+      "source_sha256": "8780e78a1a737e127f25a65f6d95269bffd36158dc261114de7859b490bfc5aa",
+      "source_git_blob_sha1": "ea8e93dc44bc462a2be34e484432cf2b9ec88527",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/Makefile",
+      "bytes": 3901,
+      "sha256": "d0567e3d779f1e5648cd0b31c9432fca94795ec58b0df43811eb468e6907c958",
+      "source": "tapas-hdf-port"
+    },
+    {
+      "path": "drivers/hdf/config/hdf.hcs",
+      "bytes": 757,
+      "sha256": "c3665c7d762aa81add6b514b50d0df79142c067861713e57a493ba5b90721360",
+      "source": "tapas-hdf-port"
+    },
+    {
+      "path": "drivers/hdf/config/hdf_config_hex.c",
+      "bytes": 3325,
+      "sha256": "6c7fa59e34150c4ccaacdb418a9aeda0ba2e5ef62a9bf307fcdbe23b665a41b5",
+      "source": "generated:pinned hc-gen"
+    },
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/include/hdf_vnode_adapter.h",
+      "bytes": 730,
+      "sha256": "a713959dba287ab9f58dcdfc35174a29ff5873bb8d03249044d6cf0aeb7120a8",
+      "source": "drivers_hdf_core/framework/core/adapter/vnode/include/hdf_vnode_adapter.h",
+      "source_sha256": "13552b840d57d9487f9386205c78464bc6b7e6a84242af1d32e15b772a912883",
+      "source_git_blob_sha1": "96fcb9dbab57ef461b6ef7b7f771c32abff74492",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "bytes": 26322,
+      "sha256": "a179d63719e96145565336381267a52a4396184718d2f7d031a9a31b5df7d4b9",
+      "source": "drivers_hdf_core/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "source_sha256": "a179d63719e96145565336381267a52a4396184718d2f7d031a9a31b5df7d4b9",
+      "source_git_blob_sha1": "066479e55edb58438ea16dd42ec9ae066e878373",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/include/host/hdf_device_section.h",
+      "bytes": 1244,
+      "sha256": "99f37440b8b07d41df9096ca071ce1c8a5d4ec1c4ce95ce3df3bff9dd52f3988",
+      "source": "drivers_hdf_core/framework/core/common/include/host/hdf_device_section.h",
+      "source_sha256": "e4cf5c230a4aefd1ad8ef051c15ce7154df751dd3810411f63973aa97e62c02d",
+      "source_git_blob_sha1": "094f63d9c35a20e594006d645fed89da85c0c6b8",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/include/manager/devmgr_service_start.h",
+      "bytes": 565,
+      "sha256": "39035da9115da1b2487212341e0c9d1008877f1ac7cedfc0e7739f6538d767b1",
+      "source": "drivers_hdf_core/framework/core/common/include/manager/devmgr_service_start.h",
+      "source_sha256": "39035da9115da1b2487212341e0c9d1008877f1ac7cedfc0e7739f6538d767b1",
+      "source_git_blob_sha1": "8f6f675b7aaf8f76e3c768edb4cc0b0afb326e84",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/include/manager/hdf_device_node_ext.h",
+      "bytes": 601,
+      "sha256": "4bccf579772f3f46fa251b8b452ef6eacc7663dbec93f85a84c8b15f51a40dd9",
+      "source": "drivers_hdf_core/framework/core/common/include/manager/hdf_device_node_ext.h",
+      "source_sha256": "3690d2e2780747d6a0b200abb2ed5a125f11983ccd911ba69c9d62e171b3d207",
+      "source_git_blob_sha1": "b0bb685c19414e3066b6383a4c4a4ddbf21e86b1",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/src/buildin_config_entry.c",
+      "bytes": 369,
+      "sha256": "f7826677a6049c9e6eae68c2eb17940b7cb98e14eaad3de1188bf76e28781efa",
+      "source": "drivers_hdf_core/framework/core/common/src/buildin_config_entry.c",
+      "source_sha256": "a946a7688a3c0f97fc0725d33e1bcaf677ba66658275d564f6e7eac6be5ee8ad",
+      "source_git_blob_sha1": "cbf8ca2e95c86d245d7b5bda52fac5485e5573ef",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/src/devlite_object_config.c",
+      "bytes": 2043,
+      "sha256": "40e74c3baee42e2ee5a1aafee4b696e3c713194988f94baf0d1467a04afd321d",
+      "source": "drivers_hdf_core/framework/core/common/src/devlite_object_config.c",
+      "source_sha256": "40e74c3baee42e2ee5a1aafee4b696e3c713194988f94baf0d1467a04afd321d",
+      "source_git_blob_sha1": "8be58a208403c8b712ee141eb39461dadf78217e",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/src/devmgr_service_start.c",
+      "bytes": 4710,
+      "sha256": "e73e8b130d449c2cb6fe1d92b21d44dcf47adde81fd7cf731d2e21fb1cbe39aa",
+      "source": "drivers_hdf_core/framework/core/common/src/devmgr_service_start.c",
+      "source_sha256": "8e98cbf764ea3d0b400c1b0f0c279d5942a44a1dcf52905df0a065fee996aa6f",
+      "source_git_blob_sha1": "e789fe5d7786d70455ed374e08e382c8e10fc357",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/src/hdf_attribute.c",
+      "bytes": 8698,
+      "sha256": "99f74ce2468052a2e11383c1c4573a1ec82436f9bc7998575be53a23402e4128",
+      "source": "drivers_hdf_core/framework/core/common/src/hdf_attribute.c",
+      "source_sha256": "7af2af0adb58a280d5b56ad0009970dad1bf1b18643bcb3a7600d9449f9d1ee9",
+      "source_git_blob_sha1": "774144b762acacd31868012c615941850f1cbceb",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/src/hdf_device_node_ext.c",
+      "bytes": 4625,
+      "sha256": "41141d9722f0f142a480a66d34dcb3c0ecbb58e205cfc13baaf396bd2ad643b8",
+      "source": "drivers_hdf_core/framework/core/common/src/hdf_device_node_ext.c",
+      "source_sha256": "41141d9722f0f142a480a66d34dcb3c0ecbb58e205cfc13baaf396bd2ad643b8",
+      "source_git_blob_sha1": "4a9c15c6dd4135c80b4d51bc8ee60b8ed2fd22e3",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/devhost_service.h",
+      "bytes": 1356,
+      "sha256": "161bad7f2518a2fa18403f3ad9f7e6202044823ed26ae08f8a86cdcc138276b9",
+      "source": "drivers_hdf_core/framework/core/host/include/devhost_service.h",
+      "source_sha256": "161bad7f2518a2fa18403f3ad9f7e6202044823ed26ae08f8a86cdcc138276b9",
+      "source_git_blob_sha1": "a7e20757f345c0a8e6093490cdbfae3e5532e23e",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/devmgr_service_clnt.h",
+      "bytes": 971,
+      "sha256": "09730943c0461f6523d919291e68c877eec8e0ed7a382797e2bfe02bd9d92591",
+      "source": "drivers_hdf_core/framework/core/host/include/devmgr_service_clnt.h",
+      "source_sha256": "09730943c0461f6523d919291e68c877eec8e0ed7a382797e2bfe02bd9d92591",
+      "source_git_blob_sha1": "a8a4a4070ca46e89cadf06231d054553a4e2e1cd",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/devsvc_manager_clnt.h",
+      "bytes": 1128,
+      "sha256": "d17d8529608ce0c19fb8d492c41e5cbd2462b0b64bb8acf1bd6fc636f14bcca7",
+      "source": "drivers_hdf_core/framework/core/host/include/devsvc_manager_clnt.h",
+      "source_sha256": "d17d8529608ce0c19fb8d492c41e5cbd2462b0b64bb8acf1bd6fc636f14bcca7",
+      "source_git_blob_sha1": "91a6f68d9e1b11e99615559439b32febd32d2d64",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_device_token.h",
+      "bytes": 731,
+      "sha256": "6b9afa6db73ceb1b0e7d3a99b30da08098096130ba864bd1c926a6e45595d1e9",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_device_token.h",
+      "source_sha256": "6b9afa6db73ceb1b0e7d3a99b30da08098096130ba864bd1c926a6e45595d1e9",
+      "source_git_blob_sha1": "65cd0d7b021d611828d5e3b6c471113aec086fd8",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_driver_loader.h",
+      "bytes": 1168,
+      "sha256": "b74503a5358d7680b0dda48ad8135ca56f393ef7ce6869717f9c9da378484f57",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_driver_loader.h",
+      "source_sha256": "b74503a5358d7680b0dda48ad8135ca56f393ef7ce6869717f9c9da378484f57",
+      "source_git_blob_sha1": "e22d29c2eea55a9678dd6fac6e3b9f4edbc93811",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_observer_record.h",
+      "bytes": 1142,
+      "sha256": "e453971365bbbbfb935e74b67771b8ce6f4ce97985f94c82fd45a4b09083ef26",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_observer_record.h",
+      "source_sha256": "e453971365bbbbfb935e74b67771b8ce6f4ce97985f94c82fd45a4b09083ef26",
+      "source_git_blob_sha1": "0c3b5c98133b778b2094855bb5f57e371c28e6c1",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_pm_reg.h",
+      "bytes": 451,
+      "sha256": "a9889383680102776c40850bc877e0df6b6c564d3e2543af25252aff1faab00a",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_pm_reg.h",
+      "source_sha256": "a9889383680102776c40850bc877e0df6b6c564d3e2543af25252aff1faab00a",
+      "source_git_blob_sha1": "f065a46732ed03fc4365c405c483f380de25ab97",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_power_manager.h",
+      "bytes": 928,
+      "sha256": "927bf956adb0ad6c765412097a0f6fc9f3bf1931b21bfd0dc1de5982cf491c4f",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_power_manager.h",
+      "source_sha256": "927bf956adb0ad6c765412097a0f6fc9f3bf1931b21bfd0dc1de5982cf491c4f",
+      "source_git_blob_sha1": "d41eb5662be248a067ca8e0977af66862676e7e0",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_service_observer.h",
+      "bytes": 1106,
+      "sha256": "ce886f9c7cae8a301b60f2c045c5bdb91fc821aa953dac076095bc38d60e2270",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_service_observer.h",
+      "source_sha256": "ce886f9c7cae8a301b60f2c045c5bdb91fc821aa953dac076095bc38d60e2270",
+      "source_git_blob_sha1": "93eab72eeaf1a9cebfb1e18d0ffe58ca02be88b7",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/hdf_service_subscriber.h",
+      "bytes": 905,
+      "sha256": "a00edf7f309b2e6e0f629600f915c2122bcf2b6f979fdcca3e0b0afaef0478a9",
+      "source": "drivers_hdf_core/framework/core/host/include/hdf_service_subscriber.h",
+      "source_sha256": "a00edf7f309b2e6e0f629600f915c2122bcf2b6f979fdcca3e0b0afaef0478a9",
+      "source_git_blob_sha1": "29ba7477ba7a107bf0905e03f90f4e5db7003c98",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/include/power_state_token.h",
+      "bytes": 931,
+      "sha256": "bb662caa697b6a8aa823b384fe26449ca4975da7b5a28f7f8b6edfb01b31bfa0",
+      "source": "drivers_hdf_core/framework/core/host/include/power_state_token.h",
+      "source_sha256": "5cc38fd55f513c51817657502caea866148a1929b25692d03d9a4a0d67c54afe",
+      "source_git_blob_sha1": "327564494f3065dd59814ac7db4a2020677f2868",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/devhost_service.c",
+      "bytes": 9758,
+      "sha256": "dd04c0c1900246ac1c9cd4a3427b9f6b6369dde5daba2fe6a54a722f25a7304f",
+      "source": "drivers_hdf_core/framework/core/host/src/devhost_service.c",
+      "source_sha256": "dd04c0c1900246ac1c9cd4a3427b9f6b6369dde5daba2fe6a54a722f25a7304f",
+      "source_git_blob_sha1": "543835580652c407d1c85214be6cffba0429e972",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/devmgr_service_clnt.c",
+      "bytes": 2781,
+      "sha256": "1e0fcb79f15f5ba9891698d6d557e17b9ef75a5ddfecf887ff759b096831eee6",
+      "source": "drivers_hdf_core/framework/core/host/src/devmgr_service_clnt.c",
+      "source_sha256": "1e0fcb79f15f5ba9891698d6d557e17b9ef75a5ddfecf887ff759b096831eee6",
+      "source_git_blob_sha1": "a8482e07a1a3e633c5a5e04fcda92fcfc9c206dd",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/devsvc_manager_clnt.c",
+      "bytes": 5818,
+      "sha256": "66da0fe0ba37ebee1c6e206723262e969715c66b3d3d8da8e3ea7e4f1317cef6",
+      "source": "drivers_hdf_core/framework/core/host/src/devsvc_manager_clnt.c",
+      "source_sha256": "2b49a85df490aaa9f33e52c3a2772478c5e50c29ac5be601bea0cd836e31e18b",
+      "source_git_blob_sha1": "863cb890d6c7d9ad1745e0a2e42b8706d1978485",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_device.c",
+      "bytes": 6209,
+      "sha256": "6243a02503e2e6c8fb01aa1f668f1b37457e7c4c63e09d806a8fb28085cc7aa2",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_device.c",
+      "source_sha256": "6243a02503e2e6c8fb01aa1f668f1b37457e7c4c63e09d806a8fb28085cc7aa2",
+      "source_git_blob_sha1": "1765ac6c8d4e0249f4d4b5f8153258e735891ff7",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_device_node.c",
+      "bytes": 9750,
+      "sha256": "bacfed7548a35bf639bc0d56e7cfc4195f8248a68fa60f7a8fff8de4ce0b219c",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_device_node.c",
+      "source_sha256": "bacfed7548a35bf639bc0d56e7cfc4195f8248a68fa60f7a8fff8de4ce0b219c",
+      "source_git_blob_sha1": "f32045bf1aea9e646697bff39542dde3b26d08c1",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_device_object.c",
+      "bytes": 12351,
+      "sha256": "f742da6e5f0a9477b3d5207e9de08f6030a7178337645c905ed884bbd3f45b81",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_device_object.c",
+      "source_sha256": "a5efd995c5e9689b66e77c3381f4d1b042b09e6548b797a54da35c3189bfacda",
+      "source_git_blob_sha1": "1ae06215a47cfa54471ad4e5e8c1377e01c587e5",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_device_token.c",
+      "bytes": 1367,
+      "sha256": "bc3d824a4cc298ac4484b54630a649e804f9f46492cfa740fc90a63d06e0d7b3",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_device_token.c",
+      "source_sha256": "781859764223fd400e23c2db85ec0ce9e594de3c4a95f89e1b6cfe93c7a191ff",
+      "source_git_blob_sha1": "5284051b6d66c56c44849b2ef66913265bee3c37",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_driver_loader.c",
+      "bytes": 2481,
+      "sha256": "b32995d347e07ac0cfc25f6a5498f9555dfdcd85aee12ec47d46ee44653af5be",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_driver_loader.c",
+      "source_sha256": "b32995d347e07ac0cfc25f6a5498f9555dfdcd85aee12ec47d46ee44653af5be",
+      "source_git_blob_sha1": "e8c55456914147b80a09e5ecb418f22d89acae9c",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_observer_record.c",
+      "bytes": 3253,
+      "sha256": "0e81bc5f7f1567e4575411f28a6dfa0f9d859356518340d26e158c2e755e0921",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_observer_record.c",
+      "source_sha256": "134a0b9413344648292a74b63b75299a67f11717fd07bfcbd3ff103b0ffe1e79",
+      "source_git_blob_sha1": "73e720622b5d82e01c52d6b82728349c4250f20d",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_power_manager.c",
+      "bytes": 2936,
+      "sha256": "a3883b5b4f7f64ceb44598635c1f51baed0360912c42f8bcea280cca55d42d6c",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_power_manager.c",
+      "source_sha256": "c764fc27bbaeb2a478f197b486926c38c758612ada884e7bb7c4db1ea6fe92bc",
+      "source_git_blob_sha1": "a1bcf64623048219a7d84cada9250ad90a8c5370",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_service_observer.c",
+      "bytes": 5190,
+      "sha256": "936d2631faaa357902e0c422bf79cd73d5880820f6720692db5ff8ac532fb072",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_service_observer.c",
+      "source_sha256": "936d2631faaa357902e0c422bf79cd73d5880820f6720692db5ff8ac532fb072",
+      "source_git_blob_sha1": "a767a1304245f79dfbf7725b7d13d4919d85b84b",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/hdf_service_subscriber.c",
+      "bytes": 1230,
+      "sha256": "53903ea63e97d4aff01aa0007811e77b02ac2db1f31fa3f9256eab03d018191a",
+      "source": "drivers_hdf_core/framework/core/host/src/hdf_service_subscriber.c",
+      "source_sha256": "53903ea63e97d4aff01aa0007811e77b02ac2db1f31fa3f9256eab03d018191a",
+      "source_git_blob_sha1": "6aa3ffd2a9a0731cea6079993778ed95f18338b4",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/host/src/power_state_token.c",
+      "bytes": 5662,
+      "sha256": "76ac019ee18e7e5c19109c1ad61280ecd9097a36a19eef3b419272dcb69d1bf1",
+      "source": "drivers_hdf_core/framework/core/host/src/power_state_token.c",
+      "source_sha256": "76ac019ee18e7e5c19109c1ad61280ecd9097a36a19eef3b419272dcb69d1bf1",
+      "source_git_blob_sha1": "f3c2d43ba41cb8a75394a340d25c0d9a1e54341c",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/devhost_service_clnt.h",
+      "bytes": 1153,
+      "sha256": "f33b94561b8a05e4561cc41b800c4f00829f65a76d7ba3357243e1d3cd36e3f0",
+      "source": "drivers_hdf_core/framework/core/manager/include/devhost_service_clnt.h",
+      "source_sha256": "f33b94561b8a05e4561cc41b800c4f00829f65a76d7ba3357243e1d3cd36e3f0",
+      "source_git_blob_sha1": "6416755e6d6f31747273eb1a012ea92465efa5bb",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/device_token_clnt.h",
+      "bytes": 780,
+      "sha256": "f417a6fb444d25c2a5f23986b460f9cb66d32e8cf306eb7a5548a3ab73f033a0",
+      "source": "drivers_hdf_core/framework/core/manager/include/device_token_clnt.h",
+      "source_sha256": "f417a6fb444d25c2a5f23986b460f9cb66d32e8cf306eb7a5548a3ab73f033a0",
+      "source_git_blob_sha1": "73dd390727350ade4ceb8b8291a58e9f2e36a02d",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/devmgr_service.h",
+      "bytes": 900,
+      "sha256": "83a624dff8ffa3664d4a690666ddec8a465df61963598b55ea7a6bee797fe139",
+      "source": "drivers_hdf_core/framework/core/manager/include/devmgr_service.h",
+      "source_sha256": "83a624dff8ffa3664d4a690666ddec8a465df61963598b55ea7a6bee797fe139",
+      "source_git_blob_sha1": "d45bac619b822f5b22a031424530dbe0f4b0730d",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/devsvc_listener_holder.h",
+      "bytes": 999,
+      "sha256": "da48353e5e81cfb78f7aa905a71fed0a5393d9eb1f79d31bdf28e84486b197f2",
+      "source": "drivers_hdf_core/framework/core/manager/include/devsvc_listener_holder.h",
+      "source_sha256": "da48353e5e81cfb78f7aa905a71fed0a5393d9eb1f79d31bdf28e84486b197f2",
+      "source_git_blob_sha1": "d2557a28380af33597bb87d6598d3f8094593700",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/devsvc_manager.h",
+      "bytes": 1652,
+      "sha256": "0df0ab1b74aecc86f51d218ca55894cc3e9ca2c3ef2baeea68267024cc15a309",
+      "source": "drivers_hdf_core/framework/core/manager/include/devsvc_manager.h",
+      "source_sha256": "0df0ab1b74aecc86f51d218ca55894cc3e9ca2c3ef2baeea68267024cc15a309",
+      "source_git_blob_sha1": "20077aecc1fecf1f213f555d88b339a2afdec562",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/devsvc_manager_ext.h",
+      "bytes": 467,
+      "sha256": "752d6c275812b89a2bf2da8a5dfbbd5eb59fc6a95a56379ae5f8e47cd5fcb553",
+      "source": "drivers_hdf_core/framework/core/manager/include/devsvc_manager_ext.h",
+      "source_sha256": "f8ae1b56eb5cabc6a4b771e9da8d5242e1029dbb48030b05253c1a89b8dc42ca",
+      "source_git_blob_sha1": "262b9e50494dc7542b2cfcb28285d8de8f241345",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/hdf_driver_installer.h",
+      "bytes": 716,
+      "sha256": "ec4a8f7e151a558dd646a0151a038925035e1702c80faeaebe4ec9fe27537e56",
+      "source": "drivers_hdf_core/framework/core/manager/include/hdf_driver_installer.h",
+      "source_sha256": "ec4a8f7e151a558dd646a0151a038925035e1702c80faeaebe4ec9fe27537e56",
+      "source_git_blob_sha1": "1d236d06ab2dc4e1f212fc0eca231ffe5c5a3f95",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/hdf_host_info.h",
+      "bytes": 647,
+      "sha256": "17ac3afc225452655d0dfa050a8cc49034565c042ee54aa75efb9ce4c1a60112",
+      "source": "drivers_hdf_core/framework/core/manager/include/hdf_host_info.h",
+      "source_sha256": "17ac3afc225452655d0dfa050a8cc49034565c042ee54aa75efb9ce4c1a60112",
+      "source_git_blob_sha1": "a607e4129880cda43c834c06f4baa96e3d5ed1a7",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/include/power_state_token_clnt.h",
+      "bytes": 719,
+      "sha256": "643beb7fc21e39be46c160e6b787affce860633c7bd3584491d2e767fe6305ed",
+      "source": "drivers_hdf_core/framework/core/manager/include/power_state_token_clnt.h",
+      "source_sha256": "f66348676b030c5b1507f9899279fb5d72681b9497cef851c113fa458a62b51a",
+      "source_git_blob_sha1": "64c2885abf6c1a9032444fc42bd5893f10f468eb",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devhost_service_clnt.c",
+      "bytes": 4062,
+      "sha256": "508f4e187a3f27e2808d879d43706b71f7439050d6ca8ce1e7db40d7eecee08d",
+      "source": "drivers_hdf_core/framework/core/manager/src/devhost_service_clnt.c",
+      "source_sha256": "285e387ac1d2b4aded611404dbbfbb9aaa843208522c0ca971093b7d3902043e",
+      "source_git_blob_sha1": "421cbbd389d7699ad6558cb6a9d2f285d08cded0",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/device_token_clnt.c",
+      "bytes": 1400,
+      "sha256": "4f1c24baa915e72ff76bd9fc1bef57fe38a2363db790972048105cedd535c74b",
+      "source": "drivers_hdf_core/framework/core/manager/src/device_token_clnt.c",
+      "source_sha256": "4f1c24baa915e72ff76bd9fc1bef57fe38a2363db790972048105cedd535c74b",
+      "source_git_blob_sha1": "86cb20bf0ecc889f0da4c76c04f9f295c073524c",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devmgr_service.c",
+      "bytes": 22002,
+      "sha256": "279de09521094136ac3a67ef5b474c1871566e39f9dc354e75cc8c56e461d16d",
+      "source": "drivers_hdf_core/framework/core/manager/src/devmgr_service.c",
+      "source_sha256": "279de09521094136ac3a67ef5b474c1871566e39f9dc354e75cc8c56e461d16d",
+      "source_git_blob_sha1": "25416bd2dfbf340ad3a069bcb453aa39e58ae260",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager.c",
+      "bytes": 16694,
+      "sha256": "b2d5a00397f5776776321918a0443686201f67ba8e8227faa6041dc2183b217f",
+      "source": "drivers_hdf_core/framework/core/manager/src/devsvc_manager.c",
+      "source_sha256": "b2d5a00397f5776776321918a0443686201f67ba8e8227faa6041dc2183b217f",
+      "source_git_blob_sha1": "cf5de160d59164480f3d59a8a811e1fe3bbeeb07",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "bytes": 6360,
+      "sha256": "554a3705bb410296e5f532ee934a66e3a09dc0d6ee7ea5833763a4ba4d2d1be9",
+      "source": "drivers_hdf_core/framework/core/manager/src/devsvc_manager_ext.c",
+      "source_sha256": "554a3705bb410296e5f532ee934a66e3a09dc0d6ee7ea5833763a4ba4d2d1be9",
+      "source_git_blob_sha1": "195cb1983a0fe4a0c6ddedc41c142f5370416cc5",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/driver_manager.c",
+      "bytes": 3644,
+      "sha256": "f9dac3785190d4f6bc69016e4634038756c3369b569626c70d9148f5d49cc9bf",
+      "source": "drivers_hdf_core/framework/core/manager/src/driver_manager.c",
+      "source_sha256": "f9dac3785190d4f6bc69016e4634038756c3369b569626c70d9148f5d49cc9bf",
+      "source_git_blob_sha1": "bb6835586b00728c58321a6ad833cc368ac87cb0",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/hdf_driver_installer.c",
+      "bytes": 1874,
+      "sha256": "e868d806eb23766848d67676954c1159587bee49e1b14cb073bd1e16447b1404",
+      "source": "drivers_hdf_core/framework/core/manager/src/hdf_driver_installer.c",
+      "source_sha256": "72237f2dd69b39b4ecb113666dc11fdacdb440e8863392984b232a638ef9b153",
+      "source_git_blob_sha1": "f03fb05c310828826ea63ddcfc6326dd249f8573",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/hdf_host_info.c",
+      "bytes": 766,
+      "sha256": "9694978829a98726d4afc19e9954d4bb4f9d86e8de3563cb5605077b821e3bb1",
+      "source": "drivers_hdf_core/framework/core/manager/src/hdf_host_info.c",
+      "source_sha256": "99f9a8df15c1bda1072a010d9acc355ff32b99703edb2cc969b41be32962cf37",
+      "source_git_blob_sha1": "2cc8271705955bc93f7aeb667447f5e4b9421518",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/power_state_token_clnt.c",
+      "bytes": 1017,
+      "sha256": "17b7c1a684173bdf362f505799f89fc22c7dd6037772222f5a20d26357cfb1b2",
+      "source": "drivers_hdf_core/framework/core/manager/src/power_state_token_clnt.c",
+      "source_sha256": "17b7c1a684173bdf362f505799f89fc22c7dd6037772222f5a20d26357cfb1b2",
+      "source_git_blob_sha1": "7bf1abd4af789b457a7879781b08db08dd5076fa",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/servstat_listener_holder.c",
+      "bytes": 4138,
+      "sha256": "0985737b3d63f485a0a02f20191066f787cda63f3ff4bfe6122a38ab0cc99623",
+      "source": "drivers_hdf_core/framework/core/manager/src/servstat_listener_holder.c",
+      "source_sha256": "9f036c9196fde8e0db61bc81a190fd54dfd25b26baa761eaed334b0db4a59fcf",
+      "source_git_blob_sha1": "d7df5bee876e6d07b9c0d11719d7e3075423600c",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/devhost_service_if.h",
+      "bytes": 910,
+      "sha256": "2bec87a5e5149cd2bf9ba74b1a4cf89fc7200963e46074d17ff03c79a7d069d7",
+      "source": "drivers_hdf_core/framework/core/shared/include/devhost_service_if.h",
+      "source_sha256": "2bec87a5e5149cd2bf9ba74b1a4cf89fc7200963e46074d17ff03c79a7d069d7",
+      "source_git_blob_sha1": "6b89470637f328119dfbda061449692a259d0f8d",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/device_token_if.h",
+      "bytes": 517,
+      "sha256": "9f4fdd27fea6673590b5a6653b18e7eca16219756657e878af389103b7b21959",
+      "source": "drivers_hdf_core/framework/core/shared/include/device_token_if.h",
+      "source_sha256": "9f4fdd27fea6673590b5a6653b18e7eca16219756657e878af389103b7b21959",
+      "source_git_blob_sha1": "1a6f9dfe6e515a8d8a92385ff7b4ca62c799b32e",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/devmgr_service_if.h",
+      "bytes": 1251,
+      "sha256": "b4f6b075798fcb38f671d82ed584004b74bb9b39c9a5eb02dc7aa819c7a5ab44",
+      "source": "drivers_hdf_core/framework/core/shared/include/devmgr_service_if.h",
+      "source_sha256": "b4f6b075798fcb38f671d82ed584004b74bb9b39c9a5eb02dc7aa819c7a5ab44",
+      "source_git_blob_sha1": "21dcb4d78b8f151140eb76369f74ddef4f326671",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/devsvc_manager_if.h",
+      "bytes": 1553,
+      "sha256": "0d80caa4d9529c5714fa8ac3905e55743783660cca83681853b6876f7c793f1b",
+      "source": "drivers_hdf_core/framework/core/shared/include/devsvc_manager_if.h",
+      "source_sha256": "0d80caa4d9529c5714fa8ac3905e55743783660cca83681853b6876f7c793f1b",
+      "source_git_blob_sha1": "1b6e3f567561a4077f527d4a5d24dbac32249645",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/hdf_attribute_manager.h",
+      "bytes": 611,
+      "sha256": "14a440ecaede433409b0ad6a37a12d50c8597ed426a5788e73d321ecfed5441d",
+      "source": "drivers_hdf_core/framework/core/shared/include/hdf_attribute_manager.h",
+      "source_sha256": "14a440ecaede433409b0ad6a37a12d50c8597ed426a5788e73d321ecfed5441d",
+      "source_git_blob_sha1": "33dab105a68befe49702895ea4c42c71e7ae3e62",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/hdf_object_manager.h",
+      "bytes": 1113,
+      "sha256": "d3c01aaaa3e68da8b79831c993944273b56a9f9a73135c2f02a5bd63434db8c9",
+      "source": "drivers_hdf_core/framework/core/shared/include/hdf_object_manager.h",
+      "source_sha256": "d3c01aaaa3e68da8b79831c993944273b56a9f9a73135c2f02a5bd63434db8c9",
+      "source_git_blob_sha1": "584e7311a1a99729d3fb9e24b0257f8cc46fd6c6",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/hdf_power_state.h",
+      "bytes": 718,
+      "sha256": "c3dbce8d16638fc966f5120b3207790197fe0fd47ccbb7d39f585393fb4aa2b2",
+      "source": "drivers_hdf_core/framework/core/shared/include/hdf_power_state.h",
+      "source_sha256": "c302da463a5757f16571903cca47832e7e171ee3a66f463457b014fd360e3244",
+      "source_git_blob_sha1": "d1055711319434642872863cb6ff434160740e4d",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/hdf_service_info.h",
+      "bytes": 844,
+      "sha256": "9f261168b6d1e6a9690fd62f2e7da99e6ee597e2e30e79e8ff4d468237a1afec",
+      "source": "drivers_hdf_core/framework/core/shared/include/hdf_service_info.h",
+      "source_sha256": "4366913ffd03853b201b52fc89765b773534d4dfe0658fbf95e3f0f527ce7ccb",
+      "source_git_blob_sha1": "dbbbbb44e351b8571b2c44b023a77c1ad9cc5800",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/hdf_service_record.h",
+      "bytes": 737,
+      "sha256": "01bce81ccadca77d6a8b3a6a556131c8a6dc8d7f01c92208332776c865ec2c76",
+      "source": "drivers_hdf_core/framework/core/shared/include/hdf_service_record.h",
+      "source_sha256": "0aca2caafb0f3eb059d6d37b76b94505582d704399584cb4c501be73b9621927",
+      "source_git_blob_sha1": "d2e6111dbd2d6f65ce045b9a7f6d72231a9861f5",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/hdf_service_status_inner.h",
+      "bytes": 780,
+      "sha256": "8ed4f4584625ef334760174c2ee9140f027594f8e20b483ea7ea02a998ac977f",
+      "source": "drivers_hdf_core/framework/core/shared/include/hdf_service_status_inner.h",
+      "source_sha256": "30309e3966fbd7f47967c46e622725c0626679da31929db4612a188b71647f64",
+      "source_git_blob_sha1": "a04bbc479bcd8e451bf8c47e9d43b8087560c480",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/include/power_state_token_if.h",
+      "bytes": 777,
+      "sha256": "df0211c97c7be51312be85b28294a3299232568cadf26a5f02b302a1db8d28e9",
+      "source": "drivers_hdf_core/framework/core/shared/include/power_state_token_if.h",
+      "source_sha256": "25bbe633b7eccd56a0281662927fcbecb12dc3749a820f2468fb409b482e320b",
+      "source_git_blob_sha1": "c1af0b70ed5b38066a95dea16034753bf2e694cb",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/src/hdf_device_info.c",
+      "bytes": 1646,
+      "sha256": "eb683dd417922e28e6559df62f213eef30790a67746fb8d9b42003ca86418153",
+      "source": "drivers_hdf_core/framework/core/shared/src/hdf_device_info.c",
+      "source_sha256": "c89caa08840ba9797b68694f83d37cc553502fe3e4e4eb624091fa501e3b0d5d",
+      "source_git_blob_sha1": "ceb942058e1e116609128ec9a1343be54c34fe74",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/src/hdf_io_service.c",
+      "bytes": 1230,
+      "sha256": "312cbf906ee8282ad09e57b97efe773ce34cb4065c6f3ebec01ca7d66f53f3de",
+      "source": "drivers_hdf_core/framework/core/shared/src/hdf_io_service.c",
+      "source_sha256": "312cbf906ee8282ad09e57b97efe773ce34cb4065c6f3ebec01ca7d66f53f3de",
+      "source_git_blob_sha1": "65e10c12a016b2afdb43fa376c9176cad24fd7be",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/src/hdf_object_manager.c",
+      "bytes": 1057,
+      "sha256": "a828efbc3c7cc7e730646fc930ba95ddc8fc813795ea269dc83814c6abe33baa",
+      "source": "drivers_hdf_core/framework/core/shared/src/hdf_object_manager.c",
+      "source_sha256": "97e92c4b55797cde849af53e8987a005792bf6e9f26c6c8fc1b692071dbd9391",
+      "source_git_blob_sha1": "ee90d1ff2c2c88d4194f18c402a841b3d900c495",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/src/hdf_service_record.c",
+      "bytes": 700,
+      "sha256": "c5167675ad3b4df5990c778e1653b3f4842095aacffa3b48e205a78b1c4442f7",
+      "source": "drivers_hdf_core/framework/core/shared/src/hdf_service_record.c",
+      "source_sha256": "7c3442705c1e4e93db96a45e3a7493d34dd7c046713ecb1b69e00285b949e752",
+      "source_git_blob_sha1": "2a1577b57e7908d15a2a202c6284b951f5cf8018",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/core/shared/src/service_status.c",
+      "bytes": 1707,
+      "sha256": "1ad9c7590682f34c5b0a30579cb4a1a2bc23dd6e3ec8c31ae67f0592ab594a64",
+      "source": "drivers_hdf_core/framework/core/shared/src/service_status.c",
+      "source_sha256": "1ad9c7590682f34c5b0a30579cb4a1a2bc23dd6e3ec8c31ae67f0592ab594a64",
+      "source_git_blob_sha1": "1f02323c88bcdf97750e4093b43cb9452a5c8b41",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/include/osal/osal_cdev.h",
+      "bytes": 1486,
+      "sha256": "a4d857ff184d116beea4fccd12a969538c9187f53ddb71f3909c6e343369c4ce",
+      "source": "drivers_hdf_core/framework/include/osal/osal_cdev.h",
+      "source_sha256": "a4d857ff184d116beea4fccd12a969538c9187f53ddb71f3909c6e343369c4ce",
+      "source_git_blob_sha1": "ac1d67d74f7d3557cffc059e29192f201f90de83",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/include/osal/osal_file.h",
+      "bytes": 5679,
+      "sha256": "bb539fec01a850c664bbcad4d59417f42ba7b2bc95d9432c8e5083fd9bf57cc4",
+      "source": "drivers_hdf_core/framework/include/osal/osal_file.h",
+      "source_sha256": "bb539fec01a850c664bbcad4d59417f42ba7b2bc95d9432c8e5083fd9bf57cc4",
+      "source_git_blob_sha1": "482e56dfebf6d4dbd95a6787a2d1109ede868de7",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/include/utils/hdf_workqueue.h",
+      "bytes": 7629,
+      "sha256": "ddf559a95e33206f676878f813c8f3993b1fd2575957fc871780713ffbb1aad3",
+      "source": "drivers_hdf_core/framework/include/utils/hdf_workqueue.h",
+      "source_sha256": "ddf559a95e33206f676878f813c8f3993b1fd2575957fc871780713ffbb1aad3",
+      "source_git_blob_sha1": "731a2268de59ea987ca8521f972b80ab4938bc86",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/include/hcs_blob_if.h",
+      "bytes": 2688,
+      "sha256": "6a629516efb0a25a3748f4eb675da7d1d7e7f11e5cb2100acf4fc0e06ac69d3c",
+      "source": "drivers_hdf_core/framework/utils/include/hcs_blob_if.h",
+      "source_sha256": "5f1a65679cbceed577dc20037334319ed0fcf05ea02bee213a4aafe13ffdf0d8",
+      "source_git_blob_sha1": "c6bb663382f66c9f64d76bc5bbd0033f1dae6fdd",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/include/hcs_parser.h",
+      "bytes": 447,
+      "sha256": "a34409b4fb63073a110bc3bbbda8b2cb4909120ab83c7a78f55b0318d3c88fd9",
+      "source": "drivers_hdf_core/framework/utils/include/hcs_parser.h",
+      "source_sha256": "ba9d0c605cb6d2a96285c7b56adc73838c2ea81965a569af8a4573d17b7d3214",
+      "source_git_blob_sha1": "a20e26ba46a2c44960fceace9ba6da34d4584cf6",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/include/hdf_sbuf_impl.h",
+      "bytes": 3426,
+      "sha256": "91041c66b3197abb17b2a08b57d1523c90fb709be97b421f5a7e78fa9f113af8",
+      "source": "drivers_hdf_core/framework/utils/include/hdf_sbuf_impl.h",
+      "source_sha256": "91041c66b3197abb17b2a08b57d1523c90fb709be97b421f5a7e78fa9f113af8",
+      "source_git_blob_sha1": "dfdec5f40bccd91e62e33031be6db874c78b27cb",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/include/hdf_task_queue.h",
+      "bytes": 997,
+      "sha256": "6661333bcb4721e0802694dd1c9060146fcd31620e0eb1a58d6b3b3713a75db7",
+      "source": "drivers_hdf_core/framework/utils/include/hdf_task_queue.h",
+      "source_sha256": "6661333bcb4721e0802694dd1c9060146fcd31620e0eb1a58d6b3b3713a75db7",
+      "source_git_blob_sha1": "10b0f5ed50dd0becc0dc75777f76b22d567201a1",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/device_resource_if.c",
+      "bytes": 2129,
+      "sha256": "0f9816ab83643b3d1920efdc6efb98eaf067229cfc4a4c62f43f3033851b9e46",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/device_resource_if.c",
+      "source_sha256": "0f9816ab83643b3d1920efdc6efb98eaf067229cfc4a4c62f43f3033851b9e46",
+      "source_git_blob_sha1": "f54c48fe194db9d478f96b793a9f9a8c91e49034",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/hcs_blob_if.c",
+      "bytes": 6492,
+      "sha256": "2c6ceeb01be6f49fc8b8e62275fc09ab104cba1688868434ec6150207a84a20a",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/hcs_blob_if.c",
+      "source_sha256": "2c6ceeb01be6f49fc8b8e62275fc09ab104cba1688868434ec6150207a84a20a",
+      "source_git_blob_sha1": "e645c3265eb567f8d6a1303db76009cece0e45d9",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/hcs_buildin_parser.c",
+      "bytes": 1357,
+      "sha256": "4b7c4a6c85420ad6c8b662f119bd59a69f12d2a68f361a18c7b97c95f0da31dc",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/hcs_buildin_parser.c",
+      "source_sha256": "96ed4050ce288b52e4a03078040e0b96c4a54056892fb2756cc33c5e44a695e3",
+      "source_git_blob_sha1": "25f7094d4e43f77bda4469d63e60ebfc6fe3b5b5",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/hcs_generate_tree.c",
+      "bytes": 5792,
+      "sha256": "bf107e829f8c7bf852617aa40becaa4ce7e49ae0dd1bb5e4df053c9a089f091d",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/hcs_generate_tree.c",
+      "source_sha256": "bf107e829f8c7bf852617aa40becaa4ce7e49ae0dd1bb5e4df053c9a089f091d",
+      "source_git_blob_sha1": "2c91e872cf011073a2c9a60801b0f16c70063935",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/hcs_generate_tree.h",
+      "bytes": 669,
+      "sha256": "5d4d8e6425d1bf5da8e460eeb186bd03182d78e0ae9f83aa041086aec03b6f81",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/hcs_generate_tree.h",
+      "source_sha256": "9d4b42764a59a8e18645c7e96b470b15269f044de6e2033578a24c8043bd8d72",
+      "source_git_blob_sha1": "d56bbcd7f8b5adb0b4777d3e9c92f44b4002c81a",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/hcs_parser.c",
+      "bytes": 1562,
+      "sha256": "38342332c0c0fb8b356ca802ab605cb9bc2f9f18a9c821ecfd03e811bbd1f366",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/hcs_parser.c",
+      "source_sha256": "54d9d0e06e4388f578b3d348a35915ad806049d18fa7175bd3e29837edfbf2a3",
+      "source_git_blob_sha1": "5cfe88d8cfdebcf8e942e92479608ddc3e57b043",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hcs_parser/hcs_tree_if.c",
+      "bytes": 15961,
+      "sha256": "fad84aac9b5e4f332a3e91ef53b437e69a7b5ecec8e6f7ed0a69108fac6d12ab",
+      "source": "drivers_hdf_core/framework/utils/src/hcs_parser/hcs_tree_if.c",
+      "source_sha256": "fad84aac9b5e4f332a3e91ef53b437e69a7b5ecec8e6f7ed0a69108fac6d12ab",
+      "source_git_blob_sha1": "9513e1597d982ac7cafc41771d36c5a94841cc7a",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_cstring.c",
+      "bytes": 1992,
+      "sha256": "92d7a2de1cc21ffef76b830161deaaf74306b372318263d809f4a9f875db79d7",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_cstring.c",
+      "source_sha256": "92d7a2de1cc21ffef76b830161deaaf74306b372318263d809f4a9f875db79d7",
+      "source_git_blob_sha1": "0db8ea2034f235c4a9c59cc5115be2a46ac64fcd",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_map.c",
+      "bytes": 7146,
+      "sha256": "2d88a9b8663b536bdfbf8c16bf62cf69efb3fa11b5ae9609800f4f27be01780b",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_map.c",
+      "source_sha256": "ff9d1382da9a7a4e87136722998c77a377a6d6e601794e83dc1803feb5cfc741",
+      "source_git_blob_sha1": "99086404bcb15f66cc8b9459a5ef66d0a990d106",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_sbuf.c",
+      "bytes": 16839,
+      "sha256": "cbab68ce965c3700d690bd0e9503f24e41c8793e3e7a639079d8cba24854dcd5",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_sbuf.c",
+      "source_sha256": "cbab68ce965c3700d690bd0e9503f24e41c8793e3e7a639079d8cba24854dcd5",
+      "source_git_blob_sha1": "a0ce97df23e59a402aaf9c8291f0855c0f3bc2ff",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c",
+      "bytes": 16325,
+      "sha256": "292c34c8c0a5f955a8309672d4de23896c005aa06484e89b0d0ee280c8e53cb5",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_sbuf_impl_raw.c",
+      "source_sha256": "1d9a940445e1d1172ad9c0050a543ae6ea8db80b373c2357f07cfae448d3e85e",
+      "source_git_blob_sha1": "dc3696ab210262ea9399633c8062734eeff530ec",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_slist.c",
+      "bytes": 6739,
+      "sha256": "3fe9dd62337a738c90af27db97dbce284d0535ee1ef379c754b8dd5921b522ec",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_slist.c",
+      "source_sha256": "3bd09f558cbe2306949404681f97b9422d94fba93344b60722bd75e8c9d1facd",
+      "source_git_blob_sha1": "e4734cb312deadc414b95feb074429ef5c6e869c",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_sref.c",
+      "bytes": 1789,
+      "sha256": "09667409ab076d48c1d66c2f68aa7ceb71506f4935ef7a7da16e4e5ee9113aad",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_sref.c",
+      "source_sha256": "347eb8387792a945bf22a54b9d6feee4e0f6de8caab0bb2f6e46ba173f2070bc",
+      "source_git_blob_sha1": "cbfe48af752753cf874925768460228678adaf66",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/framework/utils/src/hdf_task_queue.c",
+      "bytes": 5082,
+      "sha256": "bf5059f7edc0963a773579c0c67667ef8e9af82702486c39fef11b736a668a32",
+      "source": "drivers_hdf_core/framework/utils/src/hdf_task_queue.c",
+      "source_sha256": "bf5059f7edc0963a773579c0c67667ef8e9af82702486c39fef11b736a668a32",
+      "source_git_blob_sha1": "9102df8ec1e2accce6b95daf266b1be529fefa20",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/core/hdf_device_class.h",
+      "bytes": 1605,
+      "sha256": "15be78769e810aa0511366a569c40379e2005b8ef148205c6d027e674be5f728",
+      "source": "drivers_hdf_core/interfaces/inner_api/core/hdf_device_class.h",
+      "source_sha256": "15be78769e810aa0511366a569c40379e2005b8ef148205c6d027e674be5f728",
+      "source_git_blob_sha1": "c0f4068dffb542e1018e6b4726b8537ce9ece9b8",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/core/hdf_io_service.h",
+      "bytes": 1997,
+      "sha256": "61700caa81181b05ecbd84ad7110753cb870dc1f419ddf42bd3d4991ed30d1cf",
+      "source": "drivers_hdf_core/interfaces/inner_api/core/hdf_io_service.h",
+      "source_sha256": "02fde9dc91003f6f99278ea4b35cf4aa348b86c966eb447693c5874cdeebce25",
+      "source_git_blob_sha1": "e9c0845d66285f59c21862f8e05af8336b4edac2",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/core/hdf_io_service_if.h",
+      "bytes": 12145,
+      "sha256": "c4e8de2cd158d7cd8f674c695cd1910016617ce25499959ec336f7055a87aafa",
+      "source": "drivers_hdf_core/interfaces/inner_api/core/hdf_io_service_if.h",
+      "source_sha256": "c4e8de2cd158d7cd8f674c695cd1910016617ce25499959ec336f7055a87aafa",
+      "source_git_blob_sha1": "e2abb030e4c56261192053c8ba8e82fbd2a938c3",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/core/hdf_object.h",
+      "bytes": 912,
+      "sha256": "c264a279df2f6ec5964d07518996d6d4cd38d314d4d56de6eb7c938b95dd0108",
+      "source": "drivers_hdf_core/interfaces/inner_api/core/hdf_object.h",
+      "source_sha256": "c264a279df2f6ec5964d07518996d6d4cd38d314d4d56de6eb7c938b95dd0108",
+      "source_git_blob_sha1": "adfbbe729a9f1981d3250373bfa2d7db602bc37a",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/core/hdf_service_status.h",
+      "bytes": 2378,
+      "sha256": "ce1d774c352bd526a9b07cfc06bef41299b957c3bf6397a1b2b52aeb82677c87",
+      "source": "drivers_hdf_core/interfaces/inner_api/core/hdf_service_status.h",
+      "source_sha256": "4a0c5acb21bd4ab97a95e8ca768134ebe711aa55f8e9c67d19130f34a2a8ae38",
+      "source_git_blob_sha1": "68dc4ec5e12ce51b5ec75c076488d2720ec87bd6",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/core/svcmgr_ioservice.h",
+      "bytes": 1032,
+      "sha256": "a29f9e4b3bde2d478126acb8937ac23722fef7054678b76377501665c6f6da4c",
+      "source": "drivers_hdf_core/interfaces/inner_api/core/svcmgr_ioservice.h",
+      "source_sha256": "d1bff701f802ceee2a3c98c899fbfe36c8fd8c61a786a88b4f6846ad65297722",
+      "source_git_blob_sha1": "580c4eb512e24ef32511ff31622fae4def0abb35",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device.h",
+      "bytes": 2353,
+      "sha256": "af8f253ba90d1c94a3602a3ef387631ae58ca6283e39ba64c393733c3e36513d",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_device.h",
+      "source_sha256": "af8f253ba90d1c94a3602a3ef387631ae58ca6283e39ba64c393733c3e36513d",
+      "source_git_blob_sha1": "a4f683ed8ecbfd83097a4a4250f66db3968d7f0f",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+      "bytes": 12887,
+      "sha256": "dc55b835ac676138e1616cd3d0efecd54ac3d0d6d39944519111c7d918d65bdd",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_device_desc.h",
+      "source_sha256": "dc55b835ac676138e1616cd3d0efecd54ac3d0d6d39944519111c7d918d65bdd",
+      "source_git_blob_sha1": "6dc8c3ad3453d54e65561ded0f7b35153a5e0a29",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_info.h",
+      "bytes": 1256,
+      "sha256": "cb43449e56434bec47ada75f5bde5fb3d6412265826f8a99809193fd898ef929",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_device_info.h",
+      "source_sha256": "cb43449e56434bec47ada75f5bde5fb3d6412265826f8a99809193fd898ef929",
+      "source_git_blob_sha1": "4f3aa963732c68537f6bdd88a1f767fc96c22122",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_node.h",
+      "bytes": 2293,
+      "sha256": "06cad38c8643260ce5414506b1843a043e6ee925e036b7d4a76d839f2fa09cb6",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_device_node.h",
+      "source_sha256": "06cad38c8643260ce5414506b1843a043e6ee925e036b7d4a76d839f2fa09cb6",
+      "source_git_blob_sha1": "2fddd64eafc1ef85484744e5a733b45225c3a23d",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_object.h",
+      "bytes": 1319,
+      "sha256": "2f2fc4dd640dc8f5f3c1aec4c123849c64357b88c3ca17afd28f6abba2bb480a",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_device_object.h",
+      "source_sha256": "2f2fc4dd640dc8f5f3c1aec4c123849c64357b88c3ca17afd28f6abba2bb480a",
+      "source_git_blob_sha1": "ed8ded89db90e182f348601d507b151d144fabd0",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_driver.h",
+      "bytes": 886,
+      "sha256": "f065f00b3522927b59376ccdaedcd6d2ad2f8d02bf2f9a874224155e493a839f",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_driver.h",
+      "source_sha256": "31f68cf31f743c8558dda711f23dea1babd51eee759383dad89c161f9bdba63b",
+      "source_git_blob_sha1": "1190e995ae33694bd4baa3f8348eda2f3ff64ced",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_pm.h",
+      "bytes": 1872,
+      "sha256": "b85bc777d184635ab79868f96fd0735cdb257ffb450a3d0f2a58fe60cbe8ea7f",
+      "source": "drivers_hdf_core/interfaces/inner_api/host/shared/hdf_pm.h",
+      "source_sha256": "d6b561136e1350146d9abbbe5433bf9e691e470dfb0fe55bc39168c7443c79b6",
+      "source_git_blob_sha1": "1d54d9f4d52dbbe4a1623442219026f88d035d65",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_atomic.h",
+      "bytes": 4623,
+      "sha256": "f17e355e53d1fec26927953e1d38fa23e444fe5384811b486cae692d6c777124",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_atomic.h",
+      "source_sha256": "f17e355e53d1fec26927953e1d38fa23e444fe5384811b486cae692d6c777124",
+      "source_git_blob_sha1": "63aaeed6fcf26a8d8ddcbb090310c85355fdd61a",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_mem.h",
+      "bytes": 2284,
+      "sha256": "b0dbeff4ead44f13056a83af16e6f6ae0b8ed35103c11c9b957c4d0d3c0010ed",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_mem.h",
+      "source_sha256": "b0dbeff4ead44f13056a83af16e6f6ae0b8ed35103c11c9b957c4d0d3c0010ed",
+      "source_git_blob_sha1": "1c4fa1c3cb4275c71d79dbd13c429e57b591c369",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_mutex.h",
+      "bytes": 3994,
+      "sha256": "9ddfb3401420c522bc8c9849616fef41c792e224538f18fd9417ae1eabcfe012",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_mutex.h",
+      "source_sha256": "9ddfb3401420c522bc8c9849616fef41c792e224538f18fd9417ae1eabcfe012",
+      "source_git_blob_sha1": "17d0366bc9960855e020ca48ad6d69a82222f8cd",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_sem.h",
+      "bytes": 3401,
+      "sha256": "63e907a9be9bf271c3a7937b98834b5e30dd91272c469188e94a2ce9cf919857",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_sem.h",
+      "source_sha256": "63e907a9be9bf271c3a7937b98834b5e30dd91272c469188e94a2ce9cf919857",
+      "source_git_blob_sha1": "eb36b185cb4d200a970fc5b44a401aae88ed8dd0",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_spinlock.h",
+      "bytes": 6089,
+      "sha256": "5aa996f3260f249126f07969fa092dd4bfda858b2a75fd584f0295f05525a3e4",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_spinlock.h",
+      "source_sha256": "5aa996f3260f249126f07969fa092dd4bfda858b2a75fd584f0295f05525a3e4",
+      "source_git_blob_sha1": "4531f8271409ae967f734bfd7fb3cfefd895761b",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_thread.h",
+      "bytes": 5831,
+      "sha256": "9ddee540efbc0dda7daa7d2de3b3d88639bd89eed80599de3fb4433377307622",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_thread.h",
+      "source_sha256": "9ddee540efbc0dda7daa7d2de3b3d88639bd89eed80599de3fb4433377307622",
+      "source_git_blob_sha1": "0ed77ccf61299e974331780611d58aca062d6bed",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/osal/shared/osal_time.h",
+      "bytes": 3880,
+      "sha256": "6f689251123d15aa2d8b0d18e5e31e1fce7dfbcc1c48eaf9a7d18482d08cc6d8",
+      "source": "drivers_hdf_core/interfaces/inner_api/osal/shared/osal_time.h",
+      "source_sha256": "6f689251123d15aa2d8b0d18e5e31e1fce7dfbcc1c48eaf9a7d18482d08cc6d8",
+      "source_git_blob_sha1": "37290924dffa53119e7a7eb817bae0b361c7244e",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/device_resource_if.h",
+      "bytes": 22337,
+      "sha256": "90696cf4ed85de34a95202d1ac21c59748c207937b9c3b8d580be1a6a7a7998c",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/device_resource_if.h",
+      "source_sha256": "90696cf4ed85de34a95202d1ac21c59748c207937b9c3b8d580be1a6a7a7998c",
+      "source_git_blob_sha1": "4775bd84aa719a6cdec91a208b3eb04d5a06f538",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hcs_tree_if.h",
+      "bytes": 2966,
+      "sha256": "be44d8afcdefe6cb36a224d9edd8970eb8477b567cb1f715d6bf97429e9aea7b",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hcs_tree_if.h",
+      "source_sha256": "9f0207fc1a97f3260ade6ed154391f6698d41f2ddad49fcf960b4dc1927c1265",
+      "source_git_blob_sha1": "09875dec0c40dab591d9624da06c653ab72bce76",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_base.h",
+      "bytes": 5904,
+      "sha256": "60af9215e4e27c52f5315e334b5a82b91ee02e129cebc31c0ad2296a87b594b7",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_base.h",
+      "source_sha256": "60af9215e4e27c52f5315e334b5a82b91ee02e129cebc31c0ad2296a87b594b7",
+      "source_git_blob_sha1": "a8097cd7c1e526b8e38c08faa6b641406aa328ae",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_core_log.h",
+      "bytes": 1033,
+      "sha256": "5c87e9ed078ebfa89516bee40a82c689906536b84b4d836a5dca11777130b901",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_core_log.h",
+      "source_sha256": "fe55cccd53a8adaeabed9a0399b84084fa29acf6d931d91845eb8ba856fbf2f7",
+      "source_git_blob_sha1": "98a5fe07d527e8151c07b1e0c6e6e456bfbe1806",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_cstring.h",
+      "bytes": 715,
+      "sha256": "7f5b13314ee430e1354cb2b4957b092cf033412ff9631af661ba84281d0bc297",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_cstring.h",
+      "source_sha256": "7f5b13314ee430e1354cb2b4957b092cf033412ff9631af661ba84281d0bc297",
+      "source_git_blob_sha1": "a2374f300bb466b94550bd5dcba1063cdcf8522d",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_dlist.h",
+      "bytes": 7127,
+      "sha256": "820ebc58a7732ca1cf18507b8ff975c03e0a9fe3e4186cd11b06d6d26ed78354",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_dlist.h",
+      "source_sha256": "820ebc58a7732ca1cf18507b8ff975c03e0a9fe3e4186cd11b06d6d26ed78354",
+      "source_git_blob_sha1": "e4db0854932f48b59419e691e1d83b2ecb594611",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_log.h",
+      "bytes": 2577,
+      "sha256": "17206621555f8045b2a467b2713580ea6377c2125213f20413e685566d3b40b2",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_log.h",
+      "source_sha256": "17206621555f8045b2a467b2713580ea6377c2125213f20413e685566d3b40b2",
+      "source_git_blob_sha1": "b4759eb47d0f480f988f5c2ee6f5752a7ae1b68c",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_map.h",
+      "bytes": 864,
+      "sha256": "05192ad6017b0d2580d3a46caf3214704bc25ddebee74748d371cb4f06b2c6e9",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_map.h",
+      "source_sha256": "05192ad6017b0d2580d3a46caf3214704bc25ddebee74748d371cb4f06b2c6e9",
+      "source_git_blob_sha1": "df6c690ca063ef8277e702c58710135e269ba845",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_sbuf.h",
+      "bytes": 20773,
+      "sha256": "c7f703b906b9334a8c4555addf53c6e86b82b8d8c589e8330ba3b8b52ae8d1d2",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_sbuf.h",
+      "source_sha256": "c7f703b906b9334a8c4555addf53c6e86b82b8d8c589e8330ba3b8b52ae8d1d2",
+      "source_git_blob_sha1": "0b836e1f5d68e65f0b967e08a5100ea7932ca723",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_slist.h",
+      "bytes": 5388,
+      "sha256": "7df859ca3b04f54bfcce981ca85506ebb4b3e66eec003dc051de501c0d5f7d60",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_slist.h",
+      "source_sha256": "7df859ca3b04f54bfcce981ca85506ebb4b3e66eec003dc051de501c0d5f7d60",
+      "source_git_blob_sha1": "ad9beb8a285fc49efa5a48f9dbdea351b05c130b",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/hdf_sref.h",
+      "bytes": 963,
+      "sha256": "543a6a1e840c3af54b3c74e024f429095873ccc8052babbc71339cc44eb085f3",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/hdf_sref.h",
+      "source_sha256": "543a6a1e840c3af54b3c74e024f429095873ccc8052babbc71339cc44eb085f3",
+      "source_git_blob_sha1": "04c1a367db01b278d4dfd41a9c695e35aae6ec49",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/inner_api/utils/osal_sysevent.h",
+      "bytes": 1573,
+      "sha256": "bd4b8bb810bdacb28faac6db47bf47167b62505a1daa97f952fee90a29964fe6",
+      "source": "drivers_hdf_core/interfaces/inner_api/utils/osal_sysevent.h",
+      "source_sha256": "c7b688f60e63a38325f1cf05987b3df48d3a2cd8b4f4c9f5d70158016a1da28e",
+      "source_git_blob_sha1": "de5dc7c137cf7495b845b1a044a0fe88c2996144",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/devmgr_load.c",
+      "bytes": 1047,
+      "sha256": "3ef7707e6dc8742816a23ea3dd651a10bd836e63171d19c1515a748415f02c9e",
+      "source": "drivers_hdf_core/adapter/khdf/linux/manager/src/devmgr_load.c",
+      "source_sha256": "9a0bcec74f2fe971f7a0564075fcc37f48e7359a10d7035d8e26ce315fe043f7",
+      "source_git_blob_sha1": "0822c3e4a664dab5b25c089b846bdcb2da607178",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/devmgr_pm_reg.c",
+      "bytes": 2438,
+      "sha256": "e924d87e4fa43e11acf9b6a85254da1a5ca1e557573c384d95b74102f81c1f58",
+      "source": "drivers_hdf_core/adapter/khdf/linux/manager/src/devmgr_pm_reg.c",
+      "source_sha256": "e924d87e4fa43e11acf9b6a85254da1a5ca1e557573c384d95b74102f81c1f58",
+      "source_git_blob_sha1": "902b5454c690d98accbf8b096f25bcf6df02c6d1",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_abi_check.c",
+      "bytes": 1248,
+      "sha256": "1e8a862301f7e337b0c8ae28692ac967df96acdeace2e33de991aced00b5888e",
+      "source": "tapas-hdf-port"
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
+      "bytes": 13753,
+      "sha256": "d9a1b29d50663d46656c8a19ef650c5d456f82a919a0189a8a2595b89f888738",
+      "source": "drivers_hdf_core/adapter/khdf/linux/manager/src/hdf_kevent.c",
+      "source_sha256": "66f83c68e475a7f4e9212950e608f3353227a5cb5a6f184ddd7c38f20db0d45d",
+      "source_git_blob_sha1": "b48b4e818aefc5d1d1897f30accffc58dacb5e84",
+      "modified": true,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/sym_export.c",
+      "bytes": 1451,
+      "sha256": "c1fa28f1ea650d6600ffc9c6ce419dc93219219db9c57a2a229f727cfb704699",
+      "source": "drivers_hdf_core/adapter/khdf/linux/manager/src/sym_export.c",
+      "source_sha256": "c1fa28f1ea650d6600ffc9c6ce419dc93219219db9c57a2a229f727cfb704699",
+      "source_git_blob_sha1": "2f78eeab3dc616d940aa943f0b9306669a558d94",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/include/hdf_log_adapter.h",
+      "bytes": 1746,
+      "sha256": "7d3fc3ff3cacb03fd7c8261fbf77d9b774d00678c8a3bc3223b34f00547f6ce6",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/include/hdf_log_adapter.h",
+      "source_sha256": "040eae4f36965015eb050bc596780509d491ae258095520509f5e112d2273b24",
+      "source_git_blob_sha1": "cc01e73c7cb0d7d121ac23caef8aaf61705cb4fc",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/include/hdf_types.h",
+      "bytes": 670,
+      "sha256": "998a466c3c57263af0b07f20f47d080dcb77ea9faec4359e929268c61cca67f0",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/include/hdf_types.h",
+      "source_sha256": "998a466c3c57263af0b07f20f47d080dcb77ea9faec4359e929268c61cca67f0",
+      "source_git_blob_sha1": "c8624cedc2deafa805d695d6fcd3cb0f17934c27",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/include/osal_atomic_def.h",
+      "bytes": 1436,
+      "sha256": "d60279a4136351dd6786f53ddab5f2baad5aeb71b3fa16e5b0bc291d9c135ece",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/include/osal_atomic_def.h",
+      "source_sha256": "4ea572f9467580c036bd4e9ac8f2f41655000a5960b8f48bc8cadbb04c93df5a",
+      "source_git_blob_sha1": "28122aa371479ad9a2ac4448751780391b9f609b",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/include/osal_cdev_adapter.h",
+      "bytes": 782,
+      "sha256": "33229cfe034474dd80e351f82ea8924f4809e86f829e663816ec3787ee8d3aec",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/include/osal_cdev_adapter.h",
+      "source_sha256": "c027139802a7c3bcd1342f5073787b7584400faf8ae423b90bf91455cc87cde9",
+      "source_git_blob_sha1": "ef06aa5ab5e1dde8253c46983c43745bb001eab7",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/include/osal_math.h",
+      "bytes": 896,
+      "sha256": "5d4e0e4ce0ec26ada5a62799af7a3c38c0929400776997b166f0c327e8223ed4",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/include/osal_math.h",
+      "source_sha256": "e4c22f4b3d936230dc3bb581d0a6929eaa333ddf712e16c33d2d03edf0233611",
+      "source_git_blob_sha1": "c5057d6f0b4734604f619d25d0a8c4cdbaa8133e",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/include/osal_uaccess.h",
+      "bytes": 1097,
+      "sha256": "ef8b59939ed302019d5e5881601cc36a6b8d3ff0a2454c4f737287560986f5f8",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/include/osal_uaccess.h",
+      "source_sha256": "0d9d68935e9b60b9f771f747d56f5b15ec94b160904315d666c5c9a8623b339d",
+      "source_git_blob_sha1": "01023c2a773ae397b11a50da8c1df3d2b2c879d7",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_cdev.c",
+      "bytes": 7134,
+      "sha256": "8c115b7e0f3a8ee161acbba38862c2258bf6b8301a672cf2253f1e1cf1eacc87",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_cdev.c",
+      "source_sha256": "2b7f4541beef48b43c5a4d042ead69453a93e7c7c8feefc5919cf736311aab5c",
+      "source_git_blob_sha1": "4d7f6271e96f61f3e90c405de050b7f2a06e95b3",
+      "modified": true,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_deal_log_format.c",
+      "bytes": 1865,
+      "sha256": "2f5bd68523c51517062dec94e005f7f620f5929c9e60ad8a9b3985b709bfacc9",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_deal_log_format.c",
+      "source_sha256": "2f5bd68523c51517062dec94e005f7f620f5929c9e60ad8a9b3985b709bfacc9",
+      "source_git_blob_sha1": "7036bae4b218d3b6fa531cd8d4661cc5892e46e2",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_mem.c",
+      "bytes": 3679,
+      "sha256": "24b1f15419c2323a853f02495f1b4e9815f22c5080e52012b1dcefc6bece3939",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_mem.c",
+      "source_sha256": "22aa7dd3181ade80a1b2e44cc7cc6b1bc2362c75f1c5fbb1b0eb52c5f2666b1d",
+      "source_git_blob_sha1": "b6d0119ac269ae9fa42f56441b516bb73c45b116",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_mutex.c",
+      "bytes": 2389,
+      "sha256": "15fcb7f6bd6dc8086fbe8d652585fd29f64cb37d807f41a568f48288869c40a2",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_mutex.c",
+      "source_sha256": "c7f61dc3aef0d64cb5267ca54a06e5b8c42905520b011ee751e05f19eb322485",
+      "source_git_blob_sha1": "b591e154e2b395a050bc5c8512e2ea5f18b6a9b1",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_sem.c",
+      "bytes": 2445,
+      "sha256": "c056d619a0dd599e39d7d042df5d2f262f0e1f859fe54baac9b6c326212cde97",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_sem.c",
+      "source_sha256": "f09d8d3ef5eb763586e1f6380b2c924ceae703b593fe7a000c605c49fa93271c",
+      "source_git_blob_sha1": "628946daed0611b10c63a719a6f7c36e6a2b12e9",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_spinlock.c",
+      "bytes": 3490,
+      "sha256": "a3d0ed328dadbb7ae84ecc7f15137e4cb2225b421b6436ffe9b3b551e5505984",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_spinlock.c",
+      "source_sha256": "7d69e1ecf8f4339ef865afd4e3cdfa24e91bd7f708116601fbc6b3f6a0ff566d",
+      "source_git_blob_sha1": "2758db361441ead4a778ca38ad1026c09bb818a9",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_thread.c",
+      "bytes": 4659,
+      "sha256": "7a60bf70c7adc70c50593bab5068404841196380edb4a0ed9a2baa8780b68e30",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_thread.c",
+      "source_sha256": "171440f5c89ab3c7ed0a73f1c609ae5580026fa8cb5e5cc3c5fae63aaf003125",
+      "source_git_blob_sha1": "66cd59b4493646d8d7a4c0a918d062317d2ce8d4",
+      "modified": true,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_time.c",
+      "bytes": 2405,
+      "sha256": "ee2b25ae9a976ba1543e3fb7c9171b26a9300f2e4628f67b36d38d7bb6f33f16",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_time.c",
+      "source_sha256": "ee2b25ae9a976ba1543e3fb7c9171b26a9300f2e4628f67b36d38d7bb6f33f16",
+      "source_git_blob_sha1": "51a2991331977ad1d605e0ebb54d5bf5be5ac302",
+      "modified": false,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/khdf/osal/src/osal_workqueue.c",
+      "bytes": 5082,
+      "sha256": "88c596113e294f847deeb64e2da7bd31bafdd5ea591038e545ee398d2a40da9d",
+      "source": "drivers_hdf_core/adapter/khdf/linux/osal/src/osal_workqueue.c",
+      "source_sha256": "b44a0445d972ace2eb4a040aab160b151eee6f50ca10cf7414b8d31b56119901",
+      "source_git_blob_sha1": "367b1300ef10d3ff3e8976dd8348729a631a68d2",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/LICENSE",
+      "bytes": 9173,
+      "sha256": "2814e091c4f19b16cf6d8e0bd6ad61e97b59f92fb6c826f1f04c0604f562081b",
+      "source": "bounds_checking_function/LICENSE",
+      "source_sha256": "a60fd35084fbae31b57d35b339ef60d110fb5fd50cf429bdef9887b192989f73",
+      "source_git_blob_sha1": "42f2a83670c666eb8a37c96c31eb0e7eb019d8a0",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/README.OpenSource",
+      "bytes": 607,
+      "sha256": "1e69f9d0128c6dbb0421d1631a74cc353c6820b4eaf840f679adee892c7e5949",
+      "source": "bounds_checking_function/README.OpenSource",
+      "source_sha256": "a85d80f1a0ee98e8443becd875ec455d0546af0ea54526b83664959b7261a9a5",
+      "source_git_blob_sha1": "f1501ca3b7513aaa6203e8f2a3f3ee9fc527ad78",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/include/securec.h",
+      "bytes": 28129,
+      "sha256": "6e5dc8c57bf402ab4df3f70d03820eef54a58eac60b6257f11f87f5d6cab074f",
+      "source": "bounds_checking_function/include/securec.h",
+      "source_sha256": "20b4879509191f5e5d37334fa7f881499d8d856e19ed535677a83e08ff152461",
+      "source_git_blob_sha1": "b1dea967d8f5a6a14010ebf706fa5082fb229b4f",
+      "modified": true,
+      "normalization_only": false
+    },
+    {
+      "path": "drivers/hdf/securec/include/securectype.h",
+      "bytes": 18433,
+      "sha256": "b63d67fd86fb091c4c166f4605b122df45c29f10ab9b588a39f47dd88650003f",
+      "source": "bounds_checking_function/include/securectype.h",
+      "source_sha256": "3d41284a39f1add75253f9aaa008c24981b18605a12a2e4c5aa927f859789c66",
+      "source_git_blob_sha1": "69e79c2f9013e38bf42e87633f9bb3f16c930de8",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/input.inl",
+      "bytes": 78458,
+      "sha256": "227a7e0c659861e7dcf90c398f178c75001647e064856b046f72127cd4886279",
+      "source": "bounds_checking_function/src/input.inl",
+      "source_sha256": "25380a0a54019f20518220f3f75c6c58236303e07f92f06aaade6aa52b90d82e",
+      "source_git_blob_sha1": "41d401cfd2e80e3b05a6b0623f0f2e85db6a16f5",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/memcpy_s.c",
+      "bytes": 21517,
+      "sha256": "ff1f801b63d450a5186ed07b2d99152b52c525813d9e351526b207dd596c8310",
+      "source": "bounds_checking_function/src/memcpy_s.c",
+      "source_sha256": "7173e034e95fe57aa92e44636dcf6028955da303be64c51baf2ad039a1563723",
+      "source_git_blob_sha1": "a7fd48748e50a7180c2afd8a1def9b05180eb8bc",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/memmove_s.c",
+      "bytes": 4109,
+      "sha256": "820c11829684d3a883f9f0010807327b7f860c509e04075bd78ca686d18a23c5",
+      "source": "bounds_checking_function/src/memmove_s.c",
+      "source_sha256": "f75c25e49e6eca0deef895bc0854a400a8fc7d4a0ece324c778963309e427fd1",
+      "source_git_blob_sha1": "f231f05da96682f16609c8eb62fef36567c03988",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/memset_s.c",
+      "bytes": 18705,
+      "sha256": "cf3e335a3b4bae79c5e1241703c9bf80269d2047c3baf6c5b394d3b8cd54add0",
+      "source": "bounds_checking_function/src/memset_s.c",
+      "source_sha256": "121f7105f3e274eafa5ba392cabd40fba3b595877bd159a35627647793ba4a3d",
+      "source_git_blob_sha1": "d9a657fd326af60ec1195b226aa762855042299b",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/output.inl",
+      "bytes": 63427,
+      "sha256": "3dbcafb30d2c2d39ec052c457eef990ff6c5d0d87ee7b2d6a66ea0a60ce27951",
+      "source": "bounds_checking_function/src/output.inl",
+      "source_sha256": "92dd7651db254a719cda39fd591727bb423c75e4fbdda5b47e74b0d4a3c12700",
+      "source_git_blob_sha1": "9392efaaff1f4a2ccb18152d3b049cc0eb5b87a2",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/secinput.h",
+      "bytes": 6326,
+      "sha256": "d54bcee4ba9bb6cee63b2eb170ccd60bcfb42271e0ff0f4040ec45558d8c0c60",
+      "source": "bounds_checking_function/src/secinput.h",
+      "source_sha256": "eeae56377b2d5aa9ccc1a83b3145a1ae8374d2ab900d08094c192fdee44722e9",
+      "source_git_blob_sha1": "176ee05d96d42aff0aa5968686d4584e5c6a2d8c",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/securecutil.c",
+      "bytes": 2422,
+      "sha256": "15bace793cae0e3ca1927d071e8b644e880211863a75f1f729286ea9e4310cad",
+      "source": "bounds_checking_function/src/securecutil.c",
+      "source_sha256": "d876a331f592402ee8a559088e2718c7d4e8e388ba7a0e549216a92cff60b8b2",
+      "source_git_blob_sha1": "0053a72cfab51526702fecc78d1cbe4616e68abb",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/securecutil.h",
+      "bytes": 21479,
+      "sha256": "057b9c09d8e5985483dbb6a73517ce58dcd0c4e63f648a1428cab30f8e66b614",
+      "source": "bounds_checking_function/src/securecutil.h",
+      "source_sha256": "9678a7b5bbdbd9bc17f5b3a391dca9db1bbaee8b89be11ee5bdcafa09fcb932b",
+      "source_git_blob_sha1": "7e3bd691f9ece9decd2fcb3c239697c806597246",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/secureinput_a.c",
+      "bytes": 1323,
+      "sha256": "905a93e4745952a3512239494430f989a93823c4903c013a36b0115520216265",
+      "source": "bounds_checking_function/src/secureinput_a.c",
+      "source_sha256": "d8b57c7da3374e48264b2189adb8a8a75b0a3199e183c7af7ea5f299d47de9f7",
+      "source_git_blob_sha1": "e79868f45eff5a3800774c055b9003e4c00561b0",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/secureprintoutput.h",
+      "bytes": 5675,
+      "sha256": "bf7f0a135cde79b869d5189d6690fe955a937eafcd43ef7436edc87e0bb87adc",
+      "source": "bounds_checking_function/src/secureprintoutput.h",
+      "source_sha256": "aaa72016354914ae79a076ff883b81760332fdbb2f0555a04ee22a0f2f838f34",
+      "source_git_blob_sha1": "dc483f58c10905cb94205b1a9bd6a3dccfb3b279",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/secureprintoutput_a.c",
+      "bytes": 3855,
+      "sha256": "ac95612f97c974d1c4c0d7a25ba152ae7b777bf0ba2a162d0bd4c99211adc0e7",
+      "source": "bounds_checking_function/src/secureprintoutput_a.c",
+      "source_sha256": "0a2b672b09bc2ef00eb486a20b6585fe7d0b43f290e9c0db34adc642a780c934",
+      "source_git_blob_sha1": "b2b4b6a65cfa6416c643ad3dbf5e09ead8bc095a",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/snprintf_s.c",
+      "bytes": 4520,
+      "sha256": "a85f9f72141ce4c1b6dcec3439bdd0f3fef9d8a9ee24816877d67cdec78bbecb",
+      "source": "bounds_checking_function/src/snprintf_s.c",
+      "source_sha256": "1d2bcd34a421445072dafdb206ee96cc9c05e6eb8439e1f87685b5b524926060",
+      "source_git_blob_sha1": "e9b94f37248f5a3d0ddd954ce7918d3d6db253be",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/sprintf_s.c",
+      "bytes": 2379,
+      "sha256": "0e9329e3c27cde1f039cf16636fc09fbcce6b819e3d1b28f37195a24d4261193",
+      "source": "bounds_checking_function/src/sprintf_s.c",
+      "source_sha256": "ee7beca46edbc3ab2decf20d6561e44c3728a5f34227fdf48cd9167040a750ee",
+      "source_git_blob_sha1": "0cf3fca9013d9ec2d6fd211bcfc6c123d31c7753",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/strcat_s.c",
+      "bytes": 3968,
+      "sha256": "9aa25c5468a6fd73b07a7bb9fe5816531432eb3aaa89db12e78acce73ff1f209",
+      "source": "bounds_checking_function/src/strcat_s.c",
+      "source_sha256": "9db0711a92a0408ef4caefe5c130cc02bf0954d0149db826398a8ddeae9c7b5b",
+      "source_git_blob_sha1": "f835e7bc90a6a772fdd6532cbd2b23d20032a251",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/strcpy_s.c",
+      "bytes": 13833,
+      "sha256": "1bfed2c10fa3eac1bc280f9dbd6aae3fb726b7edaee125492bc3fa58d351a76c",
+      "source": "bounds_checking_function/src/strcpy_s.c",
+      "source_sha256": "3287f642dee6dbde9dfe02ae6c6ec02aec5f57eca72b6df9b536747bbeb7a886",
+      "source_git_blob_sha1": "ca1b2ddb1f445a6e271463c1ee79866387a3e1fe",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/strncat_s.c",
+      "bytes": 4821,
+      "sha256": "2df303e72605170e9665d4185dca8f7d7467ca781f0854ccbe91a1f233f17b42",
+      "source": "bounds_checking_function/src/strncat_s.c",
+      "source_sha256": "0061ba176c52ffc2be918ab7796340fee91d6aef285b69efb8cb078760b86c73",
+      "source_git_blob_sha1": "6686d2994a64733f7ae92572106c26243f87070b",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/strncpy_s.c",
+      "bytes": 5616,
+      "sha256": "66ee73079039226fa31434cc6748ad276787285880ce99dc313a0cdf1ee14ac5",
+      "source": "bounds_checking_function/src/strncpy_s.c",
+      "source_sha256": "f301e9de523da4c4864d49424dff14a164ae47c885bf83f8e7247b85858e6c17",
+      "source_git_blob_sha1": "5f4c5b709ff9612bb8f3f36e684db3210da10532",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/strtok_s.c",
+      "bytes": 3951,
+      "sha256": "f8b6312c2056b80df10bd2f11db04b05e74038369cac346052dd1beda48d7477",
+      "source": "bounds_checking_function/src/strtok_s.c",
+      "source_sha256": "89b1e4efb28559a8315d4b78ebeae2fe898277f30a6eca0f26b2da760b2dd57e",
+      "source_git_blob_sha1": "cd5dcd2cdfa05b120d79032c134f733dbf09ca49",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/vsnprintf_s.c",
+      "bytes": 5326,
+      "sha256": "672d652ad9b2e25bba3e09fd5d7a50b8f3ec73c555de2ed3f447b8dff09762b5",
+      "source": "bounds_checking_function/src/vsnprintf_s.c",
+      "source_sha256": "862c22fedd526f935d22bef60b0b3c9ff5a93a690ff77ea36725d9828edb2d27",
+      "source_git_blob_sha1": "35caaa2206a3d349502cdc2dbbd59f654f35c691",
+      "modified": true,
+      "normalization_only": true
+    },
+    {
+      "path": "drivers/hdf/securec/src/vsprintf_s.c",
+      "bytes": 2525,
+      "sha256": "1f39371b99d257aa7cd4f11d540eb30ea278398e11200ce87d0cd40b3f77ff72",
+      "source": "bounds_checking_function/src/vsprintf_s.c",
+      "source_sha256": "d1d9ccf6d664b06d1088e794230ee6bb752f2c0287efbdf989b78f55bce5324c",
+      "source_git_blob_sha1": "f50fa4a9802fe335519faebcfea5520423e2b3d2",
+      "modified": true,
+      "normalization_only": true
+    }
+  ],
+  "harmonyos7_abi_verified": false,
+  "harmonyos7_boot_verified": false,
+  "harmonyos7_driver_runtime_verified": false,
+  "text_normalization": "CRLF to LF; remove trailing spaces/tabs; exactly one terminal newline; original source hashes preserved",
+  "functional_changes": [
+    "Linux OSAL IDA allocation/free API update preserving end bound",
+    "securec kernel stdarg header selection",
+    "hdf_kevent optional legacy FB notifier, initialization and registration cleanup",
+    "OSAL thread returns through the real kthread exit wrapper",
+    "new self-contained Kbuild, Kconfig, linked HDF driver section, HCS and ABI assertions"
+  ],
+  "api_header_inspection": {
+    "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+    "inputs": [
+      {
+        "path": "include/linux/device/class.h",
+        "sha256": "163f24bf4964a8bcce46d1dfd9b3ee82f35b51c47e3b6e1a5a0029207e7d9bbb",
+        "git_blob_sha1": "56ad5ec01f6cc517d002f8e9f4395739c623f749"
+      },
+      {
+        "path": "include/linux/idr.h",
+        "sha256": "8f4de38006634e185c936a8844c49c1e2b75d43305783bcb8bc4000298d9b6ef",
+        "git_blob_sha1": "789e23e6744410c35755563d3659c41a47f6a6f6"
+      },
+      {
+        "path": "include/linux/kthread.h",
+        "sha256": "9208cb960a53e6aa64f5578c225eb118f649bee407cdb7ab12d684a8c4e1248d",
+        "git_blob_sha1": "68d4b31d8989e0941d711eee2a0bb2a761510b8b"
+      },
+      {
+        "path": "include/linux/sched.h",
+        "sha256": "6987b25e88fb92fd282a34c5c0f31234fdbf6f76025071ff1eaff5e313c416fe",
+        "git_blob_sha1": "00d19ba30710a55c5903e14a500b09c3e8bb87ef"
+      },
+      {
+        "path": "include/linux/sched/task.h",
+        "sha256": "362774339de7824d78b58ee5bd5d92ec5651bf96f026cf38bd8c539959c11f99",
+        "git_blob_sha1": "2bd42ed3fb0e5af274238127161a7945687e53e2"
+      },
+      {
+        "path": "include/linux/suspend.h",
+        "sha256": "11d067777252c537c93bf022c84ba174004967cfae5553aefe2e3873f6c4e577",
+        "git_blob_sha1": "4c06117e699833545cad351476c07d95362807aa"
+      },
+      {
+        "path": "include/linux/semaphore.h",
+        "sha256": "f5609f37a5f33ab088b794036ce278f4ad9bd2fa34f0cb1056c6497321e000d1",
+        "git_blob_sha1": "89706157e62234ad4fd2e3b2c3f930e171507f04"
+      },
+      {
+        "path": "include/linux/timekeeping.h",
+        "sha256": "4b5ee837f71627db11e1deb8a945359bcfb82595442e4e1b1539d8921dc178e9",
+        "git_blob_sha1": "aee2c1a46e47670e02c49190f29e189844efe6f9"
+      }
+    ],
+    "checks": {
+      "const_devnode": true,
+      "ida_alloc_range": true,
+      "ida_free": true,
+      "kthread_create": true,
+      "sched_setscheduler": true,
+      "pm_notifier": true,
+      "sema_init": true,
+      "ktime_get_ts64": true,
+      "do_exit_declared_in_sched_h": false,
+      "do_exit_declared_in_task_h": false
+    }
+  }
+}

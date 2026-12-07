@@ -7,5 +7,6 @@
   "ack_binder.h": "b0ea8b02b6c78541dbe4008182908c6fcd9d491982559ecd027fafc0eee8ef05",
   "ack_binder_internal.h": "c2dc93e9dfe49935e18d25e3c94c53c250234dce3847532b133e45f25bb475d9",
   "ack_fork.c": "d601e6f2db339561abc8cf74a866b2d3b7fb4f4b919caeffc266de3ce8c841e3",
-  "ack_sched.h": "6987b25e88fb92fd282a34c5c0f31234fdbf6f76025071ff1eaff5e313c416fe"
+  "ack_sched.h": "6987b25e88fb92fd282a34c5c0f31234fdbf6f76025071ff1eaff5e313c416fe",
+  "ack_vmlinux_lds": "1789fa63e26b6d4a6f52d6f18dc039e802c38d7e7e7b5db8a52b6fd9c90956de"
 }

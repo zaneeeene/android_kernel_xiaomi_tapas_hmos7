@@ -154,6 +154,9 @@ jobs:
           (dest / 'module-names.txt').write_text(''.join(str(p.relative_to(root)) + '\n' for p in sorted(modules)))
           (dest / 'run-scope.json').write_text(json.dumps({
               'scope': os.environ['BUILD_SCOPE'], 'commit': os.environ['GITHUB_SHA'],
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'workflow': 'kernel-baseline.yml',
               'native_abi_candidate': os.environ['NATIVE_ABI'] == 'true',
               'meaning': 'Android kernel baseline compile attempt; inspect job/step outcomes',
               'harmonyos7_boot_verified': False, 'all_drivers_verified': False,

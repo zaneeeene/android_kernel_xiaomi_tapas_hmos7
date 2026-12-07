@@ -47,6 +47,21 @@
       "repo": "openharmony/drivers_interface",
       "commit": "74caef74888bc73eecd3719e59f09b7e4b4e9d6f",
       "role": "HDI reference"
+    },
+    {
+      "repo": "openharmony/third_party_bounds_checking_function",
+      "commit": "61baa7a3eb9347efca58397d1d0504faa96d79f0",
+      "role": "Actual secure C source imported by the HDF kernel candidate"
+    },
+    {
+      "repo": "openharmony/communication_ipc",
+      "commit": "bbb92dbb2f52aca54ab268307c9476ac1802f3ff",
+      "role": "Donor-corroborated 32/40-byte Binder wire layout"
+    },
+    {
+      "repo": "openharmony/security_access_token",
+      "commit": "17d88bfb36bea6c9370ba919ac41a22d16dd66b3",
+      "role": "Token userspace API and parent-query research reference"
     }
   ],
   "donor": {
@@ -66,6 +81,8 @@
     "receipt": "provenance/hmos7-donor-extraction.json",
     "harmonyos7_boot_verified": false,
     "harmonyos7_driver_runtime_verified": false,
-    "harmonyos7_kernel_abi_verified": false
+    "harmonyos7_kernel_abi_verified": false,
+    "auxiliary_receipt": "provenance/hmos7-donor-auxiliary.json",
+    "auxiliary_pairing_verified": false
   }
 }

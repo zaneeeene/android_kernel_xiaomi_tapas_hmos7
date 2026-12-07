@@ -1,0 +1,127 @@
+diff --git a/drivers/accesstokenid/access_tokenid.c b/drivers/accesstokenid/access_tokenid.c
+--- a/drivers/accesstokenid/access_tokenid.c
++++ b/drivers/accesstokenid/access_tokenid.c
+@@ -195,6 +195,9 @@
+ 
+ 	/* Match the full command, including direction and payload size. */
+ 	switch (cmd) {
++	case ACCESS_TOKENID_GET_SPM_VERSION:
++		/* The donor distinguishes unsupported SPM from unknown ioctls. */
++		return -EOPNOTSUPP;
+ 	case ACCESS_TOKENID_GET_TOKENID:
+ 		token = READ_ONCE(current->token);
+ 		return copy_to_user(arg, &token, sizeof(token)) ? -EFAULT : 0;
+diff --git a/drivers/android/binder.c b/drivers/android/binder.c
+--- a/drivers/android/binder.c
++++ b/drivers/android/binder.c
+@@ -6149,11 +6149,12 @@
+ 		break;
+ 	}
+ #ifdef CONFIG_ACCESS_TOKENID
+-	case BINDER_GET_ACCESS_TOKEN: {
+-		struct access_token tokens;
++	case BINDER_GET_ACCESS_TOKEN_LEGACY: {
++		struct access_token_legacy tokens;
+ 
+ 		binder_inner_proc_lock(proc);
+-		tokens = thread->tokens;
++		tokens.sender_tokenid = thread->tokens.sender_tokenid;
++		tokens.first_tokenid = thread->tokens.first_tokenid;
+ 		binder_inner_proc_unlock(proc);
+ 		if (copy_to_user(ubuf, &tokens, sizeof(tokens))) {
+ 			ret = -EFAULT;
+@@ -6161,14 +6162,44 @@
+ 		}
+ 		break;
+ 	}
++	case BINDER_GET_ACCESS_TOKEN: {
++		struct access_token tokens = {};
++
++		binder_inner_proc_lock(proc);
++		tokens.sender_tokenid = thread->tokens.sender_tokenid;
++		tokens.first_tokenid = thread->tokens.first_tokenid;
++		binder_inner_proc_unlock(proc);
++		if (copy_to_user(ubuf, &tokens, sizeof(tokens))) {
++			ret = -EFAULT;
++			goto err;
++		}
++		break;
++	}
+ #endif
+ #ifdef CONFIG_BINDER_SENDER_INFO
++	case BINDER_GET_SENDER_INFO_LEGACY: {
++		struct binder_sender_info_legacy sender = {};
++
++		binder_inner_proc_lock(proc);
++#ifdef CONFIG_ACCESS_TOKENID
++		sender.tokens.sender_tokenid = thread->tokens.sender_tokenid;
++		sender.tokens.first_tokenid = thread->tokens.first_tokenid;
++#endif
++		sender.sender_pid_nr = thread->sender_pid_nr;
++		binder_inner_proc_unlock(proc);
++		if (copy_to_user(ubuf, &sender, sizeof(sender))) {
++			ret = -EFAULT;
++			goto err;
++		}
++		break;
++	}
+ 	case BINDER_GET_SENDER_INFO: {
+ 		struct binder_sender_info sender = {};
+ 
+ 		binder_inner_proc_lock(proc);
+ #ifdef CONFIG_ACCESS_TOKENID
+-		sender.tokens = thread->tokens;
++		sender.tokens.sender_tokenid = thread->tokens.sender_tokenid;
++		sender.tokens.first_tokenid = thread->tokens.first_tokenid;
+ #endif
+ 		sender.sender_pid_nr = thread->sender_pid_nr;
+ 		binder_inner_proc_unlock(proc);
+diff --git a/include/uapi/linux/access_tokenid.h b/include/uapi/linux/access_tokenid.h
+--- a/include/uapi/linux/access_tokenid.h
++++ b/include/uapi/linux/access_tokenid.h
+@@ -54,4 +54,10 @@
+ #define ACCESS_TOKENID_SET_PERMISSION \
+ 	_IOW(ACCESS_TOKEN_ID_IOCTL_BASE, SET_PERMISSION, ioctl_set_get_perm_data)
+ 
++/* Donor feature probe. This implementation reports -EOPNOTSUPP until the
++ * separate SPM subsystem is implemented; it does not provide a fake version.
++ */
++#define ACCESS_TOKENID_GET_SPM_VERSION \
++	_IOR(ACCESS_TOKEN_ID_IOCTL_BASE, 25, __u32)
++
+ #endif /* _UAPI_LINUX_ACCESS_TOKENID_H */
+diff --git a/include/uapi/linux/android/binder.h b/include/uapi/linux/android/binder.h
+--- a/include/uapi/linux/android/binder.h
++++ b/include/uapi/linux/android/binder.h
+@@ -313,10 +313,22 @@
+ struct access_token {
+ 	__u64 sender_tokenid;
+ 	__u64 first_tokenid;
++	__u64 reserved[2];
+ };
+ 
+ struct binder_sender_info {
+ 	struct access_token tokens;
++	__u64 sender_pid_nr;
++};
++
++/* Legacy OHOS 16/24-byte commands remain separate full ioctl selectors. */
++struct access_token_legacy {
++	__u64 sender_tokenid;
++	__u64 first_tokenid;
++};
++
++struct binder_sender_info_legacy {
++	struct access_token_legacy tokens;
+ 	__u64 sender_pid_nr;
+ };
+ 
+@@ -324,6 +336,8 @@
+ 	BINDER_FEATURE_SET = _IOWR('b', 30, struct binder_feature_set),
+ 	BINDER_GET_ACCESS_TOKEN = _IOWR('b', 31, struct access_token),
+ 	BINDER_GET_SENDER_INFO = _IOWR('b', 32, struct binder_sender_info),
++	BINDER_GET_ACCESS_TOKEN_LEGACY = _IOWR('b', 31, struct access_token_legacy),
++	BINDER_GET_SENDER_INFO_LEGACY = _IOWR('b', 32, struct binder_sender_info_legacy),
+ 	BINDER_WRITE_READ		= _IOWR('b', 1, struct binder_write_read),
+ 	BINDER_SET_IDLE_TIMEOUT		= _IOW('b', 3, __s64),
+ 	BINDER_SET_MAX_THREADS		= _IOW('b', 5, __u32),

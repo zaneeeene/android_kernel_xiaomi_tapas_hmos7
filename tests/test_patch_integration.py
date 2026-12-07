@@ -28,6 +28,7 @@ SOURCE_FILES = {
     'ack_binder_internal.h': 'drivers/android/binder_internal.h',
     'ack_fork.c': 'kernel/fork.c',
     'ack_sched.h': 'include/linux/sched.h',
+    'ack_vmlinux_lds': 'arch/arm64/kernel/vmlinux.lds.S',
 }
 
 
@@ -36,29 +37,37 @@ def run_git(tree, *args):
                           text=True, capture_output=True).stdout
 
 
-def write_preimages(tree, patch):
-    """Materialize old hunks at their actual line positions, with inert gaps."""
+def write_preimages(tree, patches):
+    """Merge independent old hunks before materializing the sparse preimage.
+
+    A later delta to lines added by patch 0001 is not a base preimage. Pass
+    only the independent access-token and HDF patch hunks here; patch 0002
+    is then checked against the actual result of applying patch 0001.
+    """
+    if isinstance(patches, str):
+        patches = [patches]
     files = {}
-    path = None
-    old_position = None
-    for line in patch.splitlines(keepends=True):
-        if line.startswith('diff --git '):
-            path = line.split()[2][2:]
-            old_position = None
-        elif line.startswith('--- /dev/null'):
-            path = None
-        elif line.startswith('@@ '):
-            start = int(re.match(r'@@ -(\d+)', line).group(1))
-            old_position = start - 1
-        elif old_position is not None and path and line[:1] in (' ', '-'):
-            lines = files.setdefault(path, [])
-            while len(lines) <= old_position:
-                lines.append(None)
-            content = line[1:]
-            if lines[old_position] not in (None, content):
-                raise AssertionError('Overlapping preimage context disagrees')
-            lines[old_position] = content
-            old_position += 1
+    for patch in patches:
+        path = None
+        old_position = None
+        for line in patch.splitlines(keepends=True):
+            if line.startswith('diff --git '):
+                path = line.split()[2][2:]
+                old_position = None
+            elif line.startswith('--- /dev/null'):
+                path = None
+            elif line.startswith('@@ '):
+                start = int(re.match(r'@@ -(\d+)', line).group(1))
+                old_position = start - 1
+            elif old_position is not None and path and line[:1] in (' ', '-'):
+                lines = files.setdefault(path, [])
+                while len(lines) <= old_position:
+                    lines.append(None)
+                content = line[1:]
+                if lines[old_position] not in (None, content):
+                    raise AssertionError('Overlapping preimage context disagrees')
+                lines[old_position] = content
+                old_position += 1
     for name, lines in files.items():
         destination = tree / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -108,11 +117,21 @@ class NativePatchIntegrationTests(unittest.TestCase):
         self.assertTrue((tree / 'drivers/accesstokenid/access_tokenid.c').is_file())
         self.assertIn('thread->sender_pid_nr = t->from_pid;',
                       (tree / 'drivers/android/binder.c').read_text())
+        if any(patch.name.startswith('0003-') for patch in self.patches):
+            self.assertEqual(kconfig.count('source "drivers/hdf/Kconfig"'), 1)
+            self.assertEqual(makefile.count('obj-$(CONFIG_DRIVERS_HDF)'), 1)
+            self.assertTrue((tree / 'drivers/hdf/khdf/manager/src/hdf_kevent.c').is_file())
+            linker = (tree / 'arch/arm64/kernel/vmlinux.lds.S').read_text()
+            self.assertIn('KEEP(*(.hdf.driver))', linker)
+            self.assertEqual(linker.count('_hdf_drivers_start = .;'), 1)
+            self.assertEqual(linker.count('_hdf_drivers_end = .;'), 1)
 
     def test_entire_series_applies_after_kernel_su_edits(self):
         with tempfile.TemporaryDirectory() as temporary:
             tree = Path(temporary)
-            write_preimages(tree, self.patches[0].read_text())
+            independent = [patch.read_text() for patch in self.patches
+                           if patch.name.startswith(('0001-', '0003-'))]
+            write_preimages(tree, independent)
             self.apply_and_verify(tree)
 
     def test_entire_series_applies_to_exact_ack_after_kernel_su_edits(self):

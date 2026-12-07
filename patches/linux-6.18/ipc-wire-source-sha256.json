@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "scope": "donor-static-and-pinned-primary-source-wire-correction; full-HarmonyOS7-ABI-unverified",
+  "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "patch": {
+    "path": "0004-hmos7-ipc-wire-and-feature-negotiation.patch",
+    "sha256": "b84b392b0cf9bf0400c7dbe1bfd20bdc91d12ebc4f144e053ee5bc79784dfcb4"
+  },
+  "source_package_sha256": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
+  "primary_sources": [
+    {
+      "repository": "openharmony/communication_ipc",
+      "commit": "bbb92dbb2f52aca54ab268307c9476ac1802f3ff",
+      "path": "ipc/native/src/core/framework/include/sys_binder.h",
+      "local_path": "work/hmos7-source/sys_binder.h",
+      "bytes": 12104,
+      "sha256": "dcce765a3d8593fc3da92c31234ce378b5b8cb3775b6263810d22ce7177b267f",
+      "role": "canonical token reserved[2], sender u64 PID and ioctl source",
+      "url": "https://raw.githubusercontent.com/openharmony/communication_ipc/bbb92dbb2f52aca54ab268307c9476ac1802f3ff/ipc/native/src/core/framework/include/sys_binder.h",
+      "pinned_retrieval_matches_local_sha256": true
+    },
+    {
+      "repository": "openharmony/security_access_token",
+      "commit": "17d88bfb36bea6c9370ba919ac41a22d16dd66b3",
+      "path": "interfaces/innerkits/token_setproc/src/token_setproc.c",
+      "local_path": "work/hmos7-source/token_setproc.c",
+      "bytes": 4089,
+      "sha256": "ac57758c803d1e824a3b5e7591c0bf8f092dcbbeff32b99dd6cc7d107ff30ccd",
+      "role": "independent legacy token and parent query source; parent registry not implemented",
+      "url": "https://raw.githubusercontent.com/openharmony/security_access_token/17d88bfb36bea6c9370ba919ac41a22d16dd66b3/interfaces/innerkits/token_setproc/src/token_setproc.c",
+      "pinned_retrieval_matches_local_sha256": true
+    }
+  ],
+  "donor_files": [
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/platformsdk/libipc_single.z.so",
+      "output": "work/donor-ipc-abi/files/libipc_single.z.so",
+      "bytes": 566600,
+      "sha256": "4bd7f125f4fa851f62020752f2339bd6573d96e755863235e07b01354d6da20a"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/platformsdk/libipc_common.z.so",
+      "output": "work/donor-ipc-abi/files/libipc_common.z.so",
+      "bytes": 67312,
+      "sha256": "a6d459a80cd082c8805fe558f3b5f0feb772e242d6c049fc7810b6af492b63e0"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/platformsdk/libtokensetproc_shared.z.so",
+      "output": "work/donor-ipc-abi/files/libtokensetproc_shared.z.so",
+      "bytes": 21984,
+      "sha256": "4867e8d2c10b794df710377e1f85ebd9675b054db2ed23d79847f51da0ff307a"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/platformsdk/libtokenid_sdk.z.so",
+      "output": "work/donor-ipc-abi/files/libtokenid_sdk.z.so",
+      "bytes": 11888,
+      "sha256": "d766ffc7c424f1e5453c375a18d22d2084c08378104f952326d03218e939ad26"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/chipset-sdk/libaccesstoken_sdk.z.so",
+      "output": "work/donor-ipc-abi/files/libaccesstoken_sdk.z.so",
+      "bytes": 301256,
+      "sha256": "8cf0403b040317ba6a66b6fc380b9d52ae7c3fa7e8fc33358f12b85e86a27ceb"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/libaccesstoken_manager_service.z.so",
+      "output": "work/donor-ipc-abi/files/libaccesstoken_manager_service.z.so",
+      "bytes": 820408,
+      "sha256": "f39a2d04891db3d004b54bc8189f1a00f603dfc5b0195f03df3a1cd28dd21776"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/chipset-sdk/libaccesstoken_common_cxx.z.so",
+      "output": "work/donor-ipc-abi/files/libaccesstoken_common_cxx.z.so",
+      "bytes": 117568,
+      "sha256": "0a3aa4decc1aa6af6c5dfdcb5ab4a0309ca8ff878b059586ca0719eddd67e23b"
+    },
+    {
+      "image": "local/donor-mate60-hmos7/system.img",
+      "path": "/system/lib64/chipset-sdk/libaccesstoken_communication_adapter_cxx.z.so",
+      "output": "work/donor-ipc-abi/files/libaccesstoken_communication_adapter_cxx.z.so",
+      "bytes": 57592,
+      "sha256": "3194badec07d4fb5384affaa63fe2640978ee55df40871f368519552c25ed54c"
+    }
+  ],
+  "validation": {
+    "exact_ACK_KernelSU_HDF_stack_apply": "passed; work/donor-ipc-abi/stack-validation.json",
+    "host_UAPI_layout": "compiled-and-executed-pass",
+    "disposable_selftest": "strict-compiled-only-not-executed",
+    "checkpatch_strict": {
+      "errors": 0,
+      "warnings": 0,
+      "checks": 0
+    },
+    "kernel_compile_verified": false,
+    "runtime_verified": false,
+    "harmonyos7_boot_verified": false,
+    "harmonyos7_kernel_abi_verified": false
+  },
+  "not_implemented": [
+    "SPM subsystem/permission semantics",
+    "parent HAP token registry/query9",
+    "new token UID feature semantics",
+    "donor refresh-recipient Binder feature"
+  ]
+}

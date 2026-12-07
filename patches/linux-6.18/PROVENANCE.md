@@ -1,8 +1,11 @@
 # Native access-token and Binder sender ABI candidate for ACK 6.18
 
 This is an implementation candidate for a genuine common OpenHarmony/NEXT
-interface. It has not been compiled as part of a full kernel here and is not
-validated against a commercial HarmonyOS 7 donor or Tapas runtime. Neither the
+interface. Patches 0001/0002 passed the first-stage kernel build in run
+`47667025139` at project commit `46d23a6262774554636c47b1d941d7ca44941045`.
+The expanded stack with patches 0003/0004 still needs compilation and runtime
+validation. It is not validated as a complete commercial HarmonyOS 7 ABI or
+Tapas runtime. Neither the
 presence of the interface nor the host layout test establishes a working OS.
 
 ## Exact base and input evidence
@@ -62,8 +65,10 @@ here. Allocation occurs outside the mutex, successful updates are real, and the
 size and direction, and malformed commands return `-ENOTTY`.
 
 `CONFIG_BINDER_SENDER_INFO` targets the C Binder implementation. The extension
-preserves wire structs of 8, 16 and 24 bytes and ioctl allocations b/30, b/31 and
-b/32. Feature bits are 0 (access tokens) and 2 (sender info); no allocation
+initially supplied wire structs of 8, 16 and 24 bytes and ioctl allocations b/30,
+b/31 and b/32. Patch 0004 corrects the canonical token/sender payloads to the
+donor's 32/40 bytes, with proven reserved fields zeroed, while preserving
+separate legacy selectors. Feature bits are 0 (access tokens) and 2 (sender info); no allocation
 conflict exists in the pinned ACK Binder UAPI. Sender tokens are captured from
 the actual caller at enqueue time and delivered to the receiving Binder thread
 only after the transaction payload is copied successfully. Get ioctls copy
@@ -113,6 +118,14 @@ mutates the permission cache and tests real token IO, fork/reset, unprivileged
 denial, UID-3020 permission updates, error cases, and Binder feature reporting.
 It requires an explicit `--disposable-test-kernel` flag. Never run it on the
 user's existing phone merely to validate source development.
+
+Patch 0003 adds the actual HDF framework/OSAL/HCS source candidate; its exact
+sources, licenses and port changes are described in `docs/hdf-port.md` and
+`hdf-core-source-sha256.json`. Patch 0004 follows the actual donor disassembly
+and pinned `communication_ipc` header, detailed in `docs/donor-ipc-abi.md` and
+`ipc-wire-source-sha256.json`. An exact SPM version probe returns
+`-EOPNOTSUPP`; no unsupported permission subsystem is reported as available.
+Parent-HAP token registration/query and broader security semantics remain open.
 
 Outstanding: full kernel/config-off/config-on compile, 32-bit compat user ioctl
 layout on ARM64, malicious pointer/error tests, concurrent delete/query tests,

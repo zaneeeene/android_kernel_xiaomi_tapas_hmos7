@@ -1,8 +1,9 @@
 # HarmonyOS 7 bring-up for Redmi Note 12 4G (tapas)
 
-**Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: initial engineering
-workspace; common NEXT kernel interface candidate implemented, full compile and
-HarmonyOS 7 runtime validation pending. No bootable system image yet.**
+**Target: Huawei HarmonyOS 7 / HarmonyOS NEXT. Status: source bring-up.
+The earlier token/Binder kernel candidate passed its first-stage build. The
+expanded HDF and donor-matched IPC stack needs a new build and runtime tests.
+No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the
 requested SM6225 integration source as a pinned Git submodule, keeping its
@@ -19,11 +20,15 @@ Android build or OpenHarmony release to HarmonyOS 7.
 - Hosted Linux CI for real kernel/module compile attempts and retained outputs.
 - A reviewable 6.18 access-token/Binder interface patch stack with real permission
   storage and authorization; commercial HarmonyOS 7 ABI validation is pending.
+- A real HDF core/OSAL/HCS source port, including manager and kernel-event
+  transport, plus the donor's 32/40-byte Binder payloads and SPM negotiation.
 - A completely SHA-256-verified HarmonyOS 7 Mate 60 BASE stream and seven
   verified local donor images, with read-only init/HDF contract analysis.
+- Verified auxiliary version/preload images with their independent build
+  identities recorded; OEM pairing and Tapas storage adaptation remain open.
 
-**Remaining:** donor validation of the common IPC/token ABI, broader HarmonyOS
-7 security/HDF adaptation, boot/init integration, native display/audio/camera/
+**Remaining:** complete donor IPC/token compatibility, HDF compile/runtime
+validation, HarmonyOS 7 security adaptation, boot/init integration, native display/audio/camera/
 radio HDI services, complete driver validation, and flashable packaging. A source pin is not a passing kernel build.
 
 ## Quick start
@@ -77,12 +82,14 @@ for modules rebuilt against the selected 6.18 kernel ABI.
 
 ## Common NEXT kernel interface candidate
 
-The opt-in GPL patch stack in `patches/linux-6.18/` adds genuine per-task token
-state, authorized token changes, permission bitmaps, and Binder identity ioctls.
-It follows the inspected OpenHarmony interface. Static inspection of the actual
-HarmonyOS 7 init corroborates the legacy token-setter and permission-add wire
-values; the complete Binder/token ABI and runtime behavior remain unverified.
-See [donor ABI observations](docs/donor-abi.md). It includes no forced
+The opt-in patch stack in `patches/linux-6.18/` adds genuine per-task token
+state, authorized token changes, permission bitmaps, Binder identity ioctls,
+and HDF manager/event transport. Static inspection of the actual HarmonyOS 7
+libraries and pinned primary source establish the 32/40-byte Binder wire
+layouts; legacy 16/24-byte commands remain supported. Unsupported SPM is
+explicitly reported so the donor selects its legacy permission path.
+See [IPC observations](docs/donor-ipc-abi.md) and [HDF source port](docs/hdf-port.md).
+Complete ABI and runtime behavior remain unverified. It includes no forced
 permissive mode or fabricated verification-success handlers.
 
 ```sh

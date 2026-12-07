@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
-  "compatibility_scope": "NEXT interface candidate; HarmonyOS7 donor ABI unverified",
+  "compatibility_scope": "HarmonyOS7-observed IPC wire and HDF core candidate; full ABI, security, drivers and boot unverified",
   "patches": [
     {
       "path": "0001-ohos-access-token-binder-6.18.patch",
@@ -10,14 +10,24 @@
     {
       "path": "0002-ohos-binder-oneway-sender-info-6.18.patch",
       "sha256": "3a4ed50157f9ec775fb455102139a4c65d342417dd1b1f579725e1ddc12e0ca8"
+    },
+    {
+      "path": "0003-hdf-core-6.18.patch",
+      "sha256": "fa191c3b52507ac13c52c951768135eda49b28dfb529afbdf686025bc04a43e2"
+    },
+    {
+      "path": "0004-hmos7-ipc-wire-and-feature-negotiation.patch",
+      "sha256": "b84b392b0cf9bf0400c7dbe1bfd20bdc91d12ebc4f144e053ee5bc79784dfcb4"
     }
   ],
   "config": [
     "ANDROID_BINDER_IPC",
     "ACCESS_TOKENID",
-    "BINDER_SENDER_INFO"
+    "BINDER_SENDER_INFO",
+    "DRIVERS_HDF"
   ],
   "config_disable": [
-    "ANDROID_BINDER_IPC_RUST"
+    "ANDROID_BINDER_IPC_RUST",
+    "HDF_KEVENT_FB"
   ]
 }

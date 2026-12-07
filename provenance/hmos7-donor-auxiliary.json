@@ -1,0 +1,414 @@
+{
+  "schema": 1,
+  "operation": "complete-auxiliary-package-stream-selected-images-and-static-config-review",
+  "observed_date": "2026-12-06",
+  "product": "HarmonyOS",
+  "major": 7,
+  "donor_model": "BRA-AL00",
+  "base_package_sha256": "cc9602470e03cfae71302ff2c785c62fa63a0cc6e69ab5d323003f85288bfc69",
+  "base_package_info_sha256": "5841151a64b06e7b0e31eb1372ed5f3068c189af81813e3860dc588133f3f175",
+  "packages": [
+    {
+      "label": "cust",
+      "source_url": "https://update.dbankcdn.com/download/data/pub_13/HWHOTA_hota_900_9/9a/v3/LeHNrGgXSCOWMX8xytkncw/full/update_full_cust_BRA-AL00_all_cn.zip",
+      "package_bytes": 11174,
+      "package_sha256_advertised": "d335f7c74608249e686133ec9f73f6e64394f1006457fa846e7041a1af46e7c9",
+      "package_sha256_computed": "d335f7c74608249e686133ec9f73f6e64394f1006457fa846e7041a1af46e7c9",
+      "package_sha256_verified": true,
+      "received_package_bytes": 11174,
+      "zip_member_crc32_verified": true,
+      "zip_member_size_verified": true,
+      "update_bin": {
+        "compressed_size": 7247,
+        "size": 35779,
+        "crc32": 881579930,
+        "data_offset": 1131
+      },
+      "etag": "\"25dc14ec8f12ab7a0ee4bee2975e02f1\"",
+      "transport_retry_count": 0,
+      "extraction_report_path": "local/donor-mate60-hmos7-cust/extraction-report.json",
+      "extraction_report_sha256": "8d8ccf4ecb8a0aaded551e1bdcfb176d55f24e31a9b98fca705e47a6103555ec",
+      "package_identity": {
+        "enableCheck": "true",
+        "packageType": "CUSTOM",
+        "deviceModel": "BRA-AL00",
+        "versionCode": "20700111",
+        "action": "Upgrade",
+        "VC_list": "all/cn",
+        "C_version": "C00"
+      },
+      "version_member_text": "BRA-AL00-CUST 207.0.0.111(C00)",
+      "update_tag": [
+        "PKG_UPDATE_MODE=OTA",
+        "PKG_TYPE=CUSTOM",
+        "PKG_DATA_TYPE=FULL"
+      ],
+      "selected_components": [
+        {
+          "name": "version",
+          "bytes": 32768,
+          "sha256_advertised": "f1db3c1b0f87bd2a3ad54114c4a437d888d4e368a894fc1472484b9cc6aebc75",
+          "sha256_computed": "f1db3c1b0f87bd2a3ad54114c4a437d888d4e368a894fc1472484b9cc6aebc75",
+          "component_sha256_verified": true,
+          "selected_image_rehashed_against_local_report": true,
+          "source_byte_offset": 3011,
+          "source_coordinate": "uncompressed-update.bin",
+          "original_size": 0,
+          "component_type": 0,
+          "filesystem": "erofs",
+          "erofs_magic_at_1024": "0xe0f5e1e2",
+          "read_only_root_listing_succeeded": true
+        }
+      ],
+      "metadata_anchors": [
+        {
+          "member": "packageinfo.mbn",
+          "bytes": 122,
+          "sha256": "2e80306898ee46437ac0cbdf090eb1f8460144fc589aad7a8533821c94eba2e0",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        },
+        {
+          "member": "package_info",
+          "bytes": 122,
+          "sha256": "2e80306898ee46437ac0cbdf090eb1f8460144fc589aad7a8533821c94eba2e0",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        },
+        {
+          "member": "VERSION.mbn",
+          "bytes": 30,
+          "sha256": "5209f3aeb67d93eb68be7a61728458613788fd5800b3a0d6842c4e0d23925e6b",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": false
+        },
+        {
+          "member": "update.tag",
+          "bytes": 55,
+          "sha256": "e7b08fec2bf90b33567f38b18b989e63272fc18c544ee3762b04406ff3461a22",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": false
+        },
+        {
+          "member": "PTABLE_CUST.mbn",
+          "bytes": 17,
+          "sha256": "13b90550c970d8f89b8894cec60a311cbf44205c72848551b4e477b207f105fe",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        },
+        {
+          "member": "board_list",
+          "bytes": 20,
+          "sha256": "6849680861b9239cd72391f16a14f4fd8dab7c19c82046fbc4f7a3ce7ac510af",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        }
+      ]
+    },
+    {
+      "label": "preload-r5",
+      "source_url": "https://update.dbankcdn.com/download/data/pub_13/HWHOTA_hota_900_9/bf/v3/Hy3gZckzTaS9HTP7guuGUQ/full/update_full_preload_BRA-AL00_all_cn_R5.zip",
+      "package_bytes": 589503731,
+      "package_sha256_advertised": "8a3f371f4339979d2d2311cd438761bb95a47b941c9ebce652a95f620d0532c8",
+      "package_sha256_computed": "8a3f371f4339979d2d2311cd438761bb95a47b941c9ebce652a95f620d0532c8",
+      "package_sha256_verified": true,
+      "received_package_bytes": 589503731,
+      "zip_member_crc32_verified": true,
+      "zip_member_size_verified": true,
+      "update_bin": {
+        "compressed_size": 589499780,
+        "size": 645561285,
+        "crc32": 3335505477,
+        "data_offset": 1152
+      },
+      "etag": "\"52d63b9346cd2308467080091f6042a6-6\"",
+      "transport_retry_count": 0,
+      "extraction_report_path": "local/donor-mate60-hmos7-preload-r5/extraction-report.json",
+      "extraction_report_sha256": "30f6a3d647b2c89278697f8f8b92930399a8b9609af1919289777fb0a37bfe88",
+      "package_identity": {
+        "enableCheck": "true",
+        "packageType": "PRELOAD",
+        "deviceModel": "BRA-AL00",
+        "versionCode": "20700999",
+        "action": "Upgrade",
+        "VC_list": "all/cn",
+        "C_version": "C00"
+      },
+      "version_member_text": "BRA-AL00-PRELOAD 207.0.0.3(C00R5)",
+      "update_tag": [
+        "PKG_UPDATE_MODE=OTA",
+        "PKG_TYPE=PRELOAD",
+        "PKG_DATA_TYPE=FULL"
+      ],
+      "selected_components": [
+        {
+          "name": "preload",
+          "bytes": 645558272,
+          "sha256_advertised": "0cafac11929876c450bfebc65aaa1726dfae8d6e442cc5ae807d5b29cd3c38bb",
+          "sha256_computed": "0cafac11929876c450bfebc65aaa1726dfae8d6e442cc5ae807d5b29cd3c38bb",
+          "component_sha256_verified": true,
+          "selected_image_rehashed_against_local_report": true,
+          "source_byte_offset": 3013,
+          "source_coordinate": "uncompressed-update.bin",
+          "original_size": 0,
+          "component_type": 0,
+          "filesystem": "erofs",
+          "erofs_magic_at_1024": "0xe0f5e1e2",
+          "read_only_root_listing_succeeded": true
+        }
+      ],
+      "metadata_anchors": [
+        {
+          "member": "packageinfo.mbn",
+          "bytes": 123,
+          "sha256": "864eab26c63ca3ad3e2a2c4327755666101340ea222672273f930133943da5e3",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        },
+        {
+          "member": "package_info",
+          "bytes": 123,
+          "sha256": "864eab26c63ca3ad3e2a2c4327755666101340ea222672273f930133943da5e3",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        },
+        {
+          "member": "VERSION.mbn",
+          "bytes": 33,
+          "sha256": "46d13e2b65a82ef258bd6da7a7a34acf09897edef1e240dbae4f634c3a149a94",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": false
+        },
+        {
+          "member": "update.tag",
+          "bytes": 56,
+          "sha256": "1287c48db6aeab5fe2005460ea6a95cef126427dddb4ab30109789ecdc6b425a",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": false
+        },
+        {
+          "member": "PTABLE_PRELOAD.mbn",
+          "bytes": 19,
+          "sha256": "8f555a55f89f320f77cc6856317dfa65702fe590e8fb19f8b60ae38188d30ed2",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        },
+        {
+          "member": "board_list",
+          "bytes": 20,
+          "sha256": "6849680861b9239cd72391f16a14f4fd8dab7c19c82046fbc4f7a3ce7ac510af",
+          "zip_crc32_verified": true,
+          "matches_update_component_digest": true
+        }
+      ]
+    }
+  ],
+  "alignment": {
+    "base_version_code": "20700111",
+    "cust_version_code": "20700111",
+    "preload_version_code": "20700999",
+    "model_agrees": true,
+    "auxiliary_region_agrees": "all/cn",
+    "auxiliary_cust_code_agrees": "C00",
+    "cust_matches_base_version_code": true,
+    "preload_uses_independent_version": "BRA-AL00-PRELOAD 207.0.0.3(C00R5)",
+    "preload_image_marketed_version": "BRA-AL00-PRELOAD 7.0.0.3(C00R5)",
+    "preload_os_family_corroborated_by_image_metadata": true,
+    "oem_update_service_pairing_verified": false,
+    "compatibility_with_base_runtime_verified": false,
+    "scope": "Model, auxiliary region and OS-family agreement only; PRELOAD version differs; no OEM service linkage or runtime pairing proven"
+  },
+  "analysis": {
+    "method": "Bounded ZIP metadata range reads with same ETag, ZIP CRC32, and component digest checks where available; local image rehash; source-built dump.erofs read-only filesystem access",
+    "zip_metadata_scope": "package_info and board_list/PTABLE member contents also match update.bin component digests; VERSION.mbn and update.tag have ZIP CRC32 and ETag consistency only",
+    "host_tool": {
+      "path": "local/host-tools/erofs-utils/dump/dump.erofs",
+      "upstream": "https://kernel.googlesource.com/pub/scm/linux/kernel/git/xiang/erofs-utils",
+      "commit": "f36cadb5c563995ab3aa8572a60ed6b721b9557d",
+      "version": "1.9.4"
+    },
+    "local_inspection_path": "work/donor-auxiliary/inspection.json",
+    "local_inspection_sha256": "d6250b550e1b2794182b0ffb38fecb6898b46974b2673df4b859ceba790392eb",
+    "selected_files": [
+      {
+        "image": "version",
+        "path": "/etc/component_version.txt",
+        "bytes": 44,
+        "sha256": "63f83b4b07048995b888a9f2c0f6307ea8315b214e634ee965c108032d4e5b34"
+      },
+      {
+        "image": "version",
+        "path": "/etc/publicity_all.xml",
+        "bytes": 68,
+        "sha256": "9f8391fb3f87ed0dfc94d057851a295848fa4d86d9cf96bc21759371e576b02f"
+      },
+      {
+        "image": "version",
+        "path": "/etc/param/meta.para",
+        "bytes": 285,
+        "sha256": "6dd0ae03563839fc395e59f322fd848b1a792d54052662d36467a381987e63b5"
+      },
+      {
+        "image": "version",
+        "path": "/common_cust/all/cn/etc/cust/parent_cust.cfg",
+        "bytes": 11,
+        "sha256": "942eac623f430eedfb58e88b1f87e0174c82246cde6fe3306c2dcd2f6b3154ce"
+      },
+      {
+        "image": "version",
+        "path": "/common_cust/all/cn/etc/param/hw_defaults.para",
+        "bytes": 112,
+        "sha256": "9d2f6daafff9f6b5d61e7b765c7dfde608f1a87e292158a6246615ba0dcefaf1"
+      },
+      {
+        "image": "version",
+        "path": "/special_cust/BRA-AL00/all/cn/etc/hw_launcher_default_workspace.json",
+        "bytes": 250,
+        "sha256": "46d366a23c0bab0f7981d073ba80874a64c1d92caaf8aab0a0a29698093b3b4b"
+      },
+      {
+        "image": "version",
+        "path": "/special_cust/BRA-AL00/all/cn/para/local.para",
+        "bytes": 24,
+        "sha256": "bfec58562d206145098be6b7b6b26e0072c42e848aa94f1d66b89e2c44a352ba"
+      },
+      {
+        "image": "version",
+        "path": "/special_cust/BRA-AL00/all/cn/etc/param/hw_defaults.para",
+        "bytes": 58,
+        "sha256": "cbf64faefb0f0bb713bde4cce3daa817e3366eef153bfa78db5e91aea29228c8"
+      },
+      {
+        "image": "preload",
+        "path": "/etc/component_version.txt",
+        "bytes": 17,
+        "sha256": "8cc137eb069cabd3c0380f512d378592a6b1ce400313d11394cd0795d0a08a9d"
+      },
+      {
+        "image": "preload",
+        "path": "/etc/publicity_all.xml",
+        "bytes": 3154,
+        "sha256": "f363da697da6f592ed4cf188354e97583ae3f5383c5a5412002eaa845e8d0d3c"
+      },
+      {
+        "image": "preload",
+        "path": "/etc/param/meta.para",
+        "bytes": 175,
+        "sha256": "0dd12b051fd5dc04fa39a29985129aafc20e51e316b9dc9fe6917b194e462c0a"
+      },
+      {
+        "image": "preload",
+        "path": "/BRA-AL00/all/cn/etc/hw_launcher_default_workspace.json",
+        "bytes": 1939,
+        "sha256": "3349fdb26bcfff04b641e60b62b32819caf868935394d2ccca491fb1d17026e2"
+      },
+      {
+        "image": "preload",
+        "path": "/BRA-AL00/all/cn/etc/preload_lite.json",
+        "bytes": 26,
+        "sha256": "d805042ecab9f7a4175d9716b0273558d9669c5d7b81553f2c9a509f59eef96d"
+      },
+      {
+        "image": "preload",
+        "path": "/BRA-AL00/all/cn/etc/app/install_list.json",
+        "bytes": 634,
+        "sha256": "195dc167cca267a70a892f2d68059930bf79c50fc5603201f02a4005d67e5447"
+      },
+      {
+        "image": "preload",
+        "path": "/BRA-AL00/all/cn/etc/app/preload_uninstall_list.json",
+        "bytes": 33,
+        "sha256": "c0c4a43ffbfdd34eabce2674745a2cbc153a8db129b819b2b6f28bd4481d5215"
+      },
+      {
+        "image": "preload",
+        "path": "/BRA-AL00/all/cn/etc/param/hw_defaults.para",
+        "bytes": 1216,
+        "sha256": "53bf317a7b9e331d2f09dd68c6aa549373014b656a175e3685880c0529bd7d05"
+      }
+    ],
+    "selected_file_count": 16,
+    "selected_file_bytes": 8046,
+    "selected_directory_count": 25,
+    "scope": "All configuration suffixes within version root and preload /etc plus /BRA-AL00, files <=262144 bytes; preload /app not traversed; symlinks not extracted"
+  },
+  "storage_adaptation": {
+    "donor_fstab_sha256": "fa0a706345f5fa19b1d8ae94fe1a75daa9dceb979f59ee85123d2b781c93743b",
+    "donor_path_prefix": "/dev/block/platform/fa500000.ufs/by-name/",
+    "acquired_read_only_mount_inputs": [
+      {
+        "component": "system",
+        "mountpoint": "/usr",
+        "bytes": 4135227392,
+        "sha256": "46a9987f445bece6b4894c025ab3f974ecff7d46842acdb7b9aff37e5f9f2aa5"
+      },
+      {
+        "component": "vendor",
+        "mountpoint": "/vendor",
+        "bytes": 892604416,
+        "sha256": "fc677137f68aee5b4e648c3ad7d74b41c43037c64946b81c09bf18e4c76ce736"
+      },
+      {
+        "component": "sys_prod",
+        "mountpoint": "/sys_prod",
+        "bytes": 2038673408,
+        "sha256": "13d48336a23bc936b077632813af5be408fdaced2b7501d4d4363b321db39988"
+      },
+      {
+        "component": "chip_prod",
+        "mountpoint": "/chip_prod",
+        "bytes": 714874880,
+        "sha256": "ae9a0a778fd9c2bb3fa17453abcce56d1790c2947954ab111228fa5baafa1190"
+      },
+      {
+        "component": "cust",
+        "mountpoint": "/cust",
+        "bytes": 6361088,
+        "sha256": "2cf5bfc236871a137cf9754d24da3e5926b7973f4291a095b2025bf407b6816e"
+      },
+      {
+        "component": "version",
+        "mountpoint": "/version",
+        "bytes": 32768,
+        "sha256": "f1db3c1b0f87bd2a3ad54114c4a437d888d4e368a894fc1472484b9cc6aebc75"
+      },
+      {
+        "component": "preload",
+        "mountpoint": "/preload",
+        "bytes": 645558272,
+        "sha256": "0cafac11929876c450bfebc65aaa1726dfae8d6e442cc5ae807d5b29cd3c38bb"
+      },
+      {
+        "component": "patch",
+        "mountpoint": "/patch_hw",
+        "bytes": 28672,
+        "sha256": "8a7a12071e8310b67479f02de47befa3253e0b495358a6e9d889482d5d2a6b8c"
+      }
+    ],
+    "acquired_read_only_filesystem_total_bytes": 8433360896,
+    "donor_ptable_cust_version_bytes": 79691776,
+    "donor_ptable_preload_bytes": 1048576000,
+    "donor_ptable_is_tapas_geometry": false,
+    "other_fstab_obligations": [
+      "/log: ext4, wait,required",
+      "/misc: none, wait,required",
+      "/data: hmfs with fscrypt/compression/deduplication/casefold options",
+      "/vendor/modem/modem_vendor: ext4, wait,required,hvb,nofail",
+      "/vendor/modem/modem_driver: ext4, wait,required,hvb,nofail"
+    ],
+    "base_contains_unselected_modem_components": true,
+    "tapas_geometry_verified": false,
+    "tapas_stock_fstab_available_in_selected_workspace_inputs": false,
+    "final_fstab_generated": false,
+    "image_assembly_performed": false
+  },
+  "signature_authenticity_verified": false,
+  "firmware_executed": false,
+  "images_mounted": false,
+  "phone_actions_performed": false,
+  "full_packages_retained": false,
+  "harmonyos7_boot_verified": false,
+  "harmonyos7_driver_runtime_verified": false,
+  "harmonyos7_kernel_abi_verified": false,
+  "status": "verified-extraction; static-config-review; model-region-os-family-aligned; service-pairing-unverified; runtime-unverified"
+}

@@ -64,12 +64,51 @@ static void test_cache(int fd)
     CHECK(ioctl(fd, ACCESS_TOKENID_REMOVE_PERMISSIONS, &second.token) == 0);
 }
 
+static void test_binder_extensions(int binder)
+{
+    struct access_token tokens;
+    struct binder_sender_info sender;
+    const uint64_t canary = 0xcafe01234567deadULL;
+    struct {
+        struct access_token_legacy value;
+        uint64_t guard;
+    } legacy_tokens = {.guard = canary};
+    struct {
+        struct binder_sender_info_legacy value;
+        uint64_t guard;
+    } legacy_sender = {.guard = canary};
+
+    /* No transaction has been received on this Binder thread: identity is zero.
+     * Poison output so zero reserved fields must be supplied by the kernel.
+     */
+    memset(&tokens, 0xa5, sizeof(tokens));
+    CHECK(ioctl(binder, BINDER_GET_ACCESS_TOKEN, &tokens) == 0);
+    CHECK(tokens.sender_tokenid == 0 && tokens.first_tokenid == 0);
+    CHECK(tokens.reserved[0] == 0 && tokens.reserved[1] == 0);
+    CHECK(ioctl(binder, BINDER_GET_ACCESS_TOKEN_LEGACY, &legacy_tokens.value) == 0);
+    CHECK(legacy_tokens.value.sender_tokenid == tokens.sender_tokenid);
+    CHECK(legacy_tokens.value.first_tokenid == tokens.first_tokenid);
+    CHECK(legacy_tokens.guard == canary);
+
+    memset(&sender, 0xa5, sizeof(sender));
+    CHECK(ioctl(binder, BINDER_GET_SENDER_INFO, &sender) == 0);
+    CHECK(sender.tokens.sender_tokenid == 0 && sender.tokens.first_tokenid == 0);
+    CHECK(sender.tokens.reserved[0] == 0 && sender.tokens.reserved[1] == 0);
+    CHECK(sender.sender_pid_nr == 0);
+    CHECK(ioctl(binder, BINDER_GET_SENDER_INFO_LEGACY, &legacy_sender.value) == 0);
+    CHECK(legacy_sender.value.tokens.sender_tokenid == sender.tokens.sender_tokenid);
+    CHECK(legacy_sender.value.tokens.first_tokenid == sender.tokens.first_tokenid);
+    CHECK(legacy_sender.value.sender_pid_nr == sender.sender_pid_nr);
+    CHECK(legacy_sender.guard == canary);
+}
+
 int main(int argc, char **argv)
 {
     uint64_t old_token, old_ftoken, token = 0x1122334455667788ULL;
     uint64_t ftoken = 0x8877665544332211ULL, got;
     ioctl_add_perm_data denied = {.token = 0x5ade1200};
     struct binder_feature_set features = {0};
+    uint32_t spm_version = 0x5a5a5a5a;
     pid_t child;
     int fd, binder;
 
@@ -82,6 +121,12 @@ int main(int argc, char **argv)
     CHECK(fd >= 0);
     CHECK(ioctl(fd, ACCESS_TOKENID_GET_TOKENID, &old_token) == 0);
     CHECK(ioctl(fd, ACCESS_TOKENID_GET_FTOKENID, &old_ftoken) == 0);
+    errno = 0;
+    CHECK(ioctl(fd, ACCESS_TOKENID_GET_SPM_VERSION, &spm_version) == -1 &&
+          errno == EOPNOTSUPP);
+    CHECK(spm_version == 0x5a5a5a5a);
+    errno = 0;
+    CHECK(ioctl(fd, _IOR('A', 25, uint64_t), &got) == -1 && errno == ENOTTY);
     CHECK(ioctl(fd, ACCESS_TOKENID_SET_TOKENID, &token) == 0);
     CHECK(ioctl(fd, ACCESS_TOKENID_SET_FTOKENID, &ftoken) == 0);
     CHECK(ioctl(fd, ACCESS_TOKENID_GET_TOKENID, &got) == 0 && got == token);
@@ -126,8 +171,10 @@ int main(int argc, char **argv)
     CHECK(binder >= 0);
     CHECK(ioctl(binder, BINDER_FEATURE_SET, &features) == 0);
     CHECK((features.feature_set & 5) == 5);
+    test_binder_extensions(binder);
     close(binder);
     puts("PASS: token values, fork inheritance/reset, denied mutation, real permission bitmap, Binder features");
-    puts("Not tested here: Binder cross-process/nested/one-way identity propagation or HarmonyOS7 ABI");
+    puts("PASS: donor 32/40-byte and legacy 16/24-byte Binder replies, reserved zeros, honest SPM unsupported");
+    puts("Not tested here: Binder cross-process/nested/one-way identity propagation or full HarmonyOS7 ABI");
     return 0;
 }
