@@ -155,6 +155,8 @@ class HdfSourcePackageTests(unittest.TestCase):
         functional = {entry['path'] for entry in self.record['files']
                       if entry.get('modified') and not entry.get('normalization_only')}
         self.assertEqual(functional, {
+            'drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c',
+            'drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c',
             'drivers/hdf/khdf/osal/src/osal_cdev.c',
             'drivers/hdf/khdf/osal/src/osal_thread.c',
             'drivers/hdf/khdf/manager/src/hdf_kevent.c',

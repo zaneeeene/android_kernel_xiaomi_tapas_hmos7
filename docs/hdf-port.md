@@ -78,6 +78,13 @@ first candidate. No unsupported peripheral operation is reported as working.
 5. New local Kconfig, Kbuild, minimal HCS and ABI assertions replace the upstream
    product-directory build assumptions. Existing SBuf format, ioctl numbers,
    public APIs and manager command numbers are unchanged.
+6. `hdf_vnode_adapter.c`: empty the reply before direct kernel-service dispatch
+   and its validation exits; this dispatcher already owns its client and must
+   not expose the vnode's private client pointer as reply data. Keep the
+   context-consuming manager and device-node dispatchers intact.
+7. `hdf_sbuf_impl_raw.c`: initialize the one to three bytes of raw SBuf alignment
+   padding before publishing a successful write. This prevents an otherwise
+   valid short reply from exposing a prior private pointer through stale padding.
 
 Separately, imported text is normalized to LF, has trailing spaces/tabs removed,
 and has exactly one terminal newline so this stack passes strict git whitespace
@@ -95,6 +102,66 @@ No tasklet or timer API is used by the selected core.
 fbdev (`CONFIG_FB=y`) and a tested framebuffer notification path. It supplies no
 DRM panel/bridge notification integration. There is no module option because
 initial discovery uses built-in linker entries.
+
+## Reply context hardening and regression scope
+
+The imported vnode service-call transport temporarily seeds its reply SBuf with
+the address of the per-open `HdfDeviceIoClient`. `DeviceNodeExtDispatch` and
+`DeviceSvcMgrDispatch` read that private context and flush the reply before
+invoking their operations. `DeviceManagerDispatch` flushes its unused context
+before command dispatch. `HdfKIoServiceDispatch` already has its own client,
+but previously forwarded the seeded reply directly to the driver. A callback
+that produced no output, including the kernel event callback, could therefore
+leave eight address bytes available to the service-call copy-out.
+
+The local repair adds `HdfSbufFlush(reply)` at direct kernel-service dispatch
+entry, before its parameter/object validation and callback. It preserves the
+actual callback, command, client, request data and return code. It does not
+remove the private context needed by the other dispatchers or fabricate a
+successful service reply.
+
+A second source-level exposure exists in the raw serializer: flush resets its
+read/write cursors without overwriting storage, and a one-byte write advances
+the visible extent by four bytes. Previously those three padding bytes could
+retain part of the private pointer even after a dispatcher flushed correctly.
+`SbufRawImplWrite` now uses the imported, real `memset_s` to zero only that
+padding after copying the payload and before advancing the visible write
+position. Existing growth/bounds checks establish that the entire aligned
+extent fits. Both the `memset_s` destination maximum and count are the padding
+length, which is one to three bytes; failure returns `false` without publishing
+the new extent. No replacement clear implementation is introduced.
+
+The public `HdfSbufFlush` documentation says it clears SBuf data. All six
+existing selected-core call sites flush replies: `DeviceNodeExtDispatch`,
+`DeviceSvcMgrDispatch`, `DeviceManagerDispatch`, `GetDeviceServiceNameByClass`,
+`ListAllService` and `ListAllDevice`. None is a rewind-and-reread operation.
+`SbufRawImplMove` also calls the internal raw flush after transferring and
+nulling its original storage. The repair leaves flush and move unchanged and
+does not wipe caller-owned bound storage merely to reset a SBuf. The tradeoff
+is a checked clear of at most three alignment bytes per unaligned write, rather
+than a whole-buffer wipe on every flush. Wire sizes, alignment, payload bytes,
+ioctl values and public signatures remain unchanged; previously unspecified
+padding becomes zero.
+
+`tests/test_hdf_reply_security.py` compiles and executes the actual imported raw
+SBuf and secure-C implementations plus extracted, unchanged function bodies
+from the current transport patch. Host-only fixtures supply allocation,
+user-buffer copies, logging and surrounding device types; they are never
+kernel inputs. The dispatch buffer uses the imported `HdfWriteReadBuf` layout.
+The tests cover empty/error replies with nonzero output capacity and canaries,
+validation exits, exact nonempty replies, one-byte reply padding, preserved
+per-open device-node context, service-manager context order, bound-buffer reset
+and move behavior. The original source fails the disclosure regressions; the
+repaired source passes. Source provenance retains both upstream identities and
+the two local adaptation digests.
+
+These are host C regressions, not kernel or VM execution. The reviewed VM
+oracle separately requires a real zero-token kernel-event completion request
+with nonzero output capacity to return `readConsumed == 0` and leave its output
+canary unchanged. A fresh compiled candidate must establish that result; an
+older in-flight kernel run cannot validate this source change. This hardening
+does not resolve synchronous-event address tokens, acknowledgement accounting,
+character-device concurrency or commercial security-policy compatibility.
 
 ## Configuration generation
 

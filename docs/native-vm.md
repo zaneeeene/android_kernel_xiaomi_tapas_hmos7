@@ -2,13 +2,15 @@
 
 `tools/native_vm.py` prepares a small initramfs and boots the selected native
 candidate Linux `Image` with QEMU's ARM64 `virt` machine. Its PID 1 actually
-executes `tests/native/access-token-selftest.c` inside that machine with
-`--disposable-test-kernel`. It never executes the self-test on the host or a
+executes `tests/native/access-token-selftest.c` and `tests/native/hdf-selftest.c`
+as separate children inside that machine with `--disposable-test-kernel`.
+It never executes either self-test on the host or a
 phone, downloads firmware, loads stock images or attaches a block device.
 
 The test mutates access-token identity and permission-cache state in a fresh
-guest kernel. A pass is evidence for the tested candidate token/Binder ioctls
-under QEMU. It is not evidence of physical Tapas boot, working hardware drivers,
+guest kernel and tests real minimal-HCS HDF registration, manager queries,
+listener state and bounded transport errors. A pass is evidence for these
+tested candidate interfaces under QEMU. It is not evidence of physical Tapas boot, working hardware drivers,
 commercial HarmonyOS 7 ABI compatibility, Binder cross-process/nested/one-way
 identity propagation, or a working product image.
 
@@ -62,20 +64,25 @@ by the candidate stack. A forced kernel command line is refused.
 ## Guest initialization and policy boundary
 
 The initramfs is an ordinary deterministic uncompressed `newc` archive built
-by Python. It contains the two static executables, directories, a console/null
+by Python. It contains three static executables, directories, a console/null
 device specification and a random per-preparation marker. Packing creates no
 host device nodes. Its bytes and every selected runtime artifact are hashed in
 `prepare.json`; all hashes and the archive composition are rechecked before
-QEMU starts.
+QEMU starts. HDF's source and executable are mandatory bundle members; an older
+bundle cannot silently omit that test. PID 1 and the HDF executable are compiled
+with the same private nonce.
 
 The compiled PID 1 checks its PID, AArch64 machine and private initramfs marker
 before mounting anything. It requires the disposable boot argument and QEMU
 virt's device-tree compatible string. It mounts procfs, sysfs and memory-backed
 `/dev` and `/tmp`. Because the unchanged GKI configuration disables devtmpfs,
 it obtains the actual major/minor numbers from
-`/sys/class/misc/access_token_id/dev` and `/sys/class/misc/binder/dev` before
-creating those character nodes in guest tmpfs. It never guesses their dynamic
-minor numbers or enables fake-success devices.
+`/sys/class/misc/access_token_id/dev`, `/sys/class/misc/binder/dev`,
+`/sys/class/hdf/dev_mgr/dev` and `/sys/class/hdf/hdf_kevent/dev` before creating
+the corresponding nodes in guest tmpfs. It creates `/dev/hdf` only inside that
+guest mount. It never guesses HDF's dynamic major or any dynamic minor number,
+or enables fake-success devices. The HDF child independently compares its
+opened character nodes against the real sysfs numbers.
 
 This disposable VM deliberately loads no SELinux policy and passes
 `enforcing=0`. The inspected GKI config has SELinux DEVELOP enabled but
@@ -92,9 +99,12 @@ donor binaries or target firmware.
 
 ## Pass and failure evidence
 
-The self-test child has a 90-second alarm. PID 1 records the raw wait status on
-failure and emits its nonce-bound PASS only after that child exits normally
-with status zero. It then requests kernel poweroff. The host default timeout
+The token/Binder child has a 90-second alarm; the HDF child has a 30-second alarm
+before `execve` and its own 20-second alarm after VM admission. Both run directly
+under PID 1, sequentially. PID 1 records the test name and raw wait status on
+failure and emits separate nonce-bound `TOKEN_CHILD_PASS` and `HDF_CHILD_PASS`
+markers only after each child exits normally with status zero. Its final PASS
+and poweroff request occur after both children pass. The host default timeout
 is 180 seconds, configurable only within 10–600 seconds; exceeding the timeout
 or monitored 8 MiB console-log allowance kills the disposable QEMU process
 group and fails the test.
@@ -102,9 +112,11 @@ group and fails the test.
 A successful result requires all of:
 
 - Exactly one matching guest START, token/cache self-test PASS, donor/legacy
-  Binder reply-layout self-test PASS, child-exit PASS and POWEROFF marker,
-  in order. The ABI PASS includes reserved-zero checks and verifies that the
-  unimplemented SPM ioctl reports unsupported.
+  Binder reply-layout self-test PASS, token child-exit marker, HDF self-test
+  PASS, HDF child-exit marker, final PASS and POWEROFF marker, in that order.
+  The Binder ABI PASS includes reserved-zero checks and verifies that the
+  unimplemented SPM ioctl reports unsupported. Neither a printed HDF PASS
+  without successful child exit nor an early final PASS can satisfy the parser.
 - The kernel's `reboot: Power down` message after the guest POWEROFF request.
 - QEMU exit status zero, without timeout, excessive log output, a guest FAIL
   marker or a recognized kernel panic/Oops/BUG message.
@@ -112,9 +124,19 @@ A successful result requires all of:
 The host never interprets a compiler success, an early serial banner, a marker
 for another nonce, or a timeout as a runtime pass. `console.log` and
 `result.json` retain the selected Image/config/guest hashes, command line,
-child-result decision and failure reasons. `prepared-not-run` remains distinct
+independent child-result decisions and failure reasons. `hdf_core_test_passed`
+requires the full VM success protocol; `hdf_queued_system_events_tested` and
+`hdf_pm_completion_tested` remain false. `prepared-not-run` remains distinct
 from runtime `passed`. All physical-device, full-ABI, driver and enforcement
 claims remain false even when this narrow VM test passes.
+
+The HDF test parses actual manager SBuf replies and checks the real minimal HCS
+service/device identities and matching IDs. It exercises all six legacy ioctl
+numbers, two-open listener state, raw HDF error values, malformed pointers and
+sizes, and the fixed kevent reply path's zero-length/untouched-buffer contract.
+It does not produce a queued 24-byte system event, exercise event resize error
+208, trigger power transitions or establish synchronous PM acknowledgement.
+See `hdf-runtime-test.md` for the exact source-derived checks and boundaries.
 
 ## Manual GitHub Actions workflow
 
@@ -124,7 +146,9 @@ must have selected `native_abi: true` and must have used the current reviewed
 native patch stack. The source run can predate the VM workflow commit only when
 its stack receipt still matches the current manifest and patch hashes. An old
 two-patch candidate is refused by the four-patch workflow; it cannot provide
-evidence for the newer donor Binder or HDF changes.
+evidence for the newer donor Binder or HDF changes. A four-patch Image built
+before the reviewed HDF reply hardening is also stale: changing patch 0003
+changes the current stack identity and requires a fresh kernel build.
 
 The workflow uses the GitHub Actions API to require the expected repository,
 source repository, workflow path, manual event, successful completion, run ID
@@ -163,8 +187,9 @@ physical Tapas runtime support.
 ## Local validation boundary
 
 Unit fixtures exercise archive content/device encoding, architecture and static
-ELF rejection, reviewed-stack/config requirements, output preservation and
-success/failure parsing without booting a VM. `vm-init.c` can be checked with
+ELF rejection (including HDF), shared nonce compilation, reviewed-stack/config
+requirements, output preservation and independent child success/failure parsing
+without booting a VM. `vm-init.c` can be checked with
 `cc -std=c11 -Wall -Wextra -Werror -c tests/native/vm-init.c -o NEW_OBJECT`;
 that compiles only and does not run it. A real runtime result requires the
 separate QEMU command above and its retained evidence.

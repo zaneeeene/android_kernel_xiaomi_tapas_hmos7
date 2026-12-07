@@ -900,7 +900,7 @@ diff --git a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c b/
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
-@@ -0,0 +1,829 @@
+@@ -0,0 +1,832 @@
 +/*
 + * Copyright (c) 2020-2023 Huawei Device Co., Ltd.
 + *
@@ -959,6 +959,9 @@ new file mode 100644
 +{
 +    struct HdfIoService *ioService = (struct HdfIoService*)service;
 +    struct HdfIoServiceKClient *kClient = NULL;
++
++    /* This dispatcher owns its client; vnode context is never reply data. */
++    HdfSbufFlush(reply);
 +
 +    if (ioService == NULL || ioService->dispatcher == NULL) {
 +        return HDF_ERR_INVALID_PARAM;
@@ -10623,7 +10626,7 @@ diff --git a/drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c b/drivers/hdf/f
 new file mode 100644
 --- /dev/null
 +++ b/drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c
-@@ -0,0 +1,578 @@
+@@ -0,0 +1,584 @@
 +/*
 + * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
 + *
@@ -10845,6 +10848,12 @@ new file mode 100644
 +    dest = sbuf->data + sbuf->writePos;
 +    if (memcpy_s(dest, writeableSize, data, size) != EOK) {
 +        return false; /* never hits */
++    }
++
++    /* Aligned reply padding must not expose bytes from a previous payload. */
++    if (alignSize > size &&
++        memset_s(dest + size, alignSize - size, 0, alignSize - size) != EOK) {
++        return false;
 +    }
 +
 +    sbuf->writePos += alignSize;

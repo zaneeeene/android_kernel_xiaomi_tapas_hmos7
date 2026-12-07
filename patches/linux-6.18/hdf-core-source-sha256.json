@@ -2,7 +2,7 @@
   "schema": 1,
   "scope": "real HDF core/transport source candidate; kernel compile, donor runtime and hardware unverified",
   "patch": "0003-hdf-core-6.18.patch",
-  "sha256": "fa191c3b52507ac13c52c951768135eda49b28dfb529afbdf686025bc04a43e2",
+  "sha256": "d98dbe208679a020205494ce5bebede9e02fd27d4bd6965e271738e2899c51dd",
   "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
   "upstreams": [
     {
@@ -124,13 +124,14 @@
     },
     {
       "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
-      "bytes": 26322,
-      "sha256": "a179d63719e96145565336381267a52a4396184718d2f7d031a9a31b5df7d4b9",
+      "bytes": 26426,
+      "sha256": "2c50e6962f1e08f8013d783015b7ad4b1dd386a022c391930689b8bfe00bc229",
       "source": "drivers_hdf_core/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
       "source_sha256": "a179d63719e96145565336381267a52a4396184718d2f7d031a9a31b5df7d4b9",
       "source_git_blob_sha1": "066479e55edb58438ea16dd42ec9ae066e878373",
-      "modified": false,
-      "normalization_only": false
+      "modified": true,
+      "normalization_only": false,
+      "local_adaptation": "Flush the unused private vnode client context before direct kernel-service validation and dispatch; preserve manager/context-consuming dispatchers."
     },
     {
       "path": "drivers/hdf/framework/core/common/include/host/hdf_device_section.h",
@@ -974,13 +975,14 @@
     },
     {
       "path": "drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c",
-      "bytes": 16325,
-      "sha256": "292c34c8c0a5f955a8309672d4de23896c005aa06484e89b0d0ee280c8e53cb5",
+      "bytes": 16540,
+      "sha256": "a91e458d898dff23fc7d3a0bc4edae0c8067b7d2cd517f847cbe4fa68a444e0f",
       "source": "drivers_hdf_core/framework/utils/src/hdf_sbuf_impl_raw.c",
       "source_sha256": "1d9a940445e1d1172ad9c0050a543ae6ea8db80b373c2357f07cfae448d3e85e",
       "source_git_blob_sha1": "dc3696ab210262ea9399633c8062734eeff530ec",
       "modified": true,
-      "normalization_only": true
+      "normalization_only": false,
+      "local_adaptation": "Initialize only raw SBuf alignment padding with checked real memset_s before advancing the visible write extent; preserve flush, bound-buffer and move semantics."
     },
     {
       "path": "drivers/hdf/framework/utils/src/hdf_slist.c",
@@ -1778,7 +1780,9 @@
     "securec kernel stdarg header selection",
     "hdf_kevent optional legacy FB notifier, initialization and registration cleanup",
     "OSAL thread returns through the real kthread exit wrapper",
-    "new self-contained Kbuild, Kconfig, linked HDF driver section, HCS and ABI assertions"
+    "new self-contained Kbuild, Kconfig, linked HDF driver section, HCS and ABI assertions",
+    "Direct kernel-service dispatch removes the private vnode reply context on success and validation errors",
+    "Raw SBuf writes zero their 1-3 alignment bytes before publishing the new extent; no flush or ownership contract change"
   ],
   "api_header_inspection": {
     "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",

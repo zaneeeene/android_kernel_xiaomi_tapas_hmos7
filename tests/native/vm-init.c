@@ -49,25 +49,25 @@ static void device(const char *path, unsigned int major_number,
         fail(path);
 }
 
-static void misc_device(const char *name, const char *target)
+static void class_device(const char *class_name, const char *name, const char *target)
 {
     char path[128], extra;
     unsigned int major_number, minor_number;
     FILE *file;
     int converted;
 
-    if (snprintf(path, sizeof(path), "/sys/class/misc/%s/dev", name)
+    if (snprintf(path, sizeof(path), "/sys/class/%s/%s/dev", class_name, name)
             >= (int)sizeof(path))
-        fail("misc-device-name");
+        fail("class-device-name");
     file = fopen(path, "r");
     if (!file)
         fail(path);
     converted = fscanf(file, "%u:%u %c", &major_number, &minor_number, &extra);
     if (fclose(file) != 0)
-        fail("close-misc-sysfs");
+        fail("close-device-sysfs");
     if (converted != 2 || major_number > 4095 || minor_number > 1048575) {
         errno = EINVAL;
-        fail("invalid-misc-device-number");
+        fail("invalid-device-number");
     }
     device(target, major_number, minor_number);
 }
@@ -91,6 +91,36 @@ static bool disposable_bootarg(void)
     return false;
 }
 
+static void run_selftest(const char *path, const char *label, unsigned int seconds)
+{
+    int status;
+    pid_t child, waited;
+
+    child = fork();
+    if (child < 0)
+        fail("fork-selftest");
+    if (child == 0) {
+        char *const argv[] = {(char *)path, "--disposable-test-kernel", NULL};
+        char *const envp[] = {"PATH=/", NULL};
+        alarm(seconds);
+        execve(path, argv, envp);
+        perror("execve-selftest");
+        _exit(127);
+    }
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited != child)
+        fail("waitpid-selftest");
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        fprintf(stderr, PREFIX "CHILD nonce=%s test=%s wait_status=%d\n",
+                HMOS_VM_NONCE, label, status);
+        errno = ECHILD;
+        fail(label);
+    }
+    printf(PREFIX "%s_CHILD_PASS nonce=%s child_exit=0\n", label, HMOS_VM_NONCE);
+}
+
 int main(void)
 {
     struct utsname machine;
@@ -98,8 +128,7 @@ int main(void)
     const char expected[] = HMOS_VM_NONCE "\n";
     FILE *file;
     size_t length;
-    int console, enforcing, status;
-    pid_t child, waited;
+    int console, enforcing;
 
     /* These checks precede mounts or mknod. A normal host invocation refuses. */
     if (getpid() != 1 || uname(&machine) != 0 || strcmp(machine.machine, "aarch64")) {
@@ -159,31 +188,16 @@ int main(void)
         fail("vm-requires-permissive-selinux");
     }
     fclose(file);
-    misc_device("access_token_id", "/dev/access_token_id");
-    misc_device("binder", "/dev/binder");
+    class_device("misc", "access_token_id", "/dev/access_token_id");
+    class_device("misc", "binder", "/dev/binder");
+    if (mkdir("/dev/hdf", 0750) != 0)
+        fail("mkdir-hdf");
+    class_device("hdf", "dev_mgr", "/dev/hdf/dev_mgr");
+    class_device("hdf", "hdf_kevent", "/dev/hdf/hdf_kevent");
     printf(PREFIX "START nonce=%s machine=aarch64 policy=permissive-vm-only\n",
            HMOS_VM_NONCE);
-    child = fork();
-    if (child < 0)
-        fail("fork-selftest");
-    if (child == 0) {
-        char *const argv[] = {"/access-token-selftest", "--disposable-test-kernel", NULL};
-        char *const envp[] = {"PATH=/", NULL};
-        alarm(90);
-        execve(argv[0], argv, envp);
-        perror("execve-access-token-selftest");
-        _exit(127);
-    }
-    do {
-        waited = waitpid(child, &status, 0);
-    } while (waited < 0 && errno == EINTR);
-    if (waited != child)
-        fail("waitpid-selftest");
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, PREFIX "CHILD nonce=%s wait_status=%d\n", HMOS_VM_NONCE, status);
-        errno = ECHILD;
-        fail("selftest-failed");
-    }
+    run_selftest("/access-token-selftest", "TOKEN", 90);
+    run_selftest("/hdf-selftest", "HDF", 30);
     printf(PREFIX "PASS nonce=%s child_exit=0 machine=aarch64 policy=permissive-vm-only\n",
            HMOS_VM_NONCE);
     printf(PREFIX "POWEROFF nonce=%s\n", HMOS_VM_NONCE);

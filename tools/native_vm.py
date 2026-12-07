@@ -22,6 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 STACK = ROOT / 'patches/linux-6.18'
 SELFTEST = ROOT / 'tests/native/access-token-selftest.c'
+HDF_SELFTEST = ROOT / 'tests/native/hdf-selftest.c'
 VM_INIT = ROOT / 'tests/native/vm-init.c'
 PREFIX = 'HMOS_NATIVE_VM_V1 '
 SCOPE = 'disposable-qemu-native-uapi-runtime-only'
@@ -29,13 +30,16 @@ SELFTEST_PASS = ('PASS: token values, fork inheritance/reset, denied mutation, '
                  'real permission bitmap, Binder features')
 SELFTEST_ABI_PASS = ('PASS: donor 32/40-byte and legacy 16/24-byte Binder replies, '
                      'reserved zeros, honest SPM unsupported')
+HDF_SELFTEST_PASS = ('PASS: HDF real manager SBuf enumeration, vnode listener '
+                     'lifecycle, bounded ioctl errors')
 REQUIRED_CONFIG = ('ARM64', 'OF', 'ARM_PSCI_FW', 'BLK_DEV_INITRD', 'BINFMT_ELF',
                    'PROC_FS', 'SYSFS', 'TMPFS', 'SERIAL_AMBA_PL011',
                    'SERIAL_AMBA_PL011_CONSOLE', 'SECURITY_SELINUX',
                    'SECURITY_SELINUX_DEVELOP')
 MAX_LOG_BYTES = 8 << 20
 ARTIFACT_NAMES = ('Image', '.config', '.hmos-native-stack.json', 'vm-init.c',
-                  'access-token-selftest.c', 'init', 'access-token-selftest', 'initramfs.cpio')
+                  'access-token-selftest.c', 'hdf-selftest.c', 'init',
+                  'access-token-selftest', 'hdf-selftest', 'initramfs.cpio')
 
 
 def digest(path):
@@ -157,7 +161,7 @@ def pack_newc(entries):
     return bytes(output)
 
 
-def initramfs(init, selftest, nonce):
+def initramfs(init, selftest, hdf_selftest, nonce):
     if not re.fullmatch('[0-9a-f]{32}', nonce):
         raise ValueError('Invalid VM run nonce')
     entries = [{'name': name, 'mode': stat.S_IFDIR | mode}
@@ -170,6 +174,8 @@ def initramfs(init, selftest, nonce):
         {'name': 'init', 'mode': stat.S_IFREG | 0o755, 'data': Path(init).read_bytes()},
         {'name': 'access-token-selftest', 'mode': stat.S_IFREG | 0o755,
          'data': Path(selftest).read_bytes()},
+        {'name': 'hdf-selftest', 'mode': stat.S_IFREG | 0o755,
+         'data': Path(hdf_selftest).read_bytes()},
     ])
     return pack_newc(entries)
 
@@ -194,7 +200,8 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
     nonce = secrets.token_hex(16)
     for source, name in [(kernel, 'Image'), (config, '.config'),
                          (stack_receipt, '.hmos-native-stack.json'),
-                         (VM_INIT, 'vm-init.c'), (SELFTEST, 'access-token-selftest.c')]:
+                         (VM_INIT, 'vm-init.c'), (SELFTEST, 'access-token-selftest.c'),
+                         (HDF_SELFTEST, 'hdf-selftest.c')]:
         shutil.copyfile(regular(source), destination / name)
     # Recheck copied inputs so the receipt describes exactly the selected bytes.
     if (digest(destination / 'Image') != image['sha256']
@@ -208,6 +215,8 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
          str(destination / 'vm-init.c'), '-o', str(destination / 'init')],
         [compiler, *flags, '-I', str(uapi), str(destination / 'access-token-selftest.c'),
          '-o', str(destination / 'access-token-selftest')],
+        [compiler, *flags, '-DHMOS_VM_NONCE="' + nonce + '"',
+         str(destination / 'hdf-selftest.c'), '-o', str(destination / 'hdf-selftest')],
     ]
     with (destination / 'compile.log').open('xb') as log:
         version = subprocess.run([compiler, '--version'], check=True, capture_output=True,
@@ -218,9 +227,10 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
     if any(digest(regular(uapi / name)) != header_hashes[name] for name in headers):
         raise ValueError('Selected native UAPI headers changed while compiling')
     executables = {name: static_aarch64(destination / name)
-                   for name in ('init', 'access-token-selftest')}
+                   for name in ('init', 'access-token-selftest', 'hdf-selftest')}
     (destination / 'initramfs.cpio').write_bytes(initramfs(destination / 'init',
-                                                       destination / 'access-token-selftest', nonce))
+                                                       destination / 'access-token-selftest',
+                                                       destination / 'hdf-selftest', nonce))
     receipt = {'schema': 1, 'scope': SCOPE, 'status': 'prepared-not-run', 'nonce': nonce,
                'disposable_test_kernel_acknowledged': True, 'kernel': image,
                'native_stack': native, 'compiler': compiler, 'compiler_version': version,
@@ -228,6 +238,7 @@ def prepare(kernel, config, stack_receipt, uapi_include, output,
                'guest_executables': executables,
                'files': {name: digest(destination / name) for name in ARTIFACT_NAMES},
                'native_runtime_test_passed': False, 'harmonyos7_abi_verified': False,
+               'hdf_core_test_passed': False,
                'harmonyos7_boot_verified': False, 'physical_tapas_tested': False,
                'selinux_enforcement_tested': False}
     (destination / 'prepare.json').write_text(json.dumps(receipt, indent=2) + '\n')
@@ -248,9 +259,10 @@ def verify_bundle(bundle):
             raise ValueError('VM artifact changed after preparation: ' + name)
     kernel_image(bundle / 'Image')
     verify_native(bundle / '.config', bundle / '.hmos-native-stack.json')
-    for name in ('init', 'access-token-selftest'):
+    for name in ('init', 'access-token-selftest', 'hdf-selftest'):
         static_aarch64(bundle / name)
-    expected = initramfs(bundle / 'init', bundle / 'access-token-selftest', receipt['nonce'])
+    expected = initramfs(bundle / 'init', bundle / 'access-token-selftest',
+                        bundle / 'hdf-selftest', receipt['nonce'])
     if (bundle / 'initramfs.cpio').read_bytes() != expected:
         raise ValueError('VM initramfs differs from its verified guest executables')
     return receipt
@@ -272,6 +284,8 @@ def analyze_result(log, nonce, returncode, timed_out=False, log_limit=False):
         raise ValueError('Invalid VM run nonce')
     lines = log.decode('utf-8', 'replace').replace('\r\n', '\n').splitlines()
     start = PREFIX + f'START nonce={nonce} machine=aarch64 policy=permissive-vm-only'
+    token_child = PREFIX + f'TOKEN_CHILD_PASS nonce={nonce} child_exit=0'
+    hdf_child = PREFIX + f'HDF_CHILD_PASS nonce={nonce} child_exit=0'
     passed = PREFIX + f'PASS nonce={nonce} child_exit=0 machine=aarch64 policy=permissive-vm-only'
     poweroff = PREFIX + f'POWEROFF nonce={nonce}'
     failures = []
@@ -283,15 +297,19 @@ def analyze_result(log, nonce, returncode, timed_out=False, log_limit=False):
         failures.append('qemu-exit-not-zero')
     for label, marker in [('start', start), ('selftest-pass', SELFTEST_PASS),
                           ('selftest-abi-pass', SELFTEST_ABI_PASS),
+                          ('token-child-pass', token_child),
+                          ('hdf-selftest-pass', HDF_SELFTEST_PASS),
+                          ('hdf-child-pass', hdf_child),
                           ('child-pass', passed), ('poweroff', poweroff)]:
         if lines.count(marker) != 1:
             failures.append('missing-or-duplicate-' + label)
     if not failures:
         positions = [lines.index(marker) for marker in
-                     (start, SELFTEST_PASS, SELFTEST_ABI_PASS, passed, poweroff)]
+                     (start, SELFTEST_PASS, SELFTEST_ABI_PASS, token_child,
+                      HDF_SELFTEST_PASS, hdf_child, passed, poweroff)]
         if positions != sorted(positions):
             failures.append('guest-markers-out-of-order')
-    if [line for line in lines if line.startswith(PREFIX)] != [start, passed, poweroff]:
+    if [line for line in lines if line.startswith(PREFIX)] != [start, token_child, hdf_child, passed, poweroff]:
         failures.append('unexpected-guest-protocol-marker')
     powerdown = [index for index, line in enumerate(lines) if 'reboot: Power down' in line]
     if not powerdown or (poweroff in lines and max(powerdown) <= lines.index(poweroff)):
@@ -299,7 +317,11 @@ def analyze_result(log, nonce, returncode, timed_out=False, log_limit=False):
     bad = ('Kernel panic', 'Oops:', 'BUG:', 'Unable to handle kernel', PREFIX + 'FAIL')
     if any(any(term in line for term in bad) for line in lines):
         failures.append('guest-failure-or-kernel-panic')
-    return {'native_runtime_test_passed': not failures, 'failures': failures,
+    return {'native_runtime_test_passed': not failures,
+            'token_binder_child_exit_zero': lines.count(token_child) == 1,
+            'hdf_child_exit_zero': lines.count(hdf_child) == 1,
+            'hdf_core_test_passed': not failures,
+            'failures': failures,
             'qemu_returncode': returncode, 'timed_out': timed_out,
             'log_limit_exceeded': log_limit}
 
@@ -350,6 +372,7 @@ def run(bundle, output, qemu='qemu-system-aarch64', timeout=180, disposable=Fals
                'kernel_config_modified': False, 'guest_policy': 'permissive-vm-only; no policy loaded',
                'selinux_enforcement_tested': False, 'physical_tapas_tested': False,
                'harmonyos7_abi_verified': False, 'harmonyos7_boot_verified': False,
+               'hdf_queued_system_events_tested': False, 'hdf_pm_completion_tested': False,
                'binder_cross_process_identity_verified': False, 'drivers_verified': False}
     (destination / 'result.json').write_text(json.dumps(receipt, indent=2) + '\n')
     return receipt

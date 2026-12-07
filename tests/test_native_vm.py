@@ -65,6 +65,9 @@ class NativeVmTests(unittest.TestCase):
         return ('boot log\r\n' + vm.PREFIX + f'START nonce={self.nonce} machine=aarch64 policy=permissive-vm-only\r\n'
                 + vm.SELFTEST_PASS + '\r\n'
                 + vm.SELFTEST_ABI_PASS + '\r\n'
+                + vm.PREFIX + f'TOKEN_CHILD_PASS nonce={self.nonce} child_exit=0\r\n'
+                + vm.HDF_SELFTEST_PASS + '\r\n'
+                + vm.PREFIX + f'HDF_CHILD_PASS nonce={self.nonce} child_exit=0\r\n'
                 + vm.PREFIX + f'PASS nonce={self.nonce} child_exit=0 machine=aarch64 policy=permissive-vm-only\r\n'
                 + vm.PREFIX + f'POWEROFF nonce={self.nonce}\r\n'
                 + '[    0.92] reboot: Power down\r\n').encode()
@@ -74,20 +77,24 @@ class NativeVmTests(unittest.TestCase):
             root = Path(tmp)
             init = root / 'init'; init.write_bytes(b'init fixture')
             test = root / 'test'; test.write_bytes(b'test fixture')
-            archive = vm.initramfs(init, test, self.nonce)
+            hdf = root / 'hdf'; hdf.write_bytes(b'hdf fixture')
+            archive = vm.initramfs(init, test, hdf, self.nonce)
             entries = decode_newc(archive)
             self.assertEqual(len(archive) % 512, 0)
             self.assertEqual(set(entries), {'dev', 'proc', 'sys', 'tmp', 'dev/console',
-                             'dev/null', 'hmos-vm-only', 'init', 'access-token-selftest'})
+                             'dev/null', 'hmos-vm-only', 'init', 'access-token-selftest',
+                             'hdf-selftest'})
             self.assertEqual(entries['init']['payload'], b'init fixture')
             self.assertEqual(entries['access-token-selftest']['mode'], stat.S_IFREG | 0o755)
+            self.assertEqual(entries['hdf-selftest']['payload'], b'hdf fixture')
+            self.assertEqual(entries['hdf-selftest']['mode'], stat.S_IFREG | 0o755)
             self.assertEqual(entries['dev/console']['mode'], stat.S_IFCHR | 0o600)
             self.assertEqual((entries['dev/console']['major'], entries['dev/console']['minor']), (5, 1))
             self.assertEqual(entries['hmos-vm-only']['payload'], (self.nonce + '\n').encode())
             self.assertTrue(all((item['uid'], item['gid'], item['mtime']) == (0, 0, 0)
                                 for item in entries.values()))
-            self.assertEqual(archive, vm.initramfs(init, test, self.nonce))
-            self.assertEqual(sorted(path.name for path in root.iterdir()), ['init', 'test'])
+            self.assertEqual(archive, vm.initramfs(init, test, hdf, self.nonce))
+            self.assertEqual(sorted(path.name for path in root.iterdir()), ['hdf', 'init', 'test'])
 
     def test_archive_rejects_path_escape_duplicate_and_symlink(self):
         for name in ('../init', '/init', 'dev/../init', 'dev//console', '.', 'TRAILER!!!'):
@@ -121,6 +128,8 @@ class NativeVmTests(unittest.TestCase):
             for original, replacement in [
                 ('CONFIG_SERIAL_AMBA_PL011=y', 'CONFIG_SERIAL_AMBA_PL011=m'),
                 ('CONFIG_ACCESS_TOKENID=y', '# CONFIG_ACCESS_TOKENID is not set'),
+                ('CONFIG_DRIVERS_HDF=y', '# CONFIG_DRIVERS_HDF is not set'),
+                ('# CONFIG_HDF_KEVENT_FB is not set', 'CONFIG_HDF_KEVENT_FB=y'),
                 ('"binder,hwbinder,vndbinder"', '"hwbinder,vndbinder"'),
             ]:
                 config.write_text(before.decode().replace(original, replacement))
@@ -175,10 +184,38 @@ class NativeVmTests(unittest.TestCase):
                     patch.object(vm.subprocess, 'Popen') as launch:
                 result = vm.prepare(image, config, marker, uapi, bundle, disposable=True)
             launch.assert_not_called()
-            self.assertEqual(len(commands), 3)
+            self.assertEqual(len(commands), 4)
             self.assertEqual(result['status'], 'prepared-not-run')
             self.assertFalse(result['native_runtime_test_passed'])
+            self.assertFalse(result['hdf_core_test_passed'])
+            self.assertEqual(set(result['guest_executables']),
+                             {'init', 'access-token-selftest', 'hdf-selftest'})
+            nonce_flag = '-DHMOS_VM_NONCE="' + result['nonce'] + '"'
+            for executable in ('init', 'hdf-selftest'):
+                command = next(item for item in commands if item[-1] == str(bundle / executable))
+                self.assertIn(nonce_flag, command)
+            self.assertEqual((bundle / 'hdf-selftest.c').read_bytes(), vm.HDF_SELFTEST.read_bytes())
             self.assertEqual(vm.verify_bundle(bundle)['files'], result['files'])
+            # Old bundles cannot silently skip the HDF executable or its source.
+            receipt_path = bundle / 'prepare.json'
+            original_receipt = receipt_path.read_bytes()
+            receipt = json.loads(original_receipt)
+            receipt['files'].pop('hdf-selftest')
+            receipt_path.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, 'incomplete'):
+                vm.verify_bundle(bundle)
+            receipt_path.write_bytes(original_receipt)
+            # Rehashing an incompatible HDF ELF still fails architecture admission.
+            hdf = bundle / 'hdf-selftest'
+            original_hdf = hdf.read_bytes()
+            hdf.write_bytes(elf(machine=62))
+            receipt = json.loads(original_receipt)
+            receipt['files']['hdf-selftest'] = vm.digest(hdf)
+            receipt_path.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, 'AArch64'):
+                vm.verify_bundle(bundle)
+            hdf.write_bytes(original_hdf)
+            receipt_path.write_bytes(original_receipt)
             # Even a rewritten hash does not make a different archive match the
             # exact hashed executables and per-preparation marker.
             archive = bundle / 'initramfs.cpio'; archive.write_bytes(b'not the generated initramfs')
@@ -194,6 +231,8 @@ class NativeVmTests(unittest.TestCase):
             self.passing_log().replace(vm.SELFTEST_PASS.encode(), b'not run'),
             self.passing_log().replace(vm.SELFTEST_ABI_PASS.encode(), b'not run'),
             self.passing_log().replace(vm.SELFTEST_ABI_PASS.encode(), vm.SELFTEST_PASS.encode()),
+            self.passing_log().replace(vm.HDF_SELFTEST_PASS.encode(), b'not run'),
+            self.passing_log() + vm.HDF_SELFTEST_PASS.encode() + b'\n',
             self.passing_log().replace(b'child_exit=0', b'child_exit=1'),
             self.passing_log().replace(self.nonce.encode(), b'c' * 32),
             self.passing_log().replace(b'reboot: Power down', b'still running'),
@@ -208,6 +247,28 @@ class NativeVmTests(unittest.TestCase):
         for options in ({'returncode': 1}, {'returncode': 0, 'timed_out': True},
                         {'returncode': 0, 'log_limit': True}):
             self.assertFalse(vm.analyze_result(self.passing_log(), self.nonce, **options)['native_runtime_test_passed'])
+
+    def test_hdf_success_requires_independent_nonce_bound_child_exit_after_its_pass(self):
+        log = self.passing_log()
+        token_marker = (vm.PREFIX + f'TOKEN_CHILD_PASS nonce={self.nonce} child_exit=0').encode()
+        hdf_marker = (vm.PREFIX + f'HDF_CHILD_PASS nonce={self.nonce} child_exit=0').encode()
+        success = vm.analyze_result(log, self.nonce, 0)
+        self.assertTrue(success['hdf_child_exit_zero'])
+        self.assertTrue(success['token_binder_child_exit_zero'])
+        self.assertTrue(success['hdf_core_test_passed'])
+        for failed in (
+            log.replace(token_marker, b'token child did not report exit'),
+            log.replace(hdf_marker, b'hdf child did not report exit'),
+            log.replace(hdf_marker, hdf_marker.replace(b'child_exit=0', b'child_exit=1')),
+            log.replace(hdf_marker, hdf_marker.replace(self.nonce.encode(), b'c' * 32)),
+            log + hdf_marker + b'\n',
+            log.replace(vm.HDF_SELFTEST_PASS.encode(), b'')
+               .replace(hdf_marker, hdf_marker + b'\n' + vm.HDF_SELFTEST_PASS.encode()),
+        ):
+            with self.subTest(log=failed):
+                result = vm.analyze_result(failed, self.nonce, 0)
+                self.assertFalse(result['native_runtime_test_passed'])
+                self.assertFalse(result['hdf_core_test_passed'])
 
     def test_command_uses_only_kernel_initramfs_no_disks_or_network(self):
         command = vm.qemu_command('/usr/bin/qemu-system-aarch64', '/tmp/bundle')
@@ -236,6 +297,9 @@ class NativeVmTests(unittest.TestCase):
             self.assertFalse(result['native_runtime_test_passed'])
             self.assertFalse(result['physical_tapas_tested'])
             self.assertFalse(result['harmonyos7_abi_verified'])
+            self.assertFalse(result['hdf_core_test_passed'])
+            self.assertFalse(result['hdf_queued_system_events_tested'])
+            self.assertFalse(result['hdf_pm_completion_tested'])
             self.assertEqual(result['qemu_returncode'], 7)
             self.assertTrue((root / 'run/console.log').is_file())
             self.assertEqual(json.loads((root / 'run/result.json').read_text())['status'], 'failed')
