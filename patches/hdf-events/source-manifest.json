@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "status": "inactive-source-candidate",
+  "target": {
+    "product": "HarmonyOS",
+    "major": 7,
+    "device": "tapas"
+  },
+  "base_active_patch": "patches/linux-6.18/0003-hdf-core-6.18.patch",
+  "base_active_patch_sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
+  "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "patch": "0001-vnode-owned-event-queue.patch",
+  "sha256": "10d77ea1bca018132d9c37fd7c448ce40e17b0ba93a8e0b74fc84ab012da9882",
+  "files": [
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "before_sha256": "4fe9d11a3ca5e29fc09df2d7bbfb8763974e792fc1ea1082bcdbca64f60a9f47",
+      "after_sha256": "fcbddd74b77c5973ba375db09148c67dd2f2e46f814d561c9b08fcf5c13d7dc0"
+    }
+  ],
+  "active_series_modified": false,
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false,
+  "harmonyos7_abi_verified": false,
+  "physical_runtime_verified": false
+}

@@ -1,0 +1,65 @@
+diff --git a/drivers/hdf/inner_api/host/shared/hdf_device_desc.h b/drivers/hdf/inner_api/host/shared/hdf_device_desc.h
+--- a/drivers/hdf/inner_api/host/shared/hdf_device_desc.h
++++ b/drivers/hdf/inner_api/host/shared/hdf_device_desc.h
+@@ -112,6 +112,13 @@
+ #endif
+ };
+ 
++/* Framework-owned constructor identity, not a userspace wire field. */
++enum HdfDeviceIoClientTransport {
++    HDF_DEVICE_IO_CLIENT_TRANSPORT_UNKNOWN = 0,
++    HDF_DEVICE_IO_CLIENT_TRANSPORT_VNODE = 1,
++    HDF_DEVICE_IO_CLIENT_TRANSPORT_KERNEL = 2,
++};
++
+ /**
+  * @brief Defines the client object structure of the I/O service.
+  *
+@@ -124,6 +131,8 @@
+     struct HdfDeviceObject *device;
+     /** Private data of the client object. The driver can use <b>priv</b> to bind the internal data with the client. */
+     void *priv;
++    /** Set by framework constructors before Open; drivers must not change it. */
++    enum HdfDeviceIoClientTransport transport;
+ };
+ 
+ /**
+diff --git a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
+--- a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
++++ b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
+@@ -207,6 +207,7 @@
+     }
+ 
+     client->client.device = deviceObject;
++    client->client.transport = HDF_DEVICE_IO_CLIENT_TRANSPORT_KERNEL;
+     if (deviceObject->service != NULL && deviceObject->service->Open != NULL) {
+         if (deviceObject->service->Open(&client->client) != HDF_SUCCESS) {
+             OsalMemFree(client);
+@@ -753,6 +754,7 @@
+     client->adapter = adapter;
+     client->ioServiceClient.device = (struct HdfDeviceObject *)adapter->ioService.target;
+     client->ioServiceClient.priv = NULL;
++    client->ioServiceClient.transport = HDF_DEVICE_IO_CLIENT_TRANSPORT_VNODE;
+     client->wakeup = 0;
+     init_waitqueue_head(&client->pollWait);
+     OsalMutexLock(&adapter->mutex);
+@@ -954,6 +956,9 @@
+     if (client == NULL || client->device == NULL) {
+         return HDF_ERR_INVALID_PARAM;
+     }
++    if (client->transport != HDF_DEVICE_IO_CLIENT_TRANSPORT_VNODE) {
++        return HDF_ERR_NOT_SUPPORT;
++    }
+ 
+     vnodeClient = CONTAINER_OF(client, struct HdfVNodeAdapterClient, ioServiceClient);
+     if (vnodeClient->adapter == NULL) {
+@@ -975,6 +980,9 @@
+     if (client == NULL || client->device == NULL || data == NULL) {
+         return HDF_ERR_INVALID_PARAM;
+     }
++    if (client->transport != HDF_DEVICE_IO_CLIENT_TRANSPORT_VNODE) {
++        return HDF_ERR_NOT_SUPPORT;
++    }
+     vnodeClient = CONTAINER_OF(client, struct HdfVNodeAdapterClient, ioServiceClient);
+     if (vnodeClient->adapter == NULL) {
+         return HDF_ERR_INVALID_PARAM;

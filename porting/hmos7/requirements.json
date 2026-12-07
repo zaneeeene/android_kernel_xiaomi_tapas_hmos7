@@ -75,5 +75,13 @@
     "receipt": "provenance/hmos7-donor-extraction.json",
     "scope": "Verified local BASE donor images; no Tapas runtime or complete auxiliary partition assembly",
     "auxiliary_receipt": "provenance/hmos7-donor-auxiliary.json"
+  },
+  "current_native_candidate": {
+    "patch_count": 8,
+    "stack_sha256": "17153677f732ec248977327189f61eb2a8b1b80646091a1756123273ddf1993f",
+    "source_integration": "patches/linux-6.18/hdf-events-integration.json",
+    "kernel_build_verified": false,
+    "runtime_verified": false,
+    "previous_four_patch_checkpoint": "provenance/native-vm-47784977543.json"
   }
 }

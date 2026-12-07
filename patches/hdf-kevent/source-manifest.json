@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "status": "inactive-source-candidate-requires-tracked-vnode-receipts-and-transport-origin",
+  "base_active_patch": "patches/linux-6.18/0003-hdf-core-6.18.patch",
+  "base_active_patch_sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
+  "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "patch": "0001-kevent-recipient-delivery.patch",
+  "sha256": "78761b2a33bd4e4fb7a207b5a28ccf8a9bc32e5623f6ec67a8e341dea6283a94",
+  "files": [
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
+      "before_sha256": "db519272399f291d9235276ccbe1dd47800afa2bb67aac1bc13d9fc072bb649b",
+      "after_sha256": "7a349b56463cd31f10cfcd96d8f119cd1db4f7f79ed9875f40bef682802c68bf"
+    }
+  ],
+  "required_receipt_interface": "hdf_event_delivery.h: HdfDeviceSendEventToClientTracked + HdfEventDeliveryQuery/Put; consumed-before-ACK and listen-epoch cancellation",
+  "active_series_modified": false,
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false,
+  "harmonyos7_abi_verified": false,
+  "physical_runtime_verified": false,
+  "notifier_reference": [
+    {
+      "path": "kernel/power/main.c",
+      "sha256": "b5c5657565ace404102283c7e3d24c0cd1881278656250b22e1ffb86a5b40159",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/kernel/power/main.c"
+    },
+    {
+      "path": "kernel/power/suspend.c",
+      "sha256": "e2919c74d9420569e1b7df4416670d4310c96acbc640e3a65c0020dbb552e513",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/kernel/power/suspend.c"
+    },
+    {
+      "path": "kernel/notifier.c",
+      "sha256": "04dd85fc0c2a41d0072b28f58c1390d3add6054f03367b88b1403eb9766a14ab",
+      "url": "https://android.googlesource.com/kernel/common/+/ff4a6c3bb0f471a9dd186293a47b62c83829b97d/kernel/notifier.c"
+    }
+  ],
+  "prerequisite_patches": [
+    {
+      "path": "patches/hdf-events/0001-vnode-owned-event-queue.patch",
+      "sha256": "10d77ea1bca018132d9c37fd7c448ce40e17b0ba93a8e0b74fc84ab012da9882"
+    },
+    {
+      "path": "patches/hdf-events/0002-tracked-event-delivery.patch",
+      "sha256": "ac26709efe3897c328ddba865f3d799623fe1a679f35ca4cc4faa86f5fa9603c"
+    },
+    {
+      "path": "patches/hdf-events/0003-client-transport-origin.patch",
+      "sha256": "c7a9f2d89fb6023bf39117badc36724640ff2ebc13cc12fc7dd65e34449af0b7"
+    }
+  ],
+  "receipt_header": {
+    "path": "drivers/hdf/inner_api/host/shared/hdf_event_delivery.h",
+    "sha256": "f4281edeae7efa88a3870bed339dca04db11f69deb0075f5ac6e877b9adb4d5f"
+  },
+  "vnode_after_prerequisites_sha256": "6d83193e0005ef61d9446f44f4b408bce72b6504033427b34ec30476191dfe7d",
+  "notifier_host_source": {
+    "path": "host-notifier-chain.c",
+    "sha256": "7ed827255e9d44a2ac46f220d6c66950d8de23f13920a5e1e9307e5dba654d33",
+    "origin_path": "kernel/notifier.c",
+    "origin_sha256": "04dd85fc0c2a41d0072b28f58c1390d3add6054f03367b88b1403eb9766a14ab",
+    "functions": [
+      "notifier_call_chain",
+      "notifier_call_chain_robust"
+    ],
+    "kernel_implementation": false
+  },
+  "client_transport_header": {
+    "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+    "sha256": "a2c9a5ba5eabd2fc1c5c6a973a36c996d5e81e71da6571d89faf2683578f391b"
+  },
+  "client_transport_contract": {
+    "accepted": "HDF_DEVICE_IO_CLIENT_TRANSPORT_VNODE only; checked before module lookup/ref/allocation",
+    "rejected": "UNKNOWN, KERNEL and every other origin return HDF_ERR_NOT_SUPPORT",
+    "identity_owner": "framework constructors before service Open; drivers must not change transport",
+    "source_abi_change": "HdfDeviceIoClient grows 16 to24 AArch64 bytes; old device/priv offsets retained; rebuild all kernel HDF consumers",
+    "ioctl_sbuf_wire_changed": false
+  }
+}

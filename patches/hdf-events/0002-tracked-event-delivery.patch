@@ -1,0 +1,434 @@
+diff --git a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
+--- a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
++++ b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
+@@ -16,6 +16,9 @@
+ #include "hdf_device_node_ext.h"
+ #include "hdf_core_log.h"
+ #include "hdf_sbuf.h"
++#include "hdf_event_delivery.h"
++#include <linux/refcount.h>
++#include <linux/spinlock.h>
+ 
+ #define HDF_LOG_TAG          hdf_vnode
+ #define VOID_DATA_SIZE       4
+@@ -27,6 +30,28 @@
+     VNODE_CLIENT_LISTENING,
+     VNODE_CLIENT_STOPPED,
+     VNODE_CLIENT_EXITED,
++};
++
++/* One epoch reference belongs to the client; one to each receipt object.
++ * Only receipt state and epoch cancellation use this short lock. Lock order
++ * is client metadata mutex -> epoch lock. Query never takes a client lock.
++ */
++struct HdfEventDeliveryEpoch {
++    spinlock_t lock;
++    refcount_t refs;
++    enum HdfEventDeliveryCancelReason cancelReason;
++};
++
++struct HdfEventDelivery {
++    refcount_t refs;
++    struct HdfEventDeliveryEpoch *epoch;
++    enum HdfEventDeliveryState state;
++    enum HdfEventDeliveryCancelReason reason;
++};
++
++struct HdfVnodeOwnedEvent {
++    struct HdfDevEvent event;
++    struct HdfEventDelivery *delivery;
+ };
+ 
+ struct HdfVNodeAdapterClient {
+@@ -46,6 +71,7 @@
+     /* STOP invalidates active owners; START must not clear these flags. */
+     bool eventReadCancelled;
+     bool eventWriteCancelled;
++    struct HdfEventDeliveryEpoch *deliveryEpoch;
+     int32_t wakeup;
+     uint32_t status;
+ 
+@@ -55,6 +81,98 @@
+     struct HdfIoService ioService;
+     struct HdfDeviceIoClient client;
+ };
++
++static struct HdfEventDeliveryEpoch *HdfVnodeNewDeliveryEpoch(void)
++{
++    struct HdfEventDeliveryEpoch *epoch = OsalMemCalloc(sizeof(*epoch));
++    if (epoch == NULL) {
++        return NULL;
++    }
++    spin_lock_init(&epoch->lock);
++    refcount_set(&epoch->refs, 1);
++    epoch->cancelReason = HDF_EVENT_CANCEL_NONE;
++    return epoch;
++}
++
++static void HdfVnodeDeliveryEpochPut(struct HdfEventDeliveryEpoch *epoch)
++{
++    if (epoch != NULL && refcount_dec_and_test(&epoch->refs)) {
++        OsalMemFree(epoch);
++    }
++}
++
++static struct HdfEventDelivery *HdfVnodeNewDelivery(struct HdfEventDeliveryEpoch *epoch)
++{
++    struct HdfEventDelivery *delivery = OsalMemCalloc(sizeof(*delivery));
++    if (delivery == NULL) {
++        return NULL;
++    }
++    refcount_set(&delivery->refs, 1);
++    delivery->epoch = epoch; /* Takes the producer's epoch reference. */
++    delivery->state = HDF_EVENT_DELIVERY_QUEUED;
++    delivery->reason = HDF_EVENT_CANCEL_NONE;
++    return delivery;
++}
++
++int32_t HdfEventDeliveryQuery(const struct HdfEventDelivery *delivery, struct HdfEventDeliveryStatus *status)
++{
++    struct HdfEventDeliveryEpoch *epoch;
++    unsigned long flags;
++    if (delivery == NULL || status == NULL) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    epoch = delivery->epoch;
++    spin_lock_irqsave(&epoch->lock, flags);
++    status->state = delivery->state;
++    status->reason = delivery->reason;
++    if (status->state != HDF_EVENT_DELIVERY_CANCELLED && epoch->cancelReason != HDF_EVENT_CANCEL_NONE) {
++        status->state = HDF_EVENT_DELIVERY_CANCELLED;
++        status->reason = epoch->cancelReason;
++    }
++    spin_unlock_irqrestore(&epoch->lock, flags);
++    return HDF_SUCCESS;
++}
++
++void HdfEventDeliveryPut(struct HdfEventDelivery *delivery)
++{
++    if (delivery != NULL && refcount_dec_and_test(&delivery->refs)) {
++        HdfVnodeDeliveryEpochPut(delivery->epoch);
++        OsalMemFree(delivery);
++    }
++}
++
++static void HdfVnodeCancelDeliveryEpoch(struct HdfEventDeliveryEpoch *epoch,
++    enum HdfEventDeliveryCancelReason reason)
++{
++    unsigned long flags;
++    if (epoch == NULL) {
++        return;
++    }
++    spin_lock_irqsave(&epoch->lock, flags);
++    if (epoch->cancelReason == HDF_EVENT_CANCEL_NONE) {
++        epoch->cancelReason = reason;
++    }
++    spin_unlock_irqrestore(&epoch->lock, flags);
++}
++
++static void HdfVnodeFinishDelivery(struct HdfDevEvent *event, enum HdfEventDeliveryState state,
++    enum HdfEventDeliveryCancelReason reason)
++{
++    struct HdfVnodeOwnedEvent *owned = CONTAINER_OF(event, struct HdfVnodeOwnedEvent, event);
++    struct HdfEventDelivery *delivery = owned->delivery;
++    struct HdfEventDeliveryEpoch *epoch;
++    unsigned long flags;
++    if (delivery == NULL) {
++        return;
++    }
++    epoch = delivery->epoch;
++    spin_lock_irqsave(&epoch->lock, flags);
++    if (delivery->state == HDF_EVENT_DELIVERY_QUEUED && epoch->cancelReason == HDF_EVENT_CANCEL_NONE) {
++        delivery->state = state;
++        delivery->reason = reason;
++    }
++    spin_unlock_irqrestore(&epoch->lock, flags);
++}
+ 
+ static int HdfKIoServiceDispatch(struct HdfObject *service, int cmdId, struct HdfSBuf *data, struct HdfSBuf *reply)
+ {
+@@ -193,6 +311,7 @@
+ 
+ static void DevEventFree(struct HdfDevEvent *event)
+ {
++    struct HdfVnodeOwnedEvent *owned;
+     if (event == NULL) {
+         return;
+     }
+@@ -200,7 +319,9 @@
+         HdfSbufRecycle(event->data);
+         event->data = NULL;
+     }
+-    OsalMemFree(event);
++    owned = CONTAINER_OF(event, struct HdfVnodeOwnedEvent, event);
++    HdfEventDeliveryPut(owned->delivery);
++    OsalMemFree(owned);
+ }
+ 
+ static int HdfVNodeAdapterServCall(const struct HdfVNodeAdapterClient *client, unsigned long arg)
+@@ -318,6 +439,8 @@
+         DListInsertHead(&event->listNode, &client->eventQueue);
+         client->eventQueueSize++;
+         retained = true;
++    } else if (ret == HDF_SUCCESS && !client->eventReadCancelled && client->status == VNODE_CLIENT_LISTENING) {
++        HdfVnodeFinishDelivery(event, HDF_EVENT_DELIVERY_CONSUMED, HDF_EVENT_CANCEL_NONE);
+     }
+     OsalMutexUnlock(&client->mutex);
+     if (retained) {
+@@ -353,11 +476,14 @@
+     return ret;
+ }
+ 
+-static int VNodeAdapterSendDevEventToClient(struct HdfVNodeAdapterClient *client,
+-    uint32_t id, const struct HdfSBuf *data)
++static int VNodeAdapterSendDevEventToClientTracked(struct HdfVNodeAdapterClient *client,
++    uint32_t id, const struct HdfSBuf *data, struct HdfEventDelivery **result)
+ {
+     struct HdfDevEvent *event = NULL;
+     struct HdfDevEvent *dropEvent = NULL;
++    struct HdfVnodeOwnedEvent *owned = NULL;
++    struct HdfEventDeliveryEpoch *epoch = NULL;
++    struct HdfEventDelivery *delivery = NULL;
+     size_t capacity = HdfSbufGetCapacity(data);
+     size_t dataSize = HdfSbufGetDataSize(data);
+     int ret = HDF_SUCCESS;
+@@ -373,7 +499,7 @@
+     if (client->status != VNODE_CLIENT_LISTENING) {
+         OsalMutexUnlock(&client->mutex);
+         OsalMutexUnlock(&client->eventProducerMutex);
+-        return HDF_SUCCESS;
++        return HDF_DEV_ERR_NODATA;
+     }
+     if (client->eventCount >= EVENT_QUEUE_MAX) {
+         if (DListIsEmpty(&client->eventQueue)) {
+@@ -385,18 +511,25 @@
+         dropEvent = CONTAINER_OF(client->eventQueue.next, struct HdfDevEvent, listNode);
+         DListRemove(&dropEvent->listNode);
+         client->eventQueueSize--;
++        HdfVnodeFinishDelivery(dropEvent, HDF_EVENT_DELIVERY_CANCELLED, HDF_EVENT_CANCEL_OVERFLOW);
+     } else {
+         client->eventCount++;
+     }
+     client->eventWriteCancelled = false;
++    if (result != NULL && client->deliveryEpoch != NULL) {
++        epoch = client->deliveryEpoch;
++        refcount_inc(&epoch->refs);
++    }
+     OsalMutexUnlock(&client->mutex);
+ 
+     /* Free any replaced allocation before using its reserved capacity slot. */
+     DevEventFree(dropEvent);
+-    event = OsalMemAlloc(sizeof(struct HdfDevEvent));
+-    if (event == NULL) {
++    owned = OsalMemAlloc(sizeof(*owned));
++    if (owned == NULL) {
+         ret = HDF_DEV_ERR_NO_MEMORY;
+     } else {
++        owned->delivery = NULL;
++        event = &owned->event;
+         event->id = id;
+         event->data = HdfSbufCopy(data);
+         if (event->data == NULL) {
+@@ -404,11 +537,40 @@
+         }
+     }
+ 
++    /* Receipt allocation is lazy and outside queue/epoch locks. */
++    if (ret == HDF_SUCCESS && result != NULL) {
++        if (epoch == NULL) {
++            epoch = HdfVnodeNewDeliveryEpoch();
++        }
++        if (epoch == NULL) {
++            ret = HDF_DEV_ERR_NO_MEMORY;
++        } else {
++            delivery = HdfVnodeNewDelivery(epoch);
++            if (delivery == NULL) {
++                ret = HDF_DEV_ERR_NO_MEMORY;
++            } else {
++                epoch = NULL; /* Ownership transferred to the receipt. */
++                refcount_inc(&delivery->refs); /* Event + provisional sender. */
++                owned->delivery = delivery;
++            }
++        }
++    }
++
+     OsalMutexLock(&client->mutex);
+     if (ret == HDF_SUCCESS && !client->eventWriteCancelled && client->status == VNODE_CLIENT_LISTENING) {
++        if (result != NULL) {
++            if (client->deliveryEpoch == NULL) {
++                client->deliveryEpoch = delivery->epoch;
++                refcount_inc(&client->deliveryEpoch->refs);
++            }
++            *result = delivery;
++            delivery = NULL; /* Transfer provisional sender reference. */
++        }
+         DListInsertTail(&event->listNode, &client->eventQueue);
+         client->eventQueueSize++;
+         published = true;
++    } else if (ret == HDF_SUCCESS) {
++        ret = HDF_DEV_ERR_NODATA;
+     }
+     OsalMutexUnlock(&client->mutex);
+     if (published) {
+@@ -416,8 +578,17 @@
+     } else {
+         HdfVnodeReleaseOwnedEvent(client, event);
+     }
++    HdfEventDeliveryPut(delivery);
++    HdfVnodeDeliveryEpochPut(epoch);
+     OsalMutexUnlock(&client->eventProducerMutex);
+     return ret;
++}
++
++static int VNodeAdapterSendDevEventToClient(struct HdfVNodeAdapterClient *client,
++    uint32_t id, const struct HdfSBuf *data)
++{
++    int ret = VNodeAdapterSendDevEventToClientTracked(client, id, data, NULL);
++    return ret == HDF_DEV_ERR_NODATA ? HDF_SUCCESS : ret;
+ }
+ 
+ static int HdfVNodeAdapterSendDevEvent(struct HdfVNodeAdapter *adapter, struct HdfVNodeAdapterClient *vnodeClient,
+@@ -464,10 +635,12 @@
+     OsalMutexUnlock(&client->mutex);
+ }
+ 
+-static void HdfVnodeStopEventQueue(struct HdfVNodeAdapterClient *client, uint32_t status)
++static void HdfVnodeStopEventQueue(struct HdfVNodeAdapterClient *client, uint32_t status,
++    enum HdfEventDeliveryCancelReason reason)
+ {
+     struct DListHead discarded;
+     struct HdfDevEvent *event;
++    struct HdfEventDeliveryEpoch *epoch;
+ 
+     DListHeadInit(&discarded);
+     OsalMutexLock(&client->mutex);
+@@ -475,11 +648,15 @@
+     /* Sticky until each serialized owner finishes; START never resets them. */
+     client->eventReadCancelled = true;
+     client->eventWriteCancelled = true;
++    epoch = client->deliveryEpoch;
++    client->deliveryEpoch = NULL;
++    HdfVnodeCancelDeliveryEpoch(epoch, reason);
+     if (!DListIsEmpty(&client->eventQueue)) {
+         DListMerge(&client->eventQueue, &discarded);
+     }
+     client->eventQueueSize = 0;
+     OsalMutexUnlock(&client->mutex);
++    HdfVnodeDeliveryEpochPut(epoch);
+ 
+     while (!DListIsEmpty(&discarded)) {
+         event = CONTAINER_OF(discarded.next, struct HdfDevEvent, listNode);
+@@ -491,12 +668,12 @@
+ 
+ static void HdfVNodeAdapterClientStopListening(struct HdfVNodeAdapterClient *client)
+ {
+-    HdfVnodeStopEventQueue(client, VNODE_CLIENT_STOPPED);
++    HdfVnodeStopEventQueue(client, VNODE_CLIENT_STOPPED, HDF_EVENT_CANCEL_STOP);
+ }
+ 
+ static void HdfVNodeAdapterClientExitListening(struct HdfVNodeAdapterClient *client)
+ {
+-    HdfVnodeStopEventQueue(client, VNODE_CLIENT_EXITED);
++    HdfVnodeStopEventQueue(client, VNODE_CLIENT_EXITED, HDF_EVENT_CANCEL_EXIT);
+ }
+ 
+ static void HdfVNodeAdapterClientWakeup(struct HdfVNodeAdapterClient *client)
+@@ -570,6 +747,7 @@
+     client->eventCount = 0;
+     client->eventReadCancelled = false;
+     client->eventWriteCancelled = false;
++    client->deliveryEpoch = NULL;
+     client->serv = &adapter->ioService;
+     client->status = VNODE_CLIENT_RUNNING;
+     client->adapter = adapter;
+@@ -589,7 +767,7 @@
+     /* Final VFS release excludes new file operations. Existing producers hold
+      * adapter/client-list lifetime protection; removal/refcounts are separate.
+      */
+-    HdfVNodeAdapterClientStopListening(client);
++    HdfVnodeStopEventQueue(client, VNODE_CLIENT_STOPPED, HDF_EVENT_CANCEL_CLOSE);
+     OsalMutexLock(&client->adapter->mutex);
+     DListRemove(&client->listNode);
+     OsalMutexUnlock(&client->adapter->mutex);
+@@ -784,3 +962,22 @@
+ 
+     return HdfVNodeAdapterSendDevEventNoLock(vnodeClient->adapter, vnodeClient, id, data);
+ }
++
++/* Kernel-only tracked acceptance; does not register a callback or expose a wire pointer. */
++int32_t HdfDeviceSendEventToClientTracked(const struct HdfDeviceIoClient *client, uint32_t id,
++    const struct HdfSBuf *data, struct HdfEventDelivery **delivery)
++{
++    struct HdfVNodeAdapterClient *vnodeClient;
++    if (delivery == NULL) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    *delivery = NULL;
++    if (client == NULL || client->device == NULL || data == NULL) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    vnodeClient = CONTAINER_OF(client, struct HdfVNodeAdapterClient, ioServiceClient);
++    if (vnodeClient->adapter == NULL) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    return VNodeAdapterSendDevEventToClientTracked(vnodeClient, id, data, delivery);
++}
+diff --git a/drivers/hdf/inner_api/host/shared/hdf_event_delivery.h b/drivers/hdf/inner_api/host/shared/hdf_event_delivery.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/hdf/inner_api/host/shared/hdf_event_delivery.h
+@@ -0,0 +1,54 @@
++/* SPDX-License-Identifier: GPL-2.0-only OR BSD-3-Clause */
++#ifndef HDF_EVENT_DELIVERY_H
++#define HDF_EVENT_DELIVERY_H
++
++#include "hdf_types.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++struct HdfDeviceIoClient;
++struct HdfSBuf;
++struct HdfEventDelivery;
++
++enum HdfEventDeliveryState {
++    HDF_EVENT_DELIVERY_QUEUED,
++    HDF_EVENT_DELIVERY_CONSUMED,
++    HDF_EVENT_DELIVERY_CANCELLED,
++};
++
++enum HdfEventDeliveryCancelReason {
++    HDF_EVENT_CANCEL_NONE,
++    HDF_EVENT_CANCEL_STOP,
++    HDF_EVENT_CANCEL_EXIT,
++    HDF_EVENT_CANCEL_CLOSE,
++    HDF_EVENT_CANCEL_OVERFLOW,
++};
++
++struct HdfEventDeliveryStatus {
++    enum HdfEventDeliveryState state;
++    enum HdfEventDeliveryCancelReason reason;
++};
++
++/* Requires a live vnode-open client and caller-held client lifetime, as for
++ * HdfDeviceSendEventToClient(). HdfIoServiceAdapterObtain kernel clients do
++ * not have vnode transport storage and are not supported by this API.
++ * Accepted: HDF_SUCCESS and one caller-owned receipt reference. Ignored or
++ * cancelled before publication: HDF_DEV_ERR_NODATA and NULL. Errors: NULL.
++ * Put(NULL) is harmless. Put each accepted receipt exactly once; callers must bound outstanding
++ * receipts. Receipt queries remain valid after event/client destruction.
++ * STOP/EXIT/CLOSE cancel both queued and consumed receipts of that epoch; an
++ * explicit OVERFLOW cancellation keeps its original terminal reason.
++ * No callbacks, userspace pointers, ioctl or SBuf wire-format changes.
++ */
++int32_t HdfDeviceSendEventToClientTracked(const struct HdfDeviceIoClient *client,
++    uint32_t id, const struct HdfSBuf *data, struct HdfEventDelivery **delivery);
++int32_t HdfEventDeliveryQuery(const struct HdfEventDelivery *delivery,
++    struct HdfEventDeliveryStatus *status);
++void HdfEventDeliveryPut(struct HdfEventDelivery *delivery);
++
++#ifdef __cplusplus
++}
++#endif
++#endif /* HDF_EVENT_DELIVERY_H */

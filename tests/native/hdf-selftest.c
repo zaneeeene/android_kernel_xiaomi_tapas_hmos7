@@ -367,7 +367,7 @@ static void test_manager_errors(int fd)
     CHECK(munmap(bad, (size_t)page_size) == 0);
 }
 
-static void test_zero_token_ack_reply(int fd)
+static void test_rejected_zero_token_ack_reply(int fd)
 {
     uint64_t token = 0;
     struct reply reply = {.before = CANARY, .after = CANARY};
@@ -376,9 +376,9 @@ static void test_zero_token_ack_reply(int fd)
         .read_size = sizeof(reply.bytes), .read_buffer = (uintptr_t)reply.bytes,
     };
     memset(reply.bytes, 0xa5, sizeof(reply.bytes));
-    /* No pending token is completed. The generic device dispatcher must discard
-     * its private client-context prefix, returning no internal address or data. */
-    CHECK(ioctl(fd, HDF_WRITE_READ, &wire) == 0);
+    /* Invalid zero ACKs must leave caller buffers unchanged. A real consumed
+     * event is needed to exercise successful ACK reply handling. */
+    expect_error(fd, HDF_WRITE_READ, &wire, 3);
     CHECK(wire.write_consumed == 0 && wire.read_consumed == 0);
     CHECK(reply.before == CANARY && reply.after == CANARY);
     for (size_t index = 0; index < sizeof(reply.bytes); ++index)
@@ -399,7 +399,7 @@ int main(int argc, char **argv)
     test_manager_errors(manager);
     test_invalid_transport(manager);
     test_invalid_transport(event);
-    test_zero_token_ack_reply(event);
+    test_rejected_zero_token_ack_reply(event);
     test_listener(manager, manager_other);
     test_listener(event, event_other);
     CHECK(close(manager_other) == 0 && close(event_other) == 0);

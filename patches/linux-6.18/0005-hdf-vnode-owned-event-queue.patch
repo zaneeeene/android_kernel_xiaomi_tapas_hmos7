@@ -1,0 +1,472 @@
+diff --git a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
+--- a/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
++++ b/drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c
+@@ -20,7 +20,6 @@
+ #define HDF_LOG_TAG          hdf_vnode
+ #define VOID_DATA_SIZE       4
+ #define EVENT_QUEUE_MAX      100
+-#define EVENT_RINGBUFFER_MAX 10
+ #define MAX_RW_SIZE          (1024 * 1204) // 1M
+ 
+ enum HdfVNodeClientStatus {
+@@ -35,16 +34,21 @@
+     struct HdfDeviceIoClient ioServiceClient;
+     wait_queue_head_t pollWait;
+     struct HdfIoService *serv;
++    /* Short metadata lock; never held over allocation, freeing or user copy. */
+     struct OsalMutex mutex;
++    struct OsalMutex eventReadMutex;
++    struct OsalMutex eventProducerMutex;
+     struct DListHead eventQueue;
+     struct DListHead listNode;
+     int32_t eventQueueSize;
++    /* Includes queued, reader-owned, reserved and detached-to-free events. */
++    int32_t eventCount;
++    /* STOP invalidates active owners; START must not clear these flags. */
++    bool eventReadCancelled;
++    bool eventWriteCancelled;
+     int32_t wakeup;
+     uint32_t status;
+-    struct HdfDevEvent *eventRingBuffer[EVENT_RINGBUFFER_MAX];
+-    volatile uint32_t readCursor;
+-    volatile uint32_t writeCursor;
+-    volatile bool writeHeadEvent;
++
+ };
+ 
+ struct HdfIoServiceKClient {
+@@ -276,67 +280,52 @@
+     return ret;
+ }
+ 
+-static int ReadDeviceEventInRingBuffer(
+-    struct HdfVNodeAdapterClient *client, struct HdfWriteReadBuf *bwr, struct HdfWriteReadBuf *bwrUser)
+-{
+-    struct HdfDevEvent *event = NULL;
+-    int ret = HDF_SUCCESS;
+-    uint32_t cursor;
+-
+-    do {
+-        event = NULL;
+-        if (client->readCursor == client->writeCursor) {
+-            break;
+-        }
+-        if (client->writeHeadEvent == true) {
+-            HDF_LOGE("%{public}s: client->writeHeadEvent == true", __func__);
+-            break;
+-        }
+-        cursor = client->readCursor;
+-        event = client->eventRingBuffer[cursor];
+-    } while (!__sync_bool_compare_and_swap(&(client->readCursor), cursor, (cursor + 1) % EVENT_RINGBUFFER_MAX));
+-
+-    if (event == NULL) {
+-        HDF_LOGE("%{public}s: eventRingBuffer is empty", __func__);
+-        return HDF_DEV_ERR_NODATA;
+-    }
+-
+-    ret = EventDataProcess(event, bwr, bwrUser);
+-    if (ret != HDF_SUCCESS) {
+-        if (!__sync_bool_compare_and_swap(&(client->readCursor), (cursor + 1) % EVENT_RINGBUFFER_MAX, cursor)) {
+-            HDF_LOGE("%{public}s: EventDataProcess failed and cursor had been changed, drop the event", __func__);
+-            DevEventFree(event);
+-        }
+-        return ret;
+-    }
++/* A reservation continues to occupy capacity until its allocation is freed. */
++static void HdfVnodeReleaseOwnedEvent(struct HdfVNodeAdapterClient *client, struct HdfDevEvent *event)
++{
+     DevEventFree(event);
+-
+-    return ret;
++    OsalMutexLock(&client->mutex);
++    client->eventCount--;
++    OsalMutexUnlock(&client->mutex);
+ }
+ 
+ static int ReadDeviceEventInEventQueue(
+     struct HdfVNodeAdapterClient *client, struct HdfWriteReadBuf *bwr, struct HdfWriteReadBuf *bwrUser)
+ {
+-    struct HdfDevEvent *event = NULL;
+-    int ret = HDF_SUCCESS;
+-
++    struct HdfDevEvent *event;
++    int ret;
++    bool retained = false;
++
++    /* Only one reader owns a detached head; producers never take this lock. */
++    OsalMutexLock(&client->eventReadMutex);
+     OsalMutexLock(&client->mutex);
+     if (DListIsEmpty(&client->eventQueue)) {
+         OsalMutexUnlock(&client->mutex);
+-        HDF_LOGE("%{public}s: eventQueue is empty", __func__);
++        OsalMutexUnlock(&client->eventReadMutex);
+         return HDF_DEV_ERR_NODATA;
+     }
+     event = CONTAINER_OF(client->eventQueue.next, struct HdfDevEvent, listNode);
+-    ret = EventDataProcess(event, bwr, bwrUser);
+-    if (ret != HDF_SUCCESS) {
+-        OsalMutexUnlock(&client->mutex);
+-        return ret;
+-    }
+     DListRemove(&event->listNode);
+     client->eventQueueSize--;
+-    OsalMutexUnlock(&client->mutex);
+-    DevEventFree(event);
+-
++    client->eventReadCancelled = false;
++    OsalMutexUnlock(&client->mutex);
++
++    /* EventDataProcess and its errno/descriptor contract are unchanged. */
++    ret = EventDataProcess(event, bwr, bwrUser);
++
++    OsalMutexLock(&client->mutex);
++    if (ret != HDF_SUCCESS && !client->eventReadCancelled && client->status == VNODE_CLIENT_LISTENING) {
++        DListInsertHead(&event->listNode, &client->eventQueue);
++        client->eventQueueSize++;
++        retained = true;
++    }
++    OsalMutexUnlock(&client->mutex);
++    if (retained) {
++        wake_up_interruptible(&client->pollWait);
++    } else {
++        HdfVnodeReleaseOwnedEvent(client, event);
++    }
++    OsalMutexUnlock(&client->eventReadMutex);
+     return ret;
+ }
+ 
+@@ -359,128 +348,76 @@
+         return HDF_ERR_INVALID_PARAM;
+     }
+ 
+-    if (!DListIsEmpty(&client->eventQueue)) {
+-        ret = ReadDeviceEventInEventQueue(client, &bwr, bwrUser);
++    ret = ReadDeviceEventInEventQueue(client, &bwr, bwrUser);
++
++    return ret;
++}
++
++static int VNodeAdapterSendDevEventToClient(struct HdfVNodeAdapterClient *client,
++    uint32_t id, const struct HdfSBuf *data)
++{
++    struct HdfDevEvent *event = NULL;
++    struct HdfDevEvent *dropEvent = NULL;
++    size_t capacity = HdfSbufGetCapacity(data);
++    size_t dataSize = HdfSbufGetDataSize(data);
++    int ret = HDF_SUCCESS;
++    bool published = false;
++
++    /* Raw copies clone capacity, not just data size; bound both allocations. */
++    if (dataSize == 0 || dataSize > capacity || capacity > MAX_RW_SIZE) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    /* Serializes producer reservations/allocations, never a userspace copy. */
++    OsalMutexLock(&client->eventProducerMutex);
++    OsalMutexLock(&client->mutex);
++    if (client->status != VNODE_CLIENT_LISTENING) {
++        OsalMutexUnlock(&client->mutex);
++        OsalMutexUnlock(&client->eventProducerMutex);
++        return HDF_SUCCESS;
++    }
++    if (client->eventCount >= EVENT_QUEUE_MAX) {
++        if (DListIsEmpty(&client->eventQueue)) {
++            OsalMutexUnlock(&client->mutex);
++            OsalMutexUnlock(&client->eventProducerMutex);
++            return HDF_DEV_ERR_NO_MEMORY;
++        }
++        /* Transfer an oldest queued slot; never discard a reader-owned event. */
++        dropEvent = CONTAINER_OF(client->eventQueue.next, struct HdfDevEvent, listNode);
++        DListRemove(&dropEvent->listNode);
++        client->eventQueueSize--;
+     } else {
+-        ret = ReadDeviceEventInRingBuffer(client, &bwr, bwrUser);
+-    }
+-
+-    return ret;
+-}
+-
+-static void HdfVnodeAdapterDropOldEventLocked(struct HdfVNodeAdapterClient *client)
+-{
+-    struct HdfDevEvent *dropEvent = CONTAINER_OF(client->eventQueue.next, struct HdfDevEvent, listNode);
+-    if (client->adapter != NULL) {
+-        const char *nodePath = client->adapter->vNodePath;
+-        HDF_LOGE("dev(%{public}s) event queue full, drop old one", nodePath == NULL ? "unknown" : nodePath);
+-    }
+-
+-    DListRemove(&dropEvent->listNode);
++        client->eventCount++;
++    }
++    client->eventWriteCancelled = false;
++    OsalMutexUnlock(&client->mutex);
++
++    /* Free any replaced allocation before using its reserved capacity slot. */
+     DevEventFree(dropEvent);
+-    client->eventQueueSize--;
+-}
+-
+-static int VNodeAdapterSendDevEventToClient(struct HdfVNodeAdapterClient *vnodeClient,
+-    uint32_t id, const struct HdfSBuf *data)
+-{
+-    struct HdfDevEvent *event = NULL;
+-
+-    OsalMutexLock(&vnodeClient->mutex);
+-    if (vnodeClient->status != VNODE_CLIENT_LISTENING) {
+-        OsalMutexUnlock(&vnodeClient->mutex);
+-        return HDF_SUCCESS;
+-    }
+-    if (vnodeClient->eventQueueSize >= EVENT_QUEUE_MAX) {
+-        HdfVnodeAdapterDropOldEventLocked(vnodeClient);
+-    }
+     event = OsalMemAlloc(sizeof(struct HdfDevEvent));
+     if (event == NULL) {
+-        OsalMutexUnlock(&vnodeClient->mutex);
+-        return HDF_DEV_ERR_NO_MEMORY;
+-    }
+-    event->id = id;
+-    event->data = HdfSbufCopy(data);
+-    if (event->data == NULL) {
+-        OsalMutexUnlock(&vnodeClient->mutex);
+-        HDF_LOGE("%s: sbuf oom", __func__);
+-        OsalMemFree(event);
+-        return HDF_DEV_ERR_NO_MEMORY;
+-    }
+-    DListInsertTail(&event->listNode, &vnodeClient->eventQueue);
+-    vnodeClient->eventQueueSize++;
+-    wake_up_interruptible(&vnodeClient->pollWait);
+-    OsalMutexUnlock(&vnodeClient->mutex);
+-
+-    return HDF_SUCCESS;
+-}
+-
+-static void DropOldEventInRingBuffer(struct HdfVNodeAdapterClient *vnodeClient)
+-{
+-    struct HdfDevEvent *firstEvent = NULL;
+-    uint32_t cursor;
+-    char *nodePath = NULL;
+-
+-    do {
+-        cursor = vnodeClient->readCursor;
+-        firstEvent = NULL;
+-        if ((vnodeClient->writeCursor + 1) % EVENT_RINGBUFFER_MAX != vnodeClient->readCursor) {
+-            break;
++        ret = HDF_DEV_ERR_NO_MEMORY;
++    } else {
++        event->id = id;
++        event->data = HdfSbufCopy(data);
++        if (event->data == NULL) {
++            ret = HDF_DEV_ERR_NO_MEMORY;
+         }
+-        firstEvent = vnodeClient->eventRingBuffer[cursor];
+-    } while (!__sync_bool_compare_and_swap(&(vnodeClient->readCursor), cursor, (cursor + 1) % EVENT_RINGBUFFER_MAX));
+-
+-    if (firstEvent != NULL) {
+-        if (vnodeClient->adapter != NULL) {
+-            nodePath = vnodeClient->adapter->vNodePath;
+-            HDF_LOGE("dev(%{public}s) event ringbuffer full, drop old one", nodePath == NULL ? "unknown" : nodePath);
+-        }
+-        DevEventFree(firstEvent);
+-    }
+-}
+-
+-static void AddEventToRingBuffer(struct HdfVNodeAdapterClient *vnodeClient, struct HdfDevEvent *event)
+-{
+-    uint32_t cursor;
+-
+-    if (vnodeClient->writeCursor == vnodeClient->readCursor) {
+-        vnodeClient->writeHeadEvent = true;
+-    }
+-    do {
+-        cursor = vnodeClient->writeCursor;
+-    } while (!__sync_bool_compare_and_swap(&(vnodeClient->writeCursor), cursor, (cursor + 1) % EVENT_RINGBUFFER_MAX));
+-
+-    vnodeClient->eventRingBuffer[cursor] = event;
+-    __sync_synchronize();
+-    vnodeClient->writeHeadEvent = false;
+-}
+-
+-static int VNodeAdapterSendDevEventToClientNoLock(
+-    struct HdfVNodeAdapterClient *vnodeClient, uint32_t id, const struct HdfSBuf *data)
+-{
+-    struct HdfDevEvent *event = NULL;
+-
+-    if (vnodeClient->status != VNODE_CLIENT_LISTENING) {
+-        return HDF_SUCCESS;
+-    }
+-    DropOldEventInRingBuffer(vnodeClient);
+-
+-    event = OsalMemAlloc(sizeof(struct HdfDevEvent));
+-    if (event == NULL) {
+-        return HDF_DEV_ERR_NO_MEMORY;
+-    }
+-    event->id = id;
+-    event->data = HdfSbufCopy(data);
+-    if (event->data == NULL) {
+-        HDF_LOGE("%s: sbuf oom", __func__);
+-        OsalMemFree(event);
+-        return HDF_DEV_ERR_NO_MEMORY;
+-    }
+-
+-    AddEventToRingBuffer(vnodeClient, event);
+-    wake_up_interruptible(&vnodeClient->pollWait);
+-
+-    return HDF_SUCCESS;
++    }
++
++    OsalMutexLock(&client->mutex);
++    if (ret == HDF_SUCCESS && !client->eventWriteCancelled && client->status == VNODE_CLIENT_LISTENING) {
++        DListInsertTail(&event->listNode, &client->eventQueue);
++        client->eventQueueSize++;
++        published = true;
++    }
++    OsalMutexUnlock(&client->mutex);
++    if (published) {
++        wake_up_interruptible(&client->pollWait);
++    } else {
++        HdfVnodeReleaseOwnedEvent(client, event);
++    }
++    OsalMutexUnlock(&client->eventProducerMutex);
++    return ret;
+ }
+ 
+ static int HdfVNodeAdapterSendDevEvent(struct HdfVNodeAdapter *adapter, struct HdfVNodeAdapterClient *vnodeClient,
+@@ -513,7 +450,8 @@
+         return HDF_ERR_INVALID_PARAM;
+     }
+     if (vnodeClient != NULL) {
+-        return VNodeAdapterSendDevEventToClientNoLock(vnodeClient, id, data);
++        /* The caller owns client lifetime; the shared helper locks its queue. */
++        return VNodeAdapterSendDevEventToClient(vnodeClient, id, data);
+     }
+ 
+     return HDF_FAILURE;
+@@ -526,32 +464,39 @@
+     OsalMutexUnlock(&client->mutex);
+ }
+ 
+-static void HdfVnodeCleanEventQueue(struct HdfVNodeAdapterClient *client)
+-{
+-    struct HdfDevEvent *event = NULL;
+-    struct HdfDevEvent *eventTemp = NULL;
+-    DLIST_FOR_EACH_ENTRY_SAFE(event, eventTemp, &client->eventQueue, struct HdfDevEvent, listNode) {
++static void HdfVnodeStopEventQueue(struct HdfVNodeAdapterClient *client, uint32_t status)
++{
++    struct DListHead discarded;
++    struct HdfDevEvent *event;
++
++    DListHeadInit(&discarded);
++    OsalMutexLock(&client->mutex);
++    client->status = status;
++    /* Sticky until each serialized owner finishes; START never resets them. */
++    client->eventReadCancelled = true;
++    client->eventWriteCancelled = true;
++    if (!DListIsEmpty(&client->eventQueue)) {
++        DListMerge(&client->eventQueue, &discarded);
++    }
++    client->eventQueueSize = 0;
++    OsalMutexUnlock(&client->mutex);
++
++    while (!DListIsEmpty(&discarded)) {
++        event = CONTAINER_OF(discarded.next, struct HdfDevEvent, listNode);
+         DListRemove(&event->listNode);
+-        DevEventFree(event);
+-    }
++        HdfVnodeReleaseOwnedEvent(client, event);
++    }
++    wake_up_interruptible(&client->pollWait);
+ }
+ 
+ static void HdfVNodeAdapterClientStopListening(struct HdfVNodeAdapterClient *client)
+ {
+-    OsalMutexLock(&client->mutex);
+-    client->status = VNODE_CLIENT_STOPPED;
+-    HdfVnodeCleanEventQueue(client);
+-    wake_up_interruptible(&client->pollWait);
+-    OsalMutexUnlock(&client->mutex);
++    HdfVnodeStopEventQueue(client, VNODE_CLIENT_STOPPED);
+ }
+ 
+ static void HdfVNodeAdapterClientExitListening(struct HdfVNodeAdapterClient *client)
+ {
+-    OsalMutexLock(&client->mutex);
+-    client->status = VNODE_CLIENT_EXITED;
+-    HdfVnodeCleanEventQueue(client);
+-    wake_up_interruptible(&client->pollWait);
+-    OsalMutexUnlock(&client->mutex);
++    HdfVnodeStopEventQueue(client, VNODE_CLIENT_EXITED);
+ }
+ 
+ static void HdfVNodeAdapterClientWakeup(struct HdfVNodeAdapterClient *client)
+@@ -609,17 +554,28 @@
+         return NULL;
+     }
+ 
++    if (OsalMutexInit(&client->eventReadMutex) != HDF_SUCCESS) {
++        OsalMutexDestroy(&client->mutex);
++        OsalMemFree(client);
++        return NULL;
++    }
++    if (OsalMutexInit(&client->eventProducerMutex) != HDF_SUCCESS) {
++        OsalMutexDestroy(&client->eventReadMutex);
++        OsalMutexDestroy(&client->mutex);
++        OsalMemFree(client);
++        return NULL;
++    }
+     DListHeadInit(&client->eventQueue);
+     client->eventQueueSize = 0;
++    client->eventCount = 0;
++    client->eventReadCancelled = false;
++    client->eventWriteCancelled = false;
+     client->serv = &adapter->ioService;
+     client->status = VNODE_CLIENT_RUNNING;
+     client->adapter = adapter;
+     client->ioServiceClient.device = (struct HdfDeviceObject *)adapter->ioService.target;
+     client->ioServiceClient.priv = NULL;
+     client->wakeup = 0;
+-    client->readCursor = 0;
+-    client->writeCursor = 0;
+-    client->writeHeadEvent = false;
+     init_waitqueue_head(&client->pollWait);
+     OsalMutexLock(&adapter->mutex);
+     DListInsertTail(&client->listNode, &adapter->clientList);
+@@ -630,21 +586,21 @@
+ 
+ static void HdfDestoryVNodeAdapterClient(struct HdfVNodeAdapterClient *client)
+ {
+-    struct HdfDevEvent *event = NULL;
+-    struct HdfDevEvent *eventTemp = NULL;
+-
+-    client->status = VNODE_CLIENT_STOPPED;
+-
++    /* Final VFS release excludes new file operations. Existing producers hold
++     * adapter/client-list lifetime protection; removal/refcounts are separate.
++     */
++    HdfVNodeAdapterClientStopListening(client);
+     OsalMutexLock(&client->adapter->mutex);
+     DListRemove(&client->listNode);
+     OsalMutexUnlock(&client->adapter->mutex);
+ 
+-    OsalMutexLock(&client->mutex);
+-    DLIST_FOR_EACH_ENTRY_SAFE(event, eventTemp, &client->eventQueue, struct HdfDevEvent, listNode) {
+-        DListRemove(&event->listNode);
+-        DevEventFree(event);
+-    }
+-    OsalMutexUnlock(&client->mutex);
++    /* Do not wait for an owner while holding adapter or metadata locks. */
++    OsalMutexLock(&client->eventProducerMutex);
++    OsalMutexLock(&client->eventReadMutex);
++    OsalMutexUnlock(&client->eventReadMutex);
++    OsalMutexUnlock(&client->eventProducerMutex);
++    OsalMutexDestroy(&client->eventReadMutex);
++    OsalMutexDestroy(&client->eventProducerMutex);
+     OsalMutexDestroy(&client->mutex);
+     OsalMemFree(client);
+ }
+@@ -691,8 +647,6 @@
+         mask |= POLLHUP;
+     } else if (!DListIsEmpty(&client->eventQueue)) {
+         mask |= POLLIN;
+-    } else if (client->readCursor != client->writeCursor) {
+-        mask |= POLLIN;
+     } else if (client->wakeup > 0) {
+         mask |= POLLIN;
+         client->wakeup--;

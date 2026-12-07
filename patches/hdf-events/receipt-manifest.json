@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "status": "inactive-source-candidate",
+  "base_active_patch": "patches/linux-6.18/0003-hdf-core-6.18.patch",
+  "base_active_patch_sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
+  "prerequisite_patch": "0001-vnode-owned-event-queue.patch",
+  "prerequisite_sha256": "10d77ea1bca018132d9c37fd7c448ce40e17b0ba93a8e0b74fc84ab012da9882",
+  "patch": "0002-tracked-event-delivery.patch",
+  "sha256": "ac26709efe3897c328ddba865f3d799623fe1a679f35ca4cc4faa86f5fa9603c",
+  "host_harness": "host-receipt-harness.c",
+  "host_harness_sha256": "1e1f798f6eacccafc9a640335178b02720d477975ff9b0e486719a8acda79625",
+  "files": [
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "before_sha256": "fcbddd74b77c5973ba375db09148c67dd2f2e46f814d561c9b08fcf5c13d7dc0",
+      "after_sha256": "526471b817898e257673b4cfcd260783f3b75e48cfa0103dcc2f13f4d50ac46c"
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_event_delivery.h",
+      "before_sha256": null,
+      "after_sha256": "f4281edeae7efa88a3870bed339dca04db11f69deb0075f5ac6e877b9adb4d5f"
+    }
+  ],
+  "ownership": {
+    "accepted_result": "HDF_SUCCESS plus one sender-owned receipt reference",
+    "ignored_result": "HDF_DEV_ERR_NODATA plus NULL; legacy maps ignored to success",
+    "event_reference": "separate internal reference until event storage is freed",
+    "epoch_reference": "client plus one per live receipt object",
+    "cancel_consumed_receipts": true,
+    "overflow_reason_survives_epoch_cancel": true,
+    "put_null_is_noop": true,
+    "client_precondition": "valid live vnode-open client and caller-held client lifetime; kernel HdfIoServiceAdapterObtain clients unsupported",
+    "generic_sender_bound": "API caller must cap and release outstanding receipts; event storage remains capped at100; intended kevent cap64 waits*256clients enforced separately",
+    "query_lifetime": "caller must retain receipt while querying; no Query concurrent with releasing its last caller ref"
+  },
+  "callbacks": false,
+  "public_wire_modified": false,
+  "active_series_modified": false,
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false,
+  "physical_runtime_verified": false
+}

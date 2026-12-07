@@ -150,7 +150,8 @@ claims remain false even when this narrow VM test passes.
 The HDF test parses actual manager SBuf replies and checks the real minimal HCS
 service/device identities and matching IDs. It exercises all six legacy ioctl
 numbers, two-open listener state, raw HDF error values, malformed pointers and
-sizes, and the fixed kevent reply path's zero-length/untouched-buffer contract.
+sizes and kevent invalid-ACK error/untouched-buffer behavior. A successful
+queued-ACK reply is outside the current basic test.
 It does not produce a queued 24-byte system event, exercise event resize error
 208, trigger power transitions or establish synchronous PM acknowledgement.
 See `hdf-runtime-test.md` for the exact source-derived checks and boundaries.
@@ -161,11 +162,12 @@ Run `.github/workflows/native-vm.yml` with the decimal `run_id` of a completed,
 successful `kernel-baseline.yml` run in this same repository. That source build
 must have selected `native_abi: true` and must have used the current reviewed
 native patch stack. The source run can predate the VM workflow commit only when
-its stack receipt still matches the current manifest and patch hashes. An old
-two-patch candidate is refused by the four-patch workflow; it cannot provide
-evidence for the newer donor Binder or HDF changes. A four-patch Image built
-before the reviewed HDF reply hardening is also stale: changing patch 0003
-changes the current stack identity and requires a fresh kernel build.
+its stack receipt still matches the current manifest and patch hashes. The
+current eight-patch series refuses older two-patch candidates and the four-patch
+checkpoint below. That checkpoint remains evidence for its original stack; it
+cannot validate the added queue/receipt/origin/kevent layers. Reproduce the
+historical test with its recorded harness commit rather than weakening current
+admission. Any patch or stack-identity change requires a fresh kernel.
 
 The workflow uses the GitHub Actions API to require the expected repository,
 source repository, workflow path, manual event, successful completion, run ID
@@ -223,7 +225,7 @@ also compile without running. These fixtures are not a Binderfs runtime pass.
 
 ## Recorded first runtime attempt
 
-Native source run `47777240874` successfully built the current four-patch
+Native source run `47777240874` successfully built the then-current four-patch
 candidate with HDF patch digest `0960dd91…`. All 1,046 artifact checksums and
 the actual current-stack admission passed locally and in VM run `47783328294`.
 The selected Image SHA-256 is
@@ -264,4 +266,6 @@ This proves only the enumerated interfaces in the disposable permissive guest.
 It does not prove queued system-event payloads, PM acknowledgement, concurrency,
 Binder cross-process identity propagation, SELinux enforcement, donor userspace,
 Tapas drivers or a booting HarmonyOS 7 product. The separate event-delivery
-patches remain inactive and were absent from this tested kernel.
+patches were absent from this tested kernel. They are now selected in the
+eight-patch source series and need new compiler/runtime evidence; see
+`hdf-event-integration.md`.

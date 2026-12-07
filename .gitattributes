@@ -3,3 +3,5 @@
 patches/linux-6.18/*.patch -whitespace
 patches/haptics/*.patch -whitespace
 patches/audio/*.patch -whitespace
+patches/hdf-events/*.patch -whitespace
+patches/hdf-kevent/*.patch -whitespace

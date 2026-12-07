@@ -9,7 +9,9 @@ full kernel linking. After correcting a guest Binderfs assumption, the minimal
 HDF and token/Binder interface tests passed in ARM64 QEMU run `47784977543`.
 Queued events, PM completion, concurrency, device execution, commercial donor
 interoperability and Tapas hardware support remain unverified. No phone write
-was performed. The compile record is
+was performed. The newly selected patches 0005–0008 add event and client-origin
+repairs and require a separate build/runtime cycle; see `hdf-event-integration.md`.
+The four-patch compile record is
 `provenance/native-kernel-47777240874.json`; `native-vm.md` records the failed
 first runtime attempt, harness correction and subsequent limited runtime pass.
 
@@ -311,7 +313,7 @@ and checks all 77 Kbuild source paths. It proves source application/object
 closure only. Workspace checks and the then-existing 42 tests passed before
 series integration. Subsequent source run `47777240874` passed the complete
 ARM64 6.18 build, not only the isolated `drivers/hdf/` target. That result is
-specific to its recorded stack; the separate inactive event-delivery repairs
+specific to its recorded stack; the newly selected event-delivery repairs
 have no kernel compiler or runtime evidence yet.
 
 After a successful compile, run actual VM tests for node publication, manager

@@ -1,0 +1,1034 @@
+--- a/drivers/hdf/khdf/manager/src/hdf_kevent.c
++++ b/drivers/hdf/khdf/manager/src/hdf_kevent.c
+@@ -18,6 +18,11 @@
+  */
+ 
+ #include <linux/completion.h>
++#include <linux/errno.h>
++#include <linux/jiffies.h>
++#include <linux/kref.h>
++#include <linux/minmax.h>
++#include <linux/mutex.h>
+ #ifdef CONFIG_HDF_KEVENT_FB
+ #include <linux/fb.h>
+ #endif
+@@ -26,6 +31,7 @@
+ 
+ #include "devmgr_service_clnt.h"
+ #include "hdf_device_desc.h"
++#include "hdf_event_delivery.h"
+ #include "hdf_dlist.h"
+ #include "hdf_core_log.h"
+ #include "hdf_power_state.h"
+@@ -35,23 +41,44 @@
+ #include "osal_sysevent.h"
+ 
+ #define HDF_LOG_TAG kevent
+-
+-#define EVENT_TIMEOUT_JIFFIES 5
+-#define EVENT_DEFAULT_SIZE    64
++#define EVENT_TIMEOUT_SECONDS 5
++#define EVENT_POLL_MSECS 20
++#define EVENT_DEFAULT_SIZE 64
+ #define KEVENT_COMPLETE_EVENT 1
++#define KEVENT_MAX_PENDING_WAITS 64
++#define KEVENT_MAX_CLIENTS 256
++
++struct HdfKeventModule;
++
++struct HdfKeventClient {
++    struct kref refs;
++    struct HdfKeventModule *module;
++    struct HdfDeviceIoClient *ioClient;
++    struct DListHead listNode;
++    bool closed;
++};
++
++struct HdfKeventRecipient {
++    struct DListHead listNode;
++    struct HdfKeventClient *client;
++    struct HdfEventDelivery *delivery;
++    bool settled;
++    bool acknowledged;
++};
+ 
+ struct HdfKeventWait {
+     struct completion comp;
+     struct DListHead listNode;
+-    uint32_t waitCount;
++    struct DListHead recipients;
++    uint64_t id;
++    uint32_t acceptedCount;
++    uint32_t pendingCount;
++    int32_t result;
++    bool addingRecipients;
+ };
+ 
+-struct HdfKeventClient {
+-    struct HdfDeviceIoClient *ioClient;
+-    struct DListHead listNode;
+-};
+-
+ struct HdfKeventModule {
++    struct kref refs;
+     struct HdfDeviceObject *devObj;
+     struct notifier_block keventPmNotifier;
+     bool pmRegistered;
+@@ -60,131 +87,310 @@
+     bool fbRegistered;
+ #endif
+     struct DListHead waitList;
++    /* One short metadata mutex for membership, fanout, ACK and wait removal.
++     * Receipt enqueue/query never takes the vnode user-copy/read lock. */
+     struct OsalMutex mutex;
+-    struct OsalMutex clientMutex;
+     struct DListHead clientList;
+-    int32_t clientCount;
++    uint32_t clientCount;
++    uint32_t pendingWaitCount;
++    bool stopping;
+ };
+ 
+-static struct HdfKeventModule *g_keventModule = NULL;
++static struct HdfKeventModule *g_keventModule;
++static DEFINE_MUTEX(g_keventLifetimeLock);
++static DEFINE_MUTEX(g_keventIdLock);
++/* DRIVERS_HDF is bool: this built-in counter survives service Release/Bind.
++ * Refuse exhaustion rather than recycle a token within this kernel lifetime. */
++static uint64_t g_keventLastId;
++
++static int32_t HdfKeventNextId(uint64_t *id)
++{
++    int32_t ret = HDF_SUCCESS;
++
++    mutex_lock(&g_keventIdLock);
++    if (g_keventLastId == ~(uint64_t)0) {
++        ret = HDF_ERR_OUT_OF_RANGE;
++    } else {
++        *id = ++g_keventLastId;
++    }
++    mutex_unlock(&g_keventIdLock);
++    return ret;
++}
++
++static void HdfKeventModuleFree(struct kref *ref)
++{
++    struct HdfKeventModule *module = CONTAINER_OF(ref, struct HdfKeventModule, refs);
++
++    OsalMutexDestroy(&module->mutex);
++    OsalMemFree(module);
++}
++
++static void HdfKeventClientFree(struct kref *ref)
++{
++    struct HdfKeventClient *client = CONTAINER_OF(ref, struct HdfKeventClient, refs);
++    struct HdfKeventModule *module = client->module;
++
++    OsalMemFree(client);
++    kref_put(&module->refs, HdfKeventModuleFree);
++}
++
++static void HdfKeventSetError(struct HdfKeventWait *wait, int32_t error)
++{
++    if (error != HDF_SUCCESS && wait->result == HDF_SUCCESS) {
++        wait->result = error;
++    }
++}
++
++static void HdfKeventMaybeComplete(struct HdfKeventWait *wait)
++{
++    if (!wait->addingRecipients &&
++        (wait->pendingCount == 0 || wait->result != HDF_SUCCESS)) {
++        complete(&wait->comp);
++    }
++}
++
++static void HdfKeventSettle(struct HdfKeventWait *wait,
++    struct HdfKeventRecipient *recipient, int32_t result, bool acknowledged)
++{
++    if (recipient->settled) {
++        return;
++    }
++    recipient->settled = true;
++    recipient->acknowledged = acknowledged;
++    wait->pendingCount--;
++    HdfKeventSetError(wait, result);
++    HdfEventDeliveryPut(recipient->delivery);
++    recipient->delivery = NULL;
++    HdfKeventMaybeComplete(wait);
++}
++
++static int32_t HdfKeventCancellationError(enum HdfEventDeliveryCancelReason reason)
++{
++    switch (reason) {
++        case HDF_EVENT_CANCEL_OVERFLOW:
++            return HDF_ERR_QUEUE_FULL;
++        case HDF_EVENT_CANCEL_STOP:
++        case HDF_EVENT_CANCEL_EXIT:
++        case HDF_EVENT_CANCEL_CLOSE:
++            return HDF_ERR_BAD_FD;
++        default:
++            return HDF_ERR_IO;
++    }
++}
++
++static void HdfKeventRefreshWait(struct HdfKeventWait *wait)
++{
++    struct HdfKeventRecipient *recipient = NULL;
++    struct HdfEventDeliveryStatus status;
++    int32_t ret;
++
++    DLIST_FOR_EACH_ENTRY(recipient, &wait->recipients, struct HdfKeventRecipient, listNode) {
++        if (recipient->settled) {
++            continue;
++        }
++        ret = HdfEventDeliveryQuery(recipient->delivery, &status);
++        if (ret != HDF_SUCCESS || status.state == HDF_EVENT_DELIVERY_CANCELLED) {
++            HdfKeventSettle(wait, recipient, ret != HDF_SUCCESS ? ret :
++                HdfKeventCancellationError(status.reason), false);
++        }
++    }
++    HdfKeventMaybeComplete(wait);
++}
+ 
+ static struct HdfKeventWait *HdfKeventWaitAlloc(void)
+ {
+-    struct HdfKeventWait *wait = OsalMemAlloc(sizeof(struct HdfKeventWait));
++    struct HdfKeventWait *wait = OsalMemCalloc(sizeof(*wait));
++
+     if (wait != NULL) {
+         init_completion(&wait->comp);
+-    }
+-
++        DListHeadInit(&wait->recipients);
++        wait->addingRecipients = true;
++    }
+     return wait;
+ }
+ 
+ static void HdfKeventWaitFree(struct HdfKeventWait *wait)
+ {
++    struct HdfKeventRecipient *recipient = NULL;
++
++    if (wait == NULL) {
++        return;
++    }
++    while (!DListIsEmpty(&wait->recipients)) {
++        recipient = CONTAINER_OF(wait->recipients.next, struct HdfKeventRecipient, listNode);
++        DListRemove(&recipient->listNode);
++        HdfEventDeliveryPut(recipient->delivery);
++        kref_put(&recipient->client->refs, HdfKeventClientFree);
++        OsalMemFree(recipient);
++    }
++    OsalMemFree(wait);
++}
++
++static int32_t PrepareEvent(struct HdfSBuf **out, uint64_t eventClass,
++    uint32_t eventId, const char *content, uint64_t token)
++{
++    struct HdfSysEvent event = {0};
++    struct HdfSBuf *buffer = HdfSbufObtain(EVENT_DEFAULT_SIZE);
++
++    *out = NULL;
++    if (buffer == NULL) {
++        return HDF_ERR_MALLOC_FAIL;
++    }
++    event.eventClass = eventClass;
++    event.eventid = eventId;
++    event.syncToken = token;
++    if (!HdfSbufWriteBuffer(buffer, &event, sizeof(event)) || !HdfSbufWriteString(buffer, content)) {
++        HdfSbufRecycle(buffer);
++        return HDF_ERR_IO;
++    }
++    *out = buffer;
++    return HDF_SUCCESS;
++}
++
++static int32_t HdfKeventDeliver(struct HdfKeventClient *client,
++    struct HdfSBuf *buffer, struct HdfKeventWait *wait)
++{
++    struct HdfKeventRecipient *recipient = NULL;
++    struct HdfEventDelivery *delivery = NULL;
++    int32_t ret;
++
+     if (wait != NULL) {
+-        OsalMemFree(wait);
+-    }
+-}
+-
+-static struct HdfSBuf *PrepareEvent(
+-    struct HdfKeventWait **wait, uint64_t class, int32_t eventId, const char *content, bool sync)
+-{
+-    struct HdfSBuf *eventBuf = NULL;
+-    struct HdfSysEvent sysEvent = {0};
+-    struct HdfKeventWait *eventWait = NULL;
+-
+-    eventBuf = HdfSbufObtain(EVENT_DEFAULT_SIZE);
+-    if (eventBuf == NULL) {
+-        HDF_LOGE("%s: failed to obtain sbuf", __func__);
+-        return NULL;
+-    }
+-
+-    sysEvent.eventClass = class;
+-    sysEvent.eventid = eventId;
+-    sysEvent.syncToken = 0;
+-
+-    if (sync) {
+-        eventWait = HdfKeventWaitAlloc();
+-        if (eventWait == NULL) {
+-            HdfSbufRecycle(eventBuf);
+-            return NULL;
+-        }
+-        sysEvent.syncToken = (uint64_t)eventWait;
+-    }
+-
+-    if (!HdfSbufWriteBuffer(eventBuf, &sysEvent, sizeof(sysEvent))) {
+-        HdfSbufRecycle(eventBuf);
+-        return NULL;
+-    }
+-
+-    if (!HdfSbufWriteString(eventBuf, content)) {
+-        HdfSbufRecycle(eventBuf);
+-        return NULL;
+-    }
+-
+-    *wait = eventWait;
+-    return eventBuf;
+-}
+-
+-static int SendKevent(
+-    struct HdfKeventModule *keventModule, uint16_t class, int32_t event, const char *content, bool sync)
+-{
+-    struct HdfSBuf *eventBuf = NULL;
++        recipient = OsalMemCalloc(sizeof(*recipient));
++        if (recipient == NULL) {
++            return HDF_ERR_MALLOC_FAIL;
++        }
++    }
++    ret = HdfDeviceSendEventToClientTracked(client->ioClient, HDF_SYSEVENT, buffer, &delivery);
++    if (ret == HDF_DEV_ERR_NODATA && delivery == NULL) {
++        OsalMemFree(recipient);
++        return HDF_SUCCESS; /* Not listening: no accepted recipient/obligation. */
++    }
++    if (ret != HDF_SUCCESS || delivery == NULL) {
++        HdfEventDeliveryPut(delivery);
++        OsalMemFree(recipient);
++        return ret == HDF_SUCCESS ? HDF_ERR_IO : ret;
++    }
++    if (wait == NULL) {
++        HdfEventDeliveryPut(delivery);
++        return HDF_SUCCESS;
++    }
++    kref_get(&client->refs);
++    recipient->client = client;
++    recipient->delivery = delivery;
++    DListInsertTail(&recipient->listNode, &wait->recipients);
++    wait->acceptedCount++;
++    wait->pendingCount++;
++    return HDF_SUCCESS;
++}
++
++static int32_t HdfKeventWaitForRecipients(struct HdfKeventModule *module, struct HdfKeventWait *wait)
++{
++    unsigned long deadline = jiffies + EVENT_TIMEOUT_SECONDS * HZ;
++    unsigned long slice;
++    int32_t result;
++
++    for (;;) {
++        OsalMutexLock(&module->mutex);
++        HdfKeventRefreshWait(wait);
++        if (module->stopping) {
++            HdfKeventSetError(wait, HDF_DEV_ERR_OP);
++        }
++        if (wait->result != HDF_SUCCESS || wait->pendingCount == 0 || time_after_eq(jiffies, deadline)) {
++            if (wait->pendingCount != 0 && wait->result == HDF_SUCCESS) {
++                HdfKeventSetError(wait, HDF_ERR_TIMEOUT);
++            }
++            result = wait->result;
++            DListRemove(&wait->listNode);
++            module->pendingWaitCount--;
++            OsalMutexUnlock(&module->mutex);
++            HdfKeventWaitFree(wait);
++            return result;
++        }
++        slice = min_t(unsigned long, deadline - jiffies,
++            max_t(unsigned long, 1, msecs_to_jiffies(EVENT_POLL_MSECS)));
++        OsalMutexUnlock(&module->mutex);
++        /* Receipt cancellation is polled without callbacks into outer locks.
++         * No kevent/vnode metadata lock is held across this bounded wait. */
++        wait_for_completion_timeout(&wait->comp, slice);
++    }
++}
++
++static int SendKevent(struct HdfKeventModule *module, uint64_t eventClass,
++    uint32_t event, const char *content, bool sync)
++{
++    struct HdfSBuf *buffer = NULL;
+     struct HdfKeventWait *wait = NULL;
+     struct HdfKeventClient *client = NULL;
+-    int ret = HDF_SUCCESS;
+-
+-    if (keventModule->clientCount <= 0) {
+-        return 0;
+-    }
+-
+-    eventBuf = PrepareEvent(&wait, class, event, content, sync);
+-    if (eventBuf == NULL) {
+-        return HDF_FAILURE;
+-    }
+-
+-    OsalMutexLock(&keventModule->mutex);
++    int32_t result = HDF_SUCCESS;
++    int32_t ret;
++
++    OsalMutexLock(&module->mutex);
++    if (module->stopping) {
++        result = HDF_DEV_ERR_OP;
++        goto unlock;
++    }
+     if (sync) {
+-        DListInsertTail(&wait->listNode, &keventModule->waitList);
+-    }
+-
+-    OsalMutexLock(&keventModule->clientMutex);
+-    if (sync) {
+-        wait->waitCount = keventModule->clientCount;
+-    }
+-
+-    DLIST_FOR_EACH_ENTRY(client, &keventModule->clientList, struct HdfKeventClient, listNode) {
+-        ret = HdfDeviceSendEventToClient(client->ioClient, HDF_SYSEVENT, eventBuf);
+-        if (ret) {
+-            HDF_LOGE("%s: failed to send device event, %d", __func__, ret);
+-        }
+-    }
+-    OsalMutexUnlock(&keventModule->clientMutex);
+-
+-    if (sync) {
+-        OsalMutexUnlock(&keventModule->mutex);
+-        if (wait_for_completion_timeout(&wait->comp, EVENT_TIMEOUT_JIFFIES * HZ) == 0) {
+-            HDF_LOGE("%s:send kevent timeout, class=%d, event=%d", __func__, class, event);
+-            ret = HDF_ERR_TIMEOUT;
+-        }
+-
+-        OsalMutexLock(&keventModule->mutex);
+-        DListRemove(&wait->listNode);
+-        HdfKeventWaitFree(wait);
+-    }
+-
+-    OsalMutexUnlock(&keventModule->mutex);
+-    HdfSbufRecycle(eventBuf);
+-    return ret;
++        if (module->pendingWaitCount >= KEVENT_MAX_PENDING_WAITS) {
++            result = HDF_ERR_DEVICE_BUSY;
++            goto unlock;
++        }
++        wait = HdfKeventWaitAlloc();
++        if (wait == NULL) {
++            result = HDF_ERR_MALLOC_FAIL;
++            goto unlock;
++        }
++        result = HdfKeventNextId(&wait->id);
++        if (result != HDF_SUCCESS) {
++            goto unlock;
++        }
++    }
++    result = PrepareEvent(&buffer, eventClass, event, content, wait != NULL ? wait->id : 0);
++    if (result != HDF_SUCCESS) {
++        goto unlock;
++    }
++    if (wait != NULL) {
++        DListInsertTail(&wait->listNode, &module->waitList);
++        module->pendingWaitCount++;
++    }
++    DLIST_FOR_EACH_ENTRY(client, &module->clientList, struct HdfKeventClient, listNode) {
++        ret = HdfKeventDeliver(client, buffer, wait);
++        if (ret != HDF_SUCCESS && result == HDF_SUCCESS) {
++            result = ret;
++        }
++    }
++    HdfSbufRecycle(buffer);
++    buffer = NULL;
++    if (wait != NULL) {
++        HdfKeventSetError(wait, result);
++        wait->addingRecipients = false;
++        HdfKeventRefreshWait(wait);
++        OsalMutexUnlock(&module->mutex);
++        return HdfKeventWaitForRecipients(module, wait);
++    }
++unlock:
++    OsalMutexUnlock(&module->mutex);
++    HdfSbufRecycle(buffer);
++    HdfKeventWaitFree(wait);
++    return result;
+ }
+ 
+ int32_t HdfSysEventSend(uint64_t eventClass, uint32_t event, const char *content, bool sync)
+ {
+-    struct HdfKeventModule *keventmodule = g_keventModule;
+-    if (keventmodule == NULL) {
++    struct HdfKeventModule *module;
++    int32_t result;
++
++    mutex_lock(&g_keventLifetimeLock);
++    module = g_keventModule;
++    if (module != NULL) {
++        kref_get(&module->refs);
++    }
++    mutex_unlock(&g_keventLifetimeLock);
++    if (module == NULL) {
+         return HDF_DEV_ERR_OP;
+     }
+-
+-    return SendKevent(keventmodule, eventClass, event, content, sync);
++    result = SendKevent(module, eventClass, event, content, sync);
++    kref_put(&module->refs, HdfKeventModuleFree);
++    return result;
+ }
+ 
+ static int32_t KernalSpacePmNotify(int32_t powerEvent)
+@@ -217,262 +423,356 @@
+     return devmgrClnt->devMgrSvcIf->PowerStateChange(devmgrClnt->devMgrSvcIf, pmStatus);
+ }
+ 
++static int HdfKeventNotifierError(int32_t ret)
++{
++    switch (ret) {
++        case HDF_ERR_TIMEOUT:
++            return notifier_from_errno(-ETIMEDOUT);
++        case HDF_ERR_MALLOC_FAIL:
++            return notifier_from_errno(-ENOMEM);
++        case HDF_ERR_DEVICE_BUSY:
++            return notifier_from_errno(-EBUSY);
++        default:
++            return notifier_from_errno(-EIO);
++    }
++}
++
++static void HdfKeventAbortPrepare(struct HdfKeventModule *module, uint32_t resumeEvent, bool kernelTouched)
++{
++    /* Linux does not call this failing notifier during robust-chain rollback.
++     * Undo our own partial transition; preserve the original error. A client
++     * which has already closed cannot be made to receive an unwind event. */
++    if (kernelTouched && KernalSpacePmNotify(resumeEvent) != HDF_SUCCESS) {
++        HDF_LOGE("%s: kernel PM unwind failed", __func__);
++    }
++    if (SendKevent(module, HDF_SYSEVENT_CLASS_POWER, resumeEvent, NULL, false) != HDF_SUCCESS) {
++        HDF_LOGE("%s: userspace PM unwind delivery failed", __func__);
++    }
++}
++
+ static int32_t KeventPmNotifierFn(struct notifier_block *nb, unsigned long action, void *dummy)
+ {
+-    struct HdfKeventModule *keventModule = NULL;
+-    int32_t powerEvent;
+-    bool sync = false;
+-    int ret = 0;
++    struct HdfKeventModule *module = CONTAINER_OF(nb, struct HdfKeventModule, keventPmNotifier);
++    int32_t ret;
++    int32_t kernelRet;
+ 
+     (void)dummy;
+-    keventModule = CONTAINER_OF(nb, struct HdfKeventModule, keventPmNotifier);
+-    HDF_LOGI("%s:action=%d", __func__, action);
+-    switch (action) {
+-        case PM_SUSPEND_PREPARE:
+-            HDF_LOGI("%s:receive suspend event", __func__);
+-            powerEvent = KEVENT_POWER_SUSPEND;
+-            sync = true;
+-            break;
+-        case PM_POST_SUSPEND:
+-            HDF_LOGI("%s:receive resume event", __func__);
+-            powerEvent = KEVENT_POWER_RESUME;
+-            break;
+-        default:
+-            return 0;
+-    }
+-
+-    ret = SendKevent(keventModule, HDF_SYSEVENT_CLASS_POWER, powerEvent, NULL, sync);
++    if (action == PM_SUSPEND_PREPARE) {
++        ret = SendKevent(module, HDF_SYSEVENT_CLASS_POWER, KEVENT_POWER_SUSPEND, NULL, true);
++        if (ret != HDF_SUCCESS) {
++            HdfKeventAbortPrepare(module, KEVENT_POWER_RESUME, false);
++            return HdfKeventNotifierError(ret);
++        }
++        ret = KernalSpacePmNotify(KEVENT_POWER_SUSPEND);
++        if (ret != HDF_SUCCESS) {
++            HdfKeventAbortPrepare(module, KEVENT_POWER_RESUME, true);
++            return HdfKeventNotifierError(ret);
++        }
++        return NOTIFY_OK;
++    }
++    if (action != PM_POST_SUSPEND) {
++        return NOTIFY_DONE;
++    }
++    ret = SendKevent(module, HDF_SYSEVENT_CLASS_POWER, KEVENT_POWER_RESUME, NULL, false);
++    kernelRet = KernalSpacePmNotify(KEVENT_POWER_RESUME);
+     if (ret != HDF_SUCCESS) {
+-        HDF_LOGE("%s: failed to notify userspace pm status", __func__);
+-    }
+-
+-    return KernalSpacePmNotify(powerEvent);
++        HDF_LOGE("%s: userspace resume delivery failed, %d", __func__, ret);
++    }
++    if (kernelRet != HDF_SUCCESS) {
++        HDF_LOGE("%s: kernel resume failed, %d", __func__, kernelRet);
++    }
++    /* POST is cleanup, including robust-chain rollback. STOP_MASK would skip
++     * later callbacks; local errors are diagnostic, not a resume veto. */
++    return NOTIFY_OK;
+ }
+ 
+ #ifdef CONFIG_HDF_KEVENT_FB
+ static int32_t KeventFbNotifierFn(struct notifier_block *nb, unsigned long event, void *data)
+ {
+-    int *blank = NULL;
+     struct fb_event *fbEvent = data;
+-    struct HdfKeventModule *keventModule = NULL;
+-    int32_t powerEvent;
+-    bool sync = false;
+-    int ret = 0;
+-
+-    if (event != FB_EVENT_BLANK) {
+-        return 0;
+-    }
+-
+-    if (fbEvent == NULL || fbEvent->data == NULL) {
+-        return 0;
+-    }
+-
+-    keventModule = CONTAINER_OF(nb, struct HdfKeventModule, fbNotifier);
+-    blank = fbEvent->data;
+-
+-    HDF_LOGI("%s:blank=%d", __func__, *blank);
+-    if (*blank == FB_BLANK_UNBLANK) {
+-        HDF_LOGI("%s:receive display on event", __func__);
+-        powerEvent = KEVENT_POWER_DISPLAY_ON;
+-    } else {
+-        HDF_LOGI("%s:receive display off event", __func__);
+-        powerEvent = KEVENT_POWER_DISPLAY_OFF;
+-        sync = true;
+-    }
+-
+-    ret = SendKevent(keventModule, HDF_SYSEVENT_CLASS_POWER, powerEvent, NULL, sync);
+-    if (ret != HDF_SUCCESS) {
+-        HDF_LOGE("%s: failed to notify userspace pm status", __func__);
+-    }
+-
+-    return KernalSpacePmNotify(powerEvent);
+-}
+-
+-#endif /* CONFIG_HDF_KEVENT_FB */
+-
+-static void CompleteKevent(struct HdfKeventModule *keventModule, struct HdfSBuf *tokenBuffer)
+-{
+-    uint64_t token = 0;
++    struct HdfKeventModule *module = CONTAINER_OF(nb, struct HdfKeventModule, fbNotifier);
++    bool prepare;
++    uint32_t powerEvent;
++    int32_t ret;
++    int32_t kernelRet;
++
++    if (event != FB_EVENT_BLANK || fbEvent == NULL || fbEvent->data == NULL) {
++        return NOTIFY_DONE;
++    }
++    prepare = *(int *)fbEvent->data != FB_BLANK_UNBLANK;
++    powerEvent = prepare ? KEVENT_POWER_DISPLAY_OFF : KEVENT_POWER_DISPLAY_ON;
++    ret = SendKevent(module, HDF_SYSEVENT_CLASS_POWER, powerEvent, NULL, prepare);
++    if (prepare && ret != HDF_SUCCESS) {
++        HdfKeventAbortPrepare(module, KEVENT_POWER_DISPLAY_ON, false);
++        return HdfKeventNotifierError(ret);
++    }
++    kernelRet = KernalSpacePmNotify(powerEvent);
++    if (prepare && kernelRet != HDF_SUCCESS) {
++        HdfKeventAbortPrepare(module, KEVENT_POWER_DISPLAY_ON, true);
++    }
++    if (!prepare) {
++        if (ret != HDF_SUCCESS || kernelRet != HDF_SUCCESS) {
++            HDF_LOGE("%s: display resume failed: userspace=%d, kernel=%d", __func__, ret, kernelRet);
++        }
++        return NOTIFY_OK;
++    }
++    return ret != HDF_SUCCESS ? HdfKeventNotifierError(ret) :
++        (kernelRet != HDF_SUCCESS ? HdfKeventNotifierError(kernelRet) : NOTIFY_OK);
++}
++#endif
++
++static int32_t CompleteKevent(struct HdfKeventModule *module,
++    struct HdfKeventClient *client, struct HdfSBuf *tokenBuffer)
++{
++    uint64_t token;
+     struct HdfKeventWait *wait = NULL;
+-
+-    if (tokenBuffer == NULL || !HdfSbufReadUint64(tokenBuffer, &token)) {
+-        return;
+-    }
+-
+-    OsalMutexLock(&keventModule->mutex);
+-    DLIST_FOR_EACH_ENTRY(wait, &keventModule->waitList, struct HdfKeventWait, listNode) {
+-        if (token == (uint64_t)wait) {
+-            wait->waitCount--;
+-            if (wait->waitCount == 0) {
+-                complete(&wait->comp);
++    struct HdfKeventRecipient *recipient = NULL;
++    struct HdfEventDeliveryStatus status;
++    int32_t result = HDF_ERR_INVALID_PARAM;
++    int32_t ret;
++
++    if (tokenBuffer == NULL || HdfSbufGetDataSize(tokenBuffer) != sizeof(token) ||
++        !HdfSbufReadUint64(tokenBuffer, &token) || token == 0) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    OsalMutexLock(&module->mutex);
++    if (client->closed || module->stopping) {
++        result = HDF_DEV_ERR_OP;
++        goto unlock;
++    }
++    DLIST_FOR_EACH_ENTRY(wait, &module->waitList, struct HdfKeventWait, listNode) {
++        if (wait->id != token) {
++            continue;
++        }
++        DLIST_FOR_EACH_ENTRY(recipient, &wait->recipients, struct HdfKeventRecipient, listNode) {
++            if (recipient->client != client) {
++                continue;
+             }
+-        }
+-    }
+-    OsalMutexUnlock(&keventModule->mutex);
++            if (recipient->settled) {
++                goto unlock; /* Duplicate/cancelled ACK is not successful. */
++            }
++            ret = HdfEventDeliveryQuery(recipient->delivery, &status);
++            if (ret != HDF_SUCCESS || status.state == HDF_EVENT_DELIVERY_CANCELLED) {
++                result = ret != HDF_SUCCESS ? ret : HdfKeventCancellationError(status.reason);
++                HdfKeventSettle(wait, recipient, result, false);
++            } else if (status.state == HDF_EVENT_DELIVERY_CONSUMED) {
++                HdfKeventSettle(wait, recipient, HDF_SUCCESS, true);
++                result = HDF_SUCCESS;
++            } else {
++                result = HDF_ERR_DEVICE_BUSY; /* Still queued, not delivered. */
++            }
++            goto unlock;
++        }
++        break; /* Matching ID, but this open was not an accepted recipient. */
++    }
++unlock:
++    OsalMutexUnlock(&module->mutex);
++    return result;
+ }
+ 
+ static int32_t HdfKeventIoServiceDispatch(
+     struct HdfDeviceIoClient *client, int id, struct HdfSBuf *data, struct HdfSBuf *reply)
+ {
+-    struct HdfKeventModule *keventModule;
++    struct HdfKeventClient *kClient;
++
+     (void)reply;
+-
+-    keventModule = (struct HdfKeventModule *)client->device->priv;
+-    if (keventModule == NULL) {
++    if (client == NULL || client->priv == NULL) {
+         return HDF_ERR_INVALID_PARAM;
+     }
+-
+-    if (id == KEVENT_COMPLETE_EVENT) {
+-        CompleteKevent(keventModule, data);
+-    }
+-
+-    return 0;
++    kClient = client->priv;
++    if (id != KEVENT_COMPLETE_EVENT) {
++        return HDF_ERR_NOT_SUPPORT;
++    }
++    return CompleteKevent(kClient->module, kClient, data);
+ }
+ 
+ static int32_t HdfKeventDriverOpen(struct HdfDeviceIoClient *client)
+ {
+-    struct HdfKeventModule *keventModule = NULL;
+-    struct HdfKeventClient *kClient = NULL;
+-
+-    if (client == NULL || client->device == NULL || client->device->priv == NULL) {
++    struct HdfKeventModule *module;
++    struct HdfKeventClient *kClient;
++    int32_t result = HDF_SUCCESS;
++
++    if (client == NULL || client->device == NULL) {
+         return HDF_ERR_INVALID_PARAM;
+     }
+-
+-    keventModule = (struct HdfKeventModule *)client->device->priv;
+-    kClient = OsalMemCalloc(sizeof(struct HdfKeventClient));
++    /* Only vnode opens have the tracked-event transport storage. Framework
++     * constructors own this identity; driver-private data is not a type tag. */
++    if (client->transport != HDF_DEVICE_IO_CLIENT_TRANSPORT_VNODE) {
++        return HDF_ERR_NOT_SUPPORT;
++    }
++    mutex_lock(&g_keventLifetimeLock);
++    module = client->device->priv;
++    if (module != NULL) {
++        kref_get(&module->refs);
++    }
++    mutex_unlock(&g_keventLifetimeLock);
++    if (module == NULL) {
++        return HDF_DEV_ERR_OP;
++    }
++    kClient = OsalMemCalloc(sizeof(*kClient));
+     if (kClient == NULL) {
++        kref_put(&module->refs, HdfKeventModuleFree);
+         return HDF_ERR_MALLOC_FAIL;
+     }
++    kref_init(&kClient->refs);
++    kClient->module = module;
+     kClient->ioClient = client;
+-    client->priv = kClient;
+-
+-    OsalMutexLock(&keventModule->clientMutex);
+-    DListInsertTail(&kClient->listNode, &keventModule->clientList);
+-    keventModule->clientCount++;
+-    OsalMutexUnlock(&keventModule->clientMutex);
+-
+-    HDF_LOGI("%s:kevent usecount=%d", __func__, keventModule->clientCount);
+-    return 0;
++    OsalMutexLock(&module->mutex);
++    if (module->stopping || module->clientCount >= KEVENT_MAX_CLIENTS) {
++        result = module->stopping ? HDF_DEV_ERR_OP : HDF_ERR_DEVICE_BUSY;
++    } else {
++        DListInsertTail(&kClient->listNode, &module->clientList);
++        module->clientCount++;
++        client->priv = kClient;
++    }
++    OsalMutexUnlock(&module->mutex);
++    if (result != HDF_SUCCESS) {
++        kref_put(&kClient->refs, HdfKeventClientFree);
++    }
++    return result;
+ }
+ 
+ static void HdfKeventDriverClose(struct HdfDeviceIoClient *client)
+ {
+-    struct HdfKeventClient *kClient = NULL;
+-    struct HdfKeventModule *keventModule;
+-
+-    keventModule = (struct HdfKeventModule *)client->device->priv;
+-    if (keventModule == NULL) {
++    struct HdfKeventClient *kClient;
++    struct HdfKeventModule *module;
++    struct HdfKeventWait *wait = NULL;
++    struct HdfKeventRecipient *recipient = NULL;
++
++    if (client == NULL || client->priv == NULL) {
+         return;
+     }
+-
+-    kClient = (struct HdfKeventClient *)client->priv;
+-    if (kClient == NULL) {
++    kClient = client->priv;
++    module = kClient->module;
++    OsalMutexLock(&module->mutex);
++    kClient->closed = true;
++    DListRemove(&kClient->listNode);
++    module->clientCount--;
++    client->priv = NULL;
++    DLIST_FOR_EACH_ENTRY(wait, &module->waitList, struct HdfKeventWait, listNode) {
++        /* Observe any earlier terminal overflow/epoch cancellation before
++         * settling this close; never turn it into a successful ACK. */
++        HdfKeventRefreshWait(wait);
++        DLIST_FOR_EACH_ENTRY(recipient, &wait->recipients, struct HdfKeventRecipient, listNode) {
++            if (recipient->client == kClient) {
++                HdfKeventSettle(wait, recipient, HDF_ERR_BAD_FD, false);
++            }
++        }
++    }
++    OsalMutexUnlock(&module->mutex);
++    kref_put(&kClient->refs, HdfKeventClientFree);
++}
++
++static void HdfKeventDriverRelease(struct HdfDeviceObject *object)
++{
++    struct HdfKeventModule *module;
++    struct HdfKeventWait *wait = NULL;
++
++    if (object == NULL) {
+         return;
+     }
+-
+-    OsalMutexLock(&keventModule->clientMutex);
+-    DListRemove(&kClient->listNode);
+-    keventModule->clientCount--;
+-    OsalMemFree(kClient);
+-    client->priv = NULL;
+-    OsalMutexUnlock(&keventModule->clientMutex);
+-
+-    HDF_LOGI("%s:kevnet usecount=%d", __func__, keventModule->clientCount);
+-}
+-
+-static void HdfKeventDriverRelease(struct HdfDeviceObject *object)
+-{
+-    struct HdfKeventModule *keventModule = (struct HdfKeventModule *)object->priv;
+-    if (keventModule == NULL) {
++    mutex_lock(&g_keventLifetimeLock);
++    module = object->priv;
++    if (module == NULL) {
++        mutex_unlock(&g_keventLifetimeLock);
+         return;
+     }
+-
+-    if (keventModule->pmRegistered) {
+-        unregister_pm_notifier(&keventModule->keventPmNotifier);
++    if (g_keventModule == module) {
++        g_keventModule = NULL;
++    }
++    object->priv = NULL;
++    OsalMutexLock(&module->mutex);
++    module->stopping = true;
++    DLIST_FOR_EACH_ENTRY(wait, &module->waitList, struct HdfKeventWait, listNode) {
++        HdfKeventSetError(wait, HDF_DEV_ERR_OP);
++        HdfKeventMaybeComplete(wait);
++    }
++    OsalMutexUnlock(&module->mutex);
++    mutex_unlock(&g_keventLifetimeLock);
++    if (module->pmRegistered) {
++        unregister_pm_notifier(&module->keventPmNotifier);
+     }
+ #ifdef CONFIG_HDF_KEVENT_FB
+-    if (keventModule->fbRegistered) {
+-        fb_unregister_client(&keventModule->fbNotifier);
++    if (module->fbRegistered) {
++        fb_unregister_client(&module->fbNotifier);
+     }
+ #endif
+-    OsalMutexDestroy(&keventModule->mutex);
+-    OsalMutexDestroy(&keventModule->clientMutex);
+-    if (g_keventModule == keventModule) {
+-        g_keventModule = NULL;
+-    }
+-    OsalMemFree(keventModule);
+-    object->priv = NULL;
+-    return;
++    /* Open descriptions and direct senders retain actual references. This
++     * fixes this object's storage lifetime, not the separate cdev/adapter
++     * service-removal contract outside this file. */
++    kref_put(&module->refs, HdfKeventModuleFree);
+ }
+ 
+ static int32_t HdfKeventDriverBind(struct HdfDeviceObject *dev)
+ {
+-    static struct IDeviceIoService keventService = {
++    static struct IDeviceIoService service = {
+         .Open = HdfKeventDriverOpen,
+         .Dispatch = HdfKeventIoServiceDispatch,
+         .Release = HdfKeventDriverClose,
+     };
+-    struct HdfKeventModule *keventModule = NULL;
++    struct HdfKeventModule *module;
++
+     if (dev == NULL) {
+         return HDF_ERR_INVALID_PARAM;
+     }
+-
+-    keventModule = (struct HdfKeventModule *)OsalMemCalloc(sizeof(struct HdfKeventModule));
+-    if (keventModule == NULL) {
++    module = OsalMemCalloc(sizeof(*module));
++    if (module == NULL) {
+         return HDF_ERR_MALLOC_FAIL;
+     }
+-
+-    if (OsalMutexInit(&keventModule->mutex) != HDF_SUCCESS) {
+-        OsalMemFree(keventModule);
+-        return HDF_FAILURE;
+-    }
+-
+-    if (OsalMutexInit(&keventModule->clientMutex) != HDF_SUCCESS) {
+-        OsalMutexDestroy(&keventModule->mutex);
+-        OsalMemFree(keventModule);
+-        return HDF_FAILURE;
+-    }
+-    DListHeadInit(&keventModule->waitList);
+-    DListHeadInit(&keventModule->clientList);
+-    keventModule->devObj = dev;
+-    dev->priv = keventModule;
+-    dev->service = &keventService;
+-
++    if (OsalMutexInit(&module->mutex) != HDF_SUCCESS) {
++        OsalMemFree(module);
++        return HDF_ERR_MALLOC_FAIL;
++    }
++    kref_init(&module->refs);
++    DListHeadInit(&module->waitList);
++    DListHeadInit(&module->clientList);
++    module->devObj = dev;
++    dev->priv = module;
++    dev->service = &service;
+     return HDF_SUCCESS;
+ }
+ 
+ static int32_t HdfKeventDriverInit(struct HdfDeviceObject *dev)
+ {
++    struct HdfKeventModule *module;
+     int32_t ret;
+-    struct HdfKeventModule *keventModule = (struct HdfKeventModule *)dev->priv;
+-
+-    keventModule->keventPmNotifier.notifier_call = KeventPmNotifierFn;
+-    ret = register_pm_notifier(&keventModule->keventPmNotifier);
+-    if (ret != 0) {
+-        HDF_LOGE("%s:failed to register pm notifier %d", __func__, ret);
+-        return ret;
+-    } else {
+-        keventModule->pmRegistered = true;
+-        HDF_LOGI("%s:register pm notifier success", __func__);
+-    }
+-
+-#ifdef CONFIG_HDF_KEVENT_FB
+-    keventModule->fbNotifier.notifier_call = KeventFbNotifierFn;
+-    ret = fb_register_client(&keventModule->fbNotifier);
+-    if (ret != 0) {
+-        HDF_LOGE("%s:failed to register fb notifier %d", __func__, ret);
+-        unregister_pm_notifier(&keventModule->keventPmNotifier);
+-        keventModule->pmRegistered = false;
+-    } else {
+-        keventModule->fbRegistered = true;
+-        HDF_LOGI("%s:register fb notifier success", __func__);
+-    }
+-
+-#endif /* CONFIG_HDF_KEVENT_FB */
++
++    if (dev == NULL || dev->priv == NULL) {
++        return HDF_ERR_INVALID_PARAM;
++    }
++    module = dev->priv;
++    module->keventPmNotifier.notifier_call = KeventPmNotifierFn;
++    ret = register_pm_notifier(&module->keventPmNotifier);
+     if (ret != 0) {
+         return ret;
+     }
+-    g_keventModule = keventModule;
++    module->pmRegistered = true;
++#ifdef CONFIG_HDF_KEVENT_FB
++    module->fbNotifier.notifier_call = KeventFbNotifierFn;
++    ret = fb_register_client(&module->fbNotifier);
++    if (ret != 0) {
++        unregister_pm_notifier(&module->keventPmNotifier);
++        module->pmRegistered = false;
++        return ret;
++    }
++    module->fbRegistered = true;
++#endif
++    mutex_lock(&g_keventLifetimeLock);
++    if (g_keventModule != NULL) {
++        ret = HDF_ERR_DEVICE_BUSY;
++    } else {
++        g_keventModule = module;
++        ret = HDF_SUCCESS;
++    }
++    mutex_unlock(&g_keventLifetimeLock);
++    if (ret != HDF_SUCCESS) {
++#ifdef CONFIG_HDF_KEVENT_FB
++        fb_unregister_client(&module->fbNotifier);
++        module->fbRegistered = false;
++#endif
++        unregister_pm_notifier(&module->keventPmNotifier);
++        module->pmRegistered = false;
++    }
+     return ret;
+ }
+ 

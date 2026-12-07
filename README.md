@@ -5,6 +5,8 @@ The four-patch token/Binder/HDF kernel candidate passed its first-stage build.
 After correcting a Binderfs harness assumption, its token/Binder and minimal
 HDF interface tests passed in disposable ARM64 QEMU. Physical Tapas hardware,
 complete donor ABI and HarmonyOS 7 system boot remain unverified.
+The current eight-patch source candidate adds reviewed event-delivery and
+client-origin repairs and requires its own kernel build/runtime cycle.
 No bootable HarmonyOS system image yet.**
 
 This is a fresh project, separate from previous Tapas projects. It uses the

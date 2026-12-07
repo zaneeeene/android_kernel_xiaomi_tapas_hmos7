@@ -17,9 +17,10 @@ exited zero and the actual retained console passed independent protocol
 re-evaluation. The [runtime record](../provenance/native-vm-47784977543.json)
 is explicitly scoped to disposable ARM64 QEMU with no SELinux policy. It does
 not establish cross-process Binder identity, queued-event/PM completion, HDF
-concurrency, donor execution or physical Tapas drivers. Additional queue,
-delivery-receipt and kevent changes remain separate source candidates pending
-review and a fresh kernel/runtime cycle.
+concurrency, donor execution or physical Tapas drivers. Reviewed queue,
+delivery-receipt, client-origin and kevent changes are now selected as patches
+0005–0008. This expanded candidate needs a fresh kernel/runtime cycle; see
+[HDF event integration](hdf-event-integration.md).
 
 Corrected Android full-baseline run `47759755122` passes media and vendor
 compilation but fails its final audit with 95 uncovered stock module entries;

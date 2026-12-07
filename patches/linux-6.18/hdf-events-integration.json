@@ -1,0 +1,745 @@
+{
+  "schema": 1,
+  "scope": "reviewed-HDF-event-source-integration-not-kernel-runtime-proof",
+  "base_ack_commit": "ff4a6c3bb0f471a9dd186293a47b62c83829b97d",
+  "base_hdf_patch": {
+    "path": "0003-hdf-core-6.18.patch",
+    "sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e"
+  },
+  "layers": [
+    {
+      "source_path": "patches/hdf-events/0001-vnode-owned-event-queue.patch",
+      "active_path": "patches/linux-6.18/0005-hdf-vnode-owned-event-queue.patch",
+      "sha256": "10d77ea1bca018132d9c37fd7c448ce40e17b0ba93a8e0b74fc84ab012da9882"
+    },
+    {
+      "source_path": "patches/hdf-events/0002-tracked-event-delivery.patch",
+      "active_path": "patches/linux-6.18/0006-hdf-tracked-event-delivery.patch",
+      "sha256": "ac26709efe3897c328ddba865f3d799623fe1a679f35ca4cc4faa86f5fa9603c"
+    },
+    {
+      "source_path": "patches/hdf-events/0003-client-transport-origin.patch",
+      "active_path": "patches/linux-6.18/0007-hdf-client-transport-origin.patch",
+      "sha256": "c7a9f2d89fb6023bf39117badc36724640ff2ebc13cc12fc7dd65e34449af0b7"
+    },
+    {
+      "source_path": "patches/hdf-kevent/0001-kevent-recipient-delivery.patch",
+      "active_path": "patches/linux-6.18/0008-hdf-kevent-recipient-delivery.patch",
+      "sha256": "78761b2a33bd4e4fb7a207b5a28ccf8a9bc32e5623f6ec67a8e341dea6283a94"
+    }
+  ],
+  "final_hdf_file_count": 174,
+  "unchanged_base_hdf_files": 170,
+  "files": {
+    "drivers/hdf/Kconfig": {
+      "sha256": "f57cc35bfdd917e5ec24d5728ae6a6142e781c6c646a3561c2e68c43956cce4c",
+      "bytes": 817
+    },
+    "drivers/hdf/LICENSE": {
+      "sha256": "fb8dbedf4bdb8ad876a29237ff47a9e4576ad8ca19940accb75762e44a21d1e2",
+      "bytes": 13207
+    },
+    "drivers/hdf/LICENSES/GPL-2.0": {
+      "sha256": "b235474da534b143ac3fc43dc259c62ef51e23e60a65905b15fde43ec3d3e772",
+      "bytes": 18600
+    },
+    "drivers/hdf/Makefile": {
+      "sha256": "b271a6226cd2d643ead335184a00ec9c2ff60c55f1e47c4b3d93419c4dad42e6",
+      "bytes": 4049
+    },
+    "drivers/hdf/config/hdf.hcs": {
+      "sha256": "c3665c7d762aa81add6b514b50d0df79142c067861713e57a493ba5b90721360",
+      "bytes": 757
+    },
+    "drivers/hdf/config/hdf_config.h": {
+      "sha256": "c3233df7e04b5ca4905ef0f3a3b8d30815aeabd6e0513c4886b9df8caca4fef5",
+      "bytes": 210
+    },
+    "drivers/hdf/config/hdf_config_hex.c": {
+      "sha256": "6c7fa59e34150c4ccaacdb418a9aeda0ba2e5ef62a9bf307fcdbe23b665a41b5",
+      "bytes": 3325
+    },
+    "drivers/hdf/framework/core/adapter/vnode/include/hdf_vnode_adapter.h": {
+      "sha256": "a713959dba287ab9f58dcdfc35174a29ff5873bb8d03249044d6cf0aeb7120a8",
+      "bytes": 730
+    },
+    "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c": {
+      "sha256": "6d83193e0005ef61d9446f44f4b408bce72b6504033427b34ec30476191dfe7d",
+      "bytes": 33173
+    },
+    "drivers/hdf/framework/core/common/include/host/hdf_device_section.h": {
+      "sha256": "99f37440b8b07d41df9096ca071ce1c8a5d4ec1c4ce95ce3df3bff9dd52f3988",
+      "bytes": 1244
+    },
+    "drivers/hdf/framework/core/common/include/manager/devmgr_service_start.h": {
+      "sha256": "39035da9115da1b2487212341e0c9d1008877f1ac7cedfc0e7739f6538d767b1",
+      "bytes": 565
+    },
+    "drivers/hdf/framework/core/common/include/manager/hdf_device_node_ext.h": {
+      "sha256": "4bccf579772f3f46fa251b8b452ef6eacc7663dbec93f85a84c8b15f51a40dd9",
+      "bytes": 601
+    },
+    "drivers/hdf/framework/core/common/src/buildin_config_entry.c": {
+      "sha256": "837261514e37c918b57ba669c71c7ba1fb85d6ba0cf41e986969930cf542a1a8",
+      "bytes": 404
+    },
+    "drivers/hdf/framework/core/common/src/devlite_object_config.c": {
+      "sha256": "40e74c3baee42e2ee5a1aafee4b696e3c713194988f94baf0d1467a04afd321d",
+      "bytes": 2043
+    },
+    "drivers/hdf/framework/core/common/src/devmgr_service_start.c": {
+      "sha256": "8a236290ae80e7f68ab7046a31d2bc2efe130d05cce63fe58d587fd2f4e0c330",
+      "bytes": 4717
+    },
+    "drivers/hdf/framework/core/common/src/hdf_attribute.c": {
+      "sha256": "99f74ce2468052a2e11383c1c4573a1ec82436f9bc7998575be53a23402e4128",
+      "bytes": 8698
+    },
+    "drivers/hdf/framework/core/common/src/hdf_device_node_ext.c": {
+      "sha256": "04f727fd1151b510a19b6551bc89c625da91dcf43799413ce37f805f1941703d",
+      "bytes": 4632
+    },
+    "drivers/hdf/framework/core/host/include/devhost_service.h": {
+      "sha256": "161bad7f2518a2fa18403f3ad9f7e6202044823ed26ae08f8a86cdcc138276b9",
+      "bytes": 1356
+    },
+    "drivers/hdf/framework/core/host/include/devmgr_service_clnt.h": {
+      "sha256": "09730943c0461f6523d919291e68c877eec8e0ed7a382797e2bfe02bd9d92591",
+      "bytes": 971
+    },
+    "drivers/hdf/framework/core/host/include/devsvc_manager_clnt.h": {
+      "sha256": "5246fd697be8b31d1d773f1d326489562b42e845e7308e14b1d9c960e8fdddca",
+      "bytes": 1200
+    },
+    "drivers/hdf/framework/core/host/include/hdf_device_token.h": {
+      "sha256": "6b9afa6db73ceb1b0e7d3a99b30da08098096130ba864bd1c926a6e45595d1e9",
+      "bytes": 731
+    },
+    "drivers/hdf/framework/core/host/include/hdf_driver_loader.h": {
+      "sha256": "b74503a5358d7680b0dda48ad8135ca56f393ef7ce6869717f9c9da378484f57",
+      "bytes": 1168
+    },
+    "drivers/hdf/framework/core/host/include/hdf_observer_record.h": {
+      "sha256": "e453971365bbbbfb935e74b67771b8ce6f4ce97985f94c82fd45a4b09083ef26",
+      "bytes": 1142
+    },
+    "drivers/hdf/framework/core/host/include/hdf_pm_reg.h": {
+      "sha256": "a9889383680102776c40850bc877e0df6b6c564d3e2543af25252aff1faab00a",
+      "bytes": 451
+    },
+    "drivers/hdf/framework/core/host/include/hdf_power_manager.h": {
+      "sha256": "927bf956adb0ad6c765412097a0f6fc9f3bf1931b21bfd0dc1de5982cf491c4f",
+      "bytes": 928
+    },
+    "drivers/hdf/framework/core/host/include/hdf_service_observer.h": {
+      "sha256": "ce886f9c7cae8a301b60f2c045c5bdb91fc821aa953dac076095bc38d60e2270",
+      "bytes": 1106
+    },
+    "drivers/hdf/framework/core/host/include/hdf_service_subscriber.h": {
+      "sha256": "a00edf7f309b2e6e0f629600f915c2122bcf2b6f979fdcca3e0b0afaef0478a9",
+      "bytes": 905
+    },
+    "drivers/hdf/framework/core/host/include/power_state_token.h": {
+      "sha256": "bb662caa697b6a8aa823b384fe26449ca4975da7b5a28f7f8b6edfb01b31bfa0",
+      "bytes": 931
+    },
+    "drivers/hdf/framework/core/host/src/devhost_service.c": {
+      "sha256": "dd04c0c1900246ac1c9cd4a3427b9f6b6369dde5daba2fe6a54a722f25a7304f",
+      "bytes": 9758
+    },
+    "drivers/hdf/framework/core/host/src/devmgr_service_clnt.c": {
+      "sha256": "1e0fcb79f15f5ba9891698d6d557e17b9ef75a5ddfecf887ff759b096831eee6",
+      "bytes": 2781
+    },
+    "drivers/hdf/framework/core/host/src/devsvc_manager_clnt.c": {
+      "sha256": "66da0fe0ba37ebee1c6e206723262e969715c66b3d3d8da8e3ea7e4f1317cef6",
+      "bytes": 5818
+    },
+    "drivers/hdf/framework/core/host/src/hdf_device.c": {
+      "sha256": "6243a02503e2e6c8fb01aa1f668f1b37457e7c4c63e09d806a8fb28085cc7aa2",
+      "bytes": 6209
+    },
+    "drivers/hdf/framework/core/host/src/hdf_device_node.c": {
+      "sha256": "2ba316a6e13863f7d54cabd4d9f2f4df9309f505f902d8cf25bc1482b3180b45",
+      "bytes": 9807
+    },
+    "drivers/hdf/framework/core/host/src/hdf_device_object.c": {
+      "sha256": "f742da6e5f0a9477b3d5207e9de08f6030a7178337645c905ed884bbd3f45b81",
+      "bytes": 12351
+    },
+    "drivers/hdf/framework/core/host/src/hdf_device_token.c": {
+      "sha256": "bc3d824a4cc298ac4484b54630a649e804f9f46492cfa740fc90a63d06e0d7b3",
+      "bytes": 1367
+    },
+    "drivers/hdf/framework/core/host/src/hdf_driver_loader.c": {
+      "sha256": "1639bf46b55c6647cda3409482310735d30ad27145312bf518a956182eebe98b",
+      "bytes": 2495
+    },
+    "drivers/hdf/framework/core/host/src/hdf_observer_record.c": {
+      "sha256": "0e81bc5f7f1567e4575411f28a6dfa0f9d859356518340d26e158c2e755e0921",
+      "bytes": 3253
+    },
+    "drivers/hdf/framework/core/host/src/hdf_power_manager.c": {
+      "sha256": "03b12f89c671a95b3f46fbe7902cebc0f87d68386fe9a71bfe32c2845084a972",
+      "bytes": 2943
+    },
+    "drivers/hdf/framework/core/host/src/hdf_service_observer.c": {
+      "sha256": "936d2631faaa357902e0c422bf79cd73d5880820f6720692db5ff8ac532fb072",
+      "bytes": 5190
+    },
+    "drivers/hdf/framework/core/host/src/hdf_service_subscriber.c": {
+      "sha256": "53903ea63e97d4aff01aa0007811e77b02ac2db1f31fa3f9256eab03d018191a",
+      "bytes": 1230
+    },
+    "drivers/hdf/framework/core/host/src/power_state_token.c": {
+      "sha256": "76ac019ee18e7e5c19109c1ad61280ecd9097a36a19eef3b419272dcb69d1bf1",
+      "bytes": 5662
+    },
+    "drivers/hdf/framework/core/manager/include/devhost_service_clnt.h": {
+      "sha256": "f33b94561b8a05e4561cc41b800c4f00829f65a76d7ba3357243e1d3cd36e3f0",
+      "bytes": 1153
+    },
+    "drivers/hdf/framework/core/manager/include/device_token_clnt.h": {
+      "sha256": "f417a6fb444d25c2a5f23986b460f9cb66d32e8cf306eb7a5548a3ab73f033a0",
+      "bytes": 780
+    },
+    "drivers/hdf/framework/core/manager/include/devmgr_service.h": {
+      "sha256": "83a624dff8ffa3664d4a690666ddec8a465df61963598b55ea7a6bee797fe139",
+      "bytes": 900
+    },
+    "drivers/hdf/framework/core/manager/include/devsvc_listener_holder.h": {
+      "sha256": "da48353e5e81cfb78f7aa905a71fed0a5393d9eb1f79d31bdf28e84486b197f2",
+      "bytes": 999
+    },
+    "drivers/hdf/framework/core/manager/include/devsvc_manager.h": {
+      "sha256": "0df0ab1b74aecc86f51d218ca55894cc3e9ca2c3ef2baeea68267024cc15a309",
+      "bytes": 1652
+    },
+    "drivers/hdf/framework/core/manager/include/devsvc_manager_ext.h": {
+      "sha256": "752d6c275812b89a2bf2da8a5dfbbd5eb59fc6a95a56379ae5f8e47cd5fcb553",
+      "bytes": 467
+    },
+    "drivers/hdf/framework/core/manager/include/hdf_driver_installer.h": {
+      "sha256": "ec4a8f7e151a558dd646a0151a038925035e1702c80faeaebe4ec9fe27537e56",
+      "bytes": 716
+    },
+    "drivers/hdf/framework/core/manager/include/hdf_host_info.h": {
+      "sha256": "17ac3afc225452655d0dfa050a8cc49034565c042ee54aa75efb9ce4c1a60112",
+      "bytes": 647
+    },
+    "drivers/hdf/framework/core/manager/include/power_state_token_clnt.h": {
+      "sha256": "643beb7fc21e39be46c160e6b787affce860633c7bd3584491d2e767fe6305ed",
+      "bytes": 719
+    },
+    "drivers/hdf/framework/core/manager/src/devhost_service_clnt.c": {
+      "sha256": "508f4e187a3f27e2808d879d43706b71f7439050d6ca8ce1e7db40d7eecee08d",
+      "bytes": 4062
+    },
+    "drivers/hdf/framework/core/manager/src/device_token_clnt.c": {
+      "sha256": "4f1c24baa915e72ff76bd9fc1bef57fe38a2363db790972048105cedd535c74b",
+      "bytes": 1400
+    },
+    "drivers/hdf/framework/core/manager/src/devmgr_service.c": {
+      "sha256": "588077e0a05d9f427470460e378b0317c1291bd798c92dcaa23b1e27959a10bc",
+      "bytes": 22009
+    },
+    "drivers/hdf/framework/core/manager/src/devsvc_manager.c": {
+      "sha256": "ebe9debbf3ede6867145f22518e74e40985056d6e8d61f03a388dc94cfa784ff",
+      "bytes": 16736
+    },
+    "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c": {
+      "sha256": "fc73f5622cb2e39c903c72dfb77518f44d128d05d458e554d018a23b25617b79",
+      "bytes": 6433
+    },
+    "drivers/hdf/framework/core/manager/src/driver_manager.c": {
+      "sha256": "f9dac3785190d4f6bc69016e4634038756c3369b569626c70d9148f5d49cc9bf",
+      "bytes": 3644
+    },
+    "drivers/hdf/framework/core/manager/src/hdf_driver_installer.c": {
+      "sha256": "e868d806eb23766848d67676954c1159587bee49e1b14cb073bd1e16447b1404",
+      "bytes": 1874
+    },
+    "drivers/hdf/framework/core/manager/src/hdf_host_info.c": {
+      "sha256": "9694978829a98726d4afc19e9954d4bb4f9d86e8de3563cb5605077b821e3bb1",
+      "bytes": 766
+    },
+    "drivers/hdf/framework/core/manager/src/power_state_token_clnt.c": {
+      "sha256": "17b7c1a684173bdf362f505799f89fc22c7dd6037772222f5a20d26357cfb1b2",
+      "bytes": 1017
+    },
+    "drivers/hdf/framework/core/manager/src/servstat_listener_holder.c": {
+      "sha256": "c28450c5a28d58d665f89a400bc3413f22677cf738d4a7bda153c72c0a913adf",
+      "bytes": 4152
+    },
+    "drivers/hdf/framework/core/shared/include/devhost_service_if.h": {
+      "sha256": "2bec87a5e5149cd2bf9ba74b1a4cf89fc7200963e46074d17ff03c79a7d069d7",
+      "bytes": 910
+    },
+    "drivers/hdf/framework/core/shared/include/device_token_if.h": {
+      "sha256": "9f4fdd27fea6673590b5a6653b18e7eca16219756657e878af389103b7b21959",
+      "bytes": 517
+    },
+    "drivers/hdf/framework/core/shared/include/devmgr_service_if.h": {
+      "sha256": "b4f6b075798fcb38f671d82ed584004b74bb9b39c9a5eb02dc7aa819c7a5ab44",
+      "bytes": 1251
+    },
+    "drivers/hdf/framework/core/shared/include/devsvc_manager_if.h": {
+      "sha256": "0d80caa4d9529c5714fa8ac3905e55743783660cca83681853b6876f7c793f1b",
+      "bytes": 1553
+    },
+    "drivers/hdf/framework/core/shared/include/hdf_attribute_manager.h": {
+      "sha256": "14a440ecaede433409b0ad6a37a12d50c8597ed426a5788e73d321ecfed5441d",
+      "bytes": 611
+    },
+    "drivers/hdf/framework/core/shared/include/hdf_object_manager.h": {
+      "sha256": "d3c01aaaa3e68da8b79831c993944273b56a9f9a73135c2f02a5bd63434db8c9",
+      "bytes": 1113
+    },
+    "drivers/hdf/framework/core/shared/include/hdf_power_state.h": {
+      "sha256": "c3dbce8d16638fc966f5120b3207790197fe0fd47ccbb7d39f585393fb4aa2b2",
+      "bytes": 718
+    },
+    "drivers/hdf/framework/core/shared/include/hdf_service_info.h": {
+      "sha256": "9f261168b6d1e6a9690fd62f2e7da99e6ee597e2e30e79e8ff4d468237a1afec",
+      "bytes": 844
+    },
+    "drivers/hdf/framework/core/shared/include/hdf_service_record.h": {
+      "sha256": "01bce81ccadca77d6a8b3a6a556131c8a6dc8d7f01c92208332776c865ec2c76",
+      "bytes": 737
+    },
+    "drivers/hdf/framework/core/shared/include/hdf_service_status_inner.h": {
+      "sha256": "8ed4f4584625ef334760174c2ee9140f027594f8e20b483ea7ea02a998ac977f",
+      "bytes": 780
+    },
+    "drivers/hdf/framework/core/shared/include/power_state_token_if.h": {
+      "sha256": "df0211c97c7be51312be85b28294a3299232568cadf26a5f02b302a1db8d28e9",
+      "bytes": 777
+    },
+    "drivers/hdf/framework/core/shared/src/hdf_device_info.c": {
+      "sha256": "eb683dd417922e28e6559df62f213eef30790a67746fb8d9b42003ca86418153",
+      "bytes": 1646
+    },
+    "drivers/hdf/framework/core/shared/src/hdf_io_service.c": {
+      "sha256": "312cbf906ee8282ad09e57b97efe773ce34cb4065c6f3ebec01ca7d66f53f3de",
+      "bytes": 1230
+    },
+    "drivers/hdf/framework/core/shared/src/hdf_object_manager.c": {
+      "sha256": "a828efbc3c7cc7e730646fc930ba95ddc8fc813795ea269dc83814c6abe33baa",
+      "bytes": 1057
+    },
+    "drivers/hdf/framework/core/shared/src/hdf_service_record.c": {
+      "sha256": "c5167675ad3b4df5990c778e1653b3f4842095aacffa3b48e205a78b1c4442f7",
+      "bytes": 700
+    },
+    "drivers/hdf/framework/core/shared/src/service_status.c": {
+      "sha256": "3299b6510b7b3986ac80e54529992abb5f895332e96dc8ea0d2786a1123f2455",
+      "bytes": 1713
+    },
+    "drivers/hdf/framework/include/osal/osal_cdev.h": {
+      "sha256": "a4d857ff184d116beea4fccd12a969538c9187f53ddb71f3909c6e343369c4ce",
+      "bytes": 1486
+    },
+    "drivers/hdf/framework/include/osal/osal_file.h": {
+      "sha256": "bb539fec01a850c664bbcad4d59417f42ba7b2bc95d9432c8e5083fd9bf57cc4",
+      "bytes": 5679
+    },
+    "drivers/hdf/framework/include/utils/hdf_workqueue.h": {
+      "sha256": "ddf559a95e33206f676878f813c8f3993b1fd2575957fc871780713ffbb1aad3",
+      "bytes": 7629
+    },
+    "drivers/hdf/framework/utils/include/hcs_blob_if.h": {
+      "sha256": "6a629516efb0a25a3748f4eb675da7d1d7e7f11e5cb2100acf4fc0e06ac69d3c",
+      "bytes": 2688
+    },
+    "drivers/hdf/framework/utils/include/hcs_parser.h": {
+      "sha256": "a34409b4fb63073a110bc3bbbda8b2cb4909120ab83c7a78f55b0318d3c88fd9",
+      "bytes": 447
+    },
+    "drivers/hdf/framework/utils/include/hdf_sbuf_impl.h": {
+      "sha256": "2633c4f11362de1d3b02f8577782698fb971db25d988a782879e487d9f67fea4",
+      "bytes": 3610
+    },
+    "drivers/hdf/framework/utils/include/hdf_task_queue.h": {
+      "sha256": "6661333bcb4721e0802694dd1c9060146fcd31620e0eb1a58d6b3b3713a75db7",
+      "bytes": 997
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/device_resource_if.c": {
+      "sha256": "0f9816ab83643b3d1920efdc6efb98eaf067229cfc4a4c62f43f3033851b9e46",
+      "bytes": 2129
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/hcs_blob_if.c": {
+      "sha256": "2c6ceeb01be6f49fc8b8e62275fc09ab104cba1688868434ec6150207a84a20a",
+      "bytes": 6492
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/hcs_buildin_parser.c": {
+      "sha256": "4b7c4a6c85420ad6c8b662f119bd59a69f12d2a68f361a18c7b97c95f0da31dc",
+      "bytes": 1357
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/hcs_generate_tree.c": {
+      "sha256": "bf107e829f8c7bf852617aa40becaa4ce7e49ae0dd1bb5e4df053c9a089f091d",
+      "bytes": 5792
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/hcs_generate_tree.h": {
+      "sha256": "5d4d8e6425d1bf5da8e460eeb186bd03182d78e0ae9f83aa041086aec03b6f81",
+      "bytes": 669
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/hcs_parser.c": {
+      "sha256": "38342332c0c0fb8b356ca802ab605cb9bc2f9f18a9c821ecfd03e811bbd1f366",
+      "bytes": 1562
+    },
+    "drivers/hdf/framework/utils/src/hcs_parser/hcs_tree_if.c": {
+      "sha256": "fad84aac9b5e4f332a3e91ef53b437e69a7b5ecec8e6f7ed0a69108fac6d12ab",
+      "bytes": 15961
+    },
+    "drivers/hdf/framework/utils/src/hdf_cstring.c": {
+      "sha256": "92d7a2de1cc21ffef76b830161deaaf74306b372318263d809f4a9f875db79d7",
+      "bytes": 1992
+    },
+    "drivers/hdf/framework/utils/src/hdf_map.c": {
+      "sha256": "2d88a9b8663b536bdfbf8c16bf62cf69efb3fa11b5ae9609800f4f27be01780b",
+      "bytes": 7146
+    },
+    "drivers/hdf/framework/utils/src/hdf_sbuf.c": {
+      "sha256": "5afd0537df4cb944d99d98d5f5197e1c21791c35d0c556f3bb83b9ccdc026ba3",
+      "bytes": 16963
+    },
+    "drivers/hdf/framework/utils/src/hdf_sbuf_impl_raw.c": {
+      "sha256": "a91e458d898dff23fc7d3a0bc4edae0c8067b7d2cd517f847cbe4fa68a444e0f",
+      "bytes": 16540
+    },
+    "drivers/hdf/framework/utils/src/hdf_slist.c": {
+      "sha256": "3fe9dd62337a738c90af27db97dbce284d0535ee1ef379c754b8dd5921b522ec",
+      "bytes": 6739
+    },
+    "drivers/hdf/framework/utils/src/hdf_sref.c": {
+      "sha256": "09667409ab076d48c1d66c2f68aa7ceb71506f4935ef7a7da16e4e5ee9113aad",
+      "bytes": 1789
+    },
+    "drivers/hdf/framework/utils/src/hdf_task_queue.c": {
+      "sha256": "bf5059f7edc0963a773579c0c67667ef8e9af82702486c39fef11b736a668a32",
+      "bytes": 5082
+    },
+    "drivers/hdf/inner_api/core/hdf_device_class.h": {
+      "sha256": "15be78769e810aa0511366a569c40379e2005b8ef148205c6d027e674be5f728",
+      "bytes": 1605
+    },
+    "drivers/hdf/inner_api/core/hdf_io_service.h": {
+      "sha256": "61700caa81181b05ecbd84ad7110753cb870dc1f419ddf42bd3d4991ed30d1cf",
+      "bytes": 1997
+    },
+    "drivers/hdf/inner_api/core/hdf_io_service_if.h": {
+      "sha256": "c4e8de2cd158d7cd8f674c695cd1910016617ce25499959ec336f7055a87aafa",
+      "bytes": 12145
+    },
+    "drivers/hdf/inner_api/core/hdf_object.h": {
+      "sha256": "c264a279df2f6ec5964d07518996d6d4cd38d314d4d56de6eb7c938b95dd0108",
+      "bytes": 912
+    },
+    "drivers/hdf/inner_api/core/hdf_service_status.h": {
+      "sha256": "ce1d774c352bd526a9b07cfc06bef41299b957c3bf6397a1b2b52aeb82677c87",
+      "bytes": 2378
+    },
+    "drivers/hdf/inner_api/core/svcmgr_ioservice.h": {
+      "sha256": "a29f9e4b3bde2d478126acb8937ac23722fef7054678b76377501665c6f6da4c",
+      "bytes": 1032
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_device.h": {
+      "sha256": "af8f253ba90d1c94a3602a3ef387631ae58ca6283e39ba64c393733c3e36513d",
+      "bytes": 2353
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_device_desc.h": {
+      "sha256": "a2c9a5ba5eabd2fc1c5c6a973a36c996d5e81e71da6571d89faf2683578f391b",
+      "bytes": 13267
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_device_info.h": {
+      "sha256": "cb43449e56434bec47ada75f5bde5fb3d6412265826f8a99809193fd898ef929",
+      "bytes": 1256
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_device_node.h": {
+      "sha256": "06cad38c8643260ce5414506b1843a043e6ee925e036b7d4a76d839f2fa09cb6",
+      "bytes": 2293
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_device_object.h": {
+      "sha256": "1ed214b5f3503c72063e64f4ada9cc5dce5e5e50d99b92a432165629248d7f1b",
+      "bytes": 1382
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_driver.h": {
+      "sha256": "f065f00b3522927b59376ccdaedcd6d2ad2f8d02bf2f9a874224155e493a839f",
+      "bytes": 886
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_event_delivery.h": {
+      "sha256": "f4281edeae7efa88a3870bed339dca04db11f69deb0075f5ac6e877b9adb4d5f",
+      "bytes": 1857
+    },
+    "drivers/hdf/inner_api/host/shared/hdf_pm.h": {
+      "sha256": "b85bc777d184635ab79868f96fd0735cdb257ffb450a3d0f2a58fe60cbe8ea7f",
+      "bytes": 1872
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_atomic.h": {
+      "sha256": "f17e355e53d1fec26927953e1d38fa23e444fe5384811b486cae692d6c777124",
+      "bytes": 4623
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_mem.h": {
+      "sha256": "b0dbeff4ead44f13056a83af16e6f6ae0b8ed35103c11c9b957c4d0d3c0010ed",
+      "bytes": 2284
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_mutex.h": {
+      "sha256": "9ddfb3401420c522bc8c9849616fef41c792e224538f18fd9417ae1eabcfe012",
+      "bytes": 3994
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_sem.h": {
+      "sha256": "63e907a9be9bf271c3a7937b98834b5e30dd91272c469188e94a2ce9cf919857",
+      "bytes": 3401
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_spinlock.h": {
+      "sha256": "5aa996f3260f249126f07969fa092dd4bfda858b2a75fd584f0295f05525a3e4",
+      "bytes": 6089
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_thread.h": {
+      "sha256": "9ddee540efbc0dda7daa7d2de3b3d88639bd89eed80599de3fb4433377307622",
+      "bytes": 5831
+    },
+    "drivers/hdf/inner_api/osal/shared/osal_time.h": {
+      "sha256": "6f689251123d15aa2d8b0d18e5e31e1fce7dfbcc1c48eaf9a7d18482d08cc6d8",
+      "bytes": 3880
+    },
+    "drivers/hdf/inner_api/utils/device_resource_if.h": {
+      "sha256": "90696cf4ed85de34a95202d1ac21c59748c207937b9c3b8d580be1a6a7a7998c",
+      "bytes": 22337
+    },
+    "drivers/hdf/inner_api/utils/hcs_tree_if.h": {
+      "sha256": "be44d8afcdefe6cb36a224d9edd8970eb8477b567cb1f715d6bf97429e9aea7b",
+      "bytes": 2966
+    },
+    "drivers/hdf/inner_api/utils/hdf_base.h": {
+      "sha256": "60af9215e4e27c52f5315e334b5a82b91ee02e129cebc31c0ad2296a87b594b7",
+      "bytes": 5904
+    },
+    "drivers/hdf/inner_api/utils/hdf_core_log.h": {
+      "sha256": "5c87e9ed078ebfa89516bee40a82c689906536b84b4d836a5dca11777130b901",
+      "bytes": 1033
+    },
+    "drivers/hdf/inner_api/utils/hdf_cstring.h": {
+      "sha256": "7f5b13314ee430e1354cb2b4957b092cf033412ff9631af661ba84281d0bc297",
+      "bytes": 715
+    },
+    "drivers/hdf/inner_api/utils/hdf_dlist.h": {
+      "sha256": "820ebc58a7732ca1cf18507b8ff975c03e0a9fe3e4186cd11b06d6d26ed78354",
+      "bytes": 7127
+    },
+    "drivers/hdf/inner_api/utils/hdf_log.h": {
+      "sha256": "17206621555f8045b2a467b2713580ea6377c2125213f20413e685566d3b40b2",
+      "bytes": 2577
+    },
+    "drivers/hdf/inner_api/utils/hdf_map.h": {
+      "sha256": "05192ad6017b0d2580d3a46caf3214704bc25ddebee74748d371cb4f06b2c6e9",
+      "bytes": 864
+    },
+    "drivers/hdf/inner_api/utils/hdf_sbuf.h": {
+      "sha256": "2ea8b99d29e675e77fb74fd76503103a144033715a8f307e6daee1cca56531df",
+      "bytes": 21122
+    },
+    "drivers/hdf/inner_api/utils/hdf_slist.h": {
+      "sha256": "7df859ca3b04f54bfcce981ca85506ebb4b3e66eec003dc051de501c0d5f7d60",
+      "bytes": 5388
+    },
+    "drivers/hdf/inner_api/utils/hdf_sref.h": {
+      "sha256": "543a6a1e840c3af54b3c74e024f429095873ccc8052babbc71339cc44eb085f3",
+      "bytes": 963
+    },
+    "drivers/hdf/inner_api/utils/osal_sysevent.h": {
+      "sha256": "bd4b8bb810bdacb28faac6db47bf47167b62505a1daa97f952fee90a29964fe6",
+      "bytes": 1573
+    },
+    "drivers/hdf/khdf/manager/src/devmgr_load.c": {
+      "sha256": "3ef7707e6dc8742816a23ea3dd651a10bd836e63171d19c1515a748415f02c9e",
+      "bytes": 1047
+    },
+    "drivers/hdf/khdf/manager/src/devmgr_pm_reg.c": {
+      "sha256": "77a2b023035acb4bbfc5379dd22d15e05cd2fd32574957e37574eda7e29c63fc",
+      "bytes": 2462
+    },
+    "drivers/hdf/khdf/manager/src/hdf_abi_check.c": {
+      "sha256": "1e8a862301f7e337b0c8ae28692ac967df96acdeace2e33de991aced00b5888e",
+      "bytes": 1248
+    },
+    "drivers/hdf/khdf/manager/src/hdf_kevent.c": {
+      "sha256": "7a349b56463cd31f10cfcd96d8f119cd1db4f7f79ed9875f40bef682802c68bf",
+      "bytes": 25075
+    },
+    "drivers/hdf/khdf/manager/src/sym_export.c": {
+      "sha256": "c1fa28f1ea650d6600ffc9c6ce419dc93219219db9c57a2a229f727cfb704699",
+      "bytes": 1451
+    },
+    "drivers/hdf/khdf/osal/include/hdf_log_adapter.h": {
+      "sha256": "7d3fc3ff3cacb03fd7c8261fbf77d9b774d00678c8a3bc3223b34f00547f6ce6",
+      "bytes": 1746
+    },
+    "drivers/hdf/khdf/osal/include/hdf_types.h": {
+      "sha256": "998a466c3c57263af0b07f20f47d080dcb77ea9faec4359e929268c61cca67f0",
+      "bytes": 670
+    },
+    "drivers/hdf/khdf/osal/include/osal_atomic_def.h": {
+      "sha256": "d60279a4136351dd6786f53ddab5f2baad5aeb71b3fa16e5b0bc291d9c135ece",
+      "bytes": 1436
+    },
+    "drivers/hdf/khdf/osal/include/osal_cdev_adapter.h": {
+      "sha256": "33229cfe034474dd80e351f82ea8924f4809e86f829e663816ec3787ee8d3aec",
+      "bytes": 782
+    },
+    "drivers/hdf/khdf/osal/include/osal_math.h": {
+      "sha256": "5d4e0e4ce0ec26ada5a62799af7a3c38c0929400776997b166f0c327e8223ed4",
+      "bytes": 896
+    },
+    "drivers/hdf/khdf/osal/include/osal_uaccess.h": {
+      "sha256": "ef8b59939ed302019d5e5881601cc36a6b8d3ff0a2454c4f737287560986f5f8",
+      "bytes": 1097
+    },
+    "drivers/hdf/khdf/osal/src/osal_cdev.c": {
+      "sha256": "8c115b7e0f3a8ee161acbba38862c2258bf6b8301a672cf2253f1e1cf1eacc87",
+      "bytes": 7134
+    },
+    "drivers/hdf/khdf/osal/src/osal_deal_log_format.c": {
+      "sha256": "19e14b970e62f136cd0a6e216a678d36452dbaa9c2d93422c6bbdd392babffb7",
+      "bytes": 1868
+    },
+    "drivers/hdf/khdf/osal/src/osal_mem.c": {
+      "sha256": "24b1f15419c2323a853f02495f1b4e9815f22c5080e52012b1dcefc6bece3939",
+      "bytes": 3679
+    },
+    "drivers/hdf/khdf/osal/src/osal_mutex.c": {
+      "sha256": "15fcb7f6bd6dc8086fbe8d652585fd29f64cb37d807f41a568f48288869c40a2",
+      "bytes": 2389
+    },
+    "drivers/hdf/khdf/osal/src/osal_sem.c": {
+      "sha256": "c056d619a0dd599e39d7d042df5d2f262f0e1f859fe54baac9b6c326212cde97",
+      "bytes": 2445
+    },
+    "drivers/hdf/khdf/osal/src/osal_spinlock.c": {
+      "sha256": "a3d0ed328dadbb7ae84ecc7f15137e4cb2225b421b6436ffe9b3b551e5505984",
+      "bytes": 3490
+    },
+    "drivers/hdf/khdf/osal/src/osal_thread.c": {
+      "sha256": "7a60bf70c7adc70c50593bab5068404841196380edb4a0ed9a2baa8780b68e30",
+      "bytes": 4659
+    },
+    "drivers/hdf/khdf/osal/src/osal_time.c": {
+      "sha256": "ee2b25ae9a976ba1543e3fb7c9171b26a9300f2e4628f67b36d38d7bb6f33f16",
+      "bytes": 2405
+    },
+    "drivers/hdf/khdf/osal/src/osal_workqueue.c": {
+      "sha256": "88c596113e294f847deeb64e2da7bd31bafdd5ea591038e545ee398d2a40da9d",
+      "bytes": 5082
+    },
+    "drivers/hdf/securec/LICENSE": {
+      "sha256": "2814e091c4f19b16cf6d8e0bd6ad61e97b59f92fb6c826f1f04c0604f562081b",
+      "bytes": 9173
+    },
+    "drivers/hdf/securec/README.OpenSource": {
+      "sha256": "1e69f9d0128c6dbb0421d1631a74cc353c6820b4eaf840f679adee892c7e5949",
+      "bytes": 607
+    },
+    "drivers/hdf/securec/include/securec.h": {
+      "sha256": "6e5dc8c57bf402ab4df3f70d03820eef54a58eac60b6257f11f87f5d6cab074f",
+      "bytes": 28129
+    },
+    "drivers/hdf/securec/include/securectype.h": {
+      "sha256": "b63d67fd86fb091c4c166f4605b122df45c29f10ab9b588a39f47dd88650003f",
+      "bytes": 18433
+    },
+    "drivers/hdf/securec/src/input.inl": {
+      "sha256": "9379099a71765c0fe8ed9fd8073c9327c4cc3484771722b9f7bd279103c5b759",
+      "bytes": 78574
+    },
+    "drivers/hdf/securec/src/memcpy_s.c": {
+      "sha256": "ff1f801b63d450a5186ed07b2d99152b52c525813d9e351526b207dd596c8310",
+      "bytes": 21517
+    },
+    "drivers/hdf/securec/src/memmove_s.c": {
+      "sha256": "820c11829684d3a883f9f0010807327b7f860c509e04075bd78ca686d18a23c5",
+      "bytes": 4109
+    },
+    "drivers/hdf/securec/src/memset_s.c": {
+      "sha256": "cf3e335a3b4bae79c5e1241703c9bf80269d2047c3baf6c5b394d3b8cd54add0",
+      "bytes": 18705
+    },
+    "drivers/hdf/securec/src/output.inl": {
+      "sha256": "3dbcafb30d2c2d39ec052c457eef990ff6c5d0d87ee7b2d6a66ea0a60ce27951",
+      "bytes": 63427
+    },
+    "drivers/hdf/securec/src/secinput.h": {
+      "sha256": "d54bcee4ba9bb6cee63b2eb170ccd60bcfb42271e0ff0f4040ec45558d8c0c60",
+      "bytes": 6326
+    },
+    "drivers/hdf/securec/src/securecutil.c": {
+      "sha256": "15bace793cae0e3ca1927d071e8b644e880211863a75f1f729286ea9e4310cad",
+      "bytes": 2422
+    },
+    "drivers/hdf/securec/src/securecutil.h": {
+      "sha256": "057b9c09d8e5985483dbb6a73517ce58dcd0c4e63f648a1428cab30f8e66b614",
+      "bytes": 21479
+    },
+    "drivers/hdf/securec/src/secureinput_a.c": {
+      "sha256": "905a93e4745952a3512239494430f989a93823c4903c013a36b0115520216265",
+      "bytes": 1323
+    },
+    "drivers/hdf/securec/src/secureprintoutput.h": {
+      "sha256": "bf7f0a135cde79b869d5189d6690fe955a937eafcd43ef7436edc87e0bb87adc",
+      "bytes": 5675
+    },
+    "drivers/hdf/securec/src/secureprintoutput_a.c": {
+      "sha256": "ac95612f97c974d1c4c0d7a25ba152ae7b777bf0ba2a162d0bd4c99211adc0e7",
+      "bytes": 3855
+    },
+    "drivers/hdf/securec/src/snprintf_s.c": {
+      "sha256": "a85f9f72141ce4c1b6dcec3439bdd0f3fef9d8a9ee24816877d67cdec78bbecb",
+      "bytes": 4520
+    },
+    "drivers/hdf/securec/src/sprintf_s.c": {
+      "sha256": "0e9329e3c27cde1f039cf16636fc09fbcce6b819e3d1b28f37195a24d4261193",
+      "bytes": 2379
+    },
+    "drivers/hdf/securec/src/strcat_s.c": {
+      "sha256": "9aa25c5468a6fd73b07a7bb9fe5816531432eb3aaa89db12e78acce73ff1f209",
+      "bytes": 3968
+    },
+    "drivers/hdf/securec/src/strcpy_s.c": {
+      "sha256": "1bfed2c10fa3eac1bc280f9dbd6aae3fb726b7edaee125492bc3fa58d351a76c",
+      "bytes": 13833
+    },
+    "drivers/hdf/securec/src/strncat_s.c": {
+      "sha256": "2df303e72605170e9665d4185dca8f7d7467ca781f0854ccbe91a1f233f17b42",
+      "bytes": 4821
+    },
+    "drivers/hdf/securec/src/strncpy_s.c": {
+      "sha256": "66ee73079039226fa31434cc6748ad276787285880ce99dc313a0cdf1ee14ac5",
+      "bytes": 5616
+    },
+    "drivers/hdf/securec/src/strtok_s.c": {
+      "sha256": "f8b6312c2056b80df10bd2f11db04b05e74038369cac346052dd1beda48d7477",
+      "bytes": 3951
+    },
+    "drivers/hdf/securec/src/vsnprintf_s.c": {
+      "sha256": "672d652ad9b2e25bba3e09fd5d7a50b8f3ec73c555de2ed3f447b8dff09762b5",
+      "bytes": 5326
+    },
+    "drivers/hdf/securec/src/vsprintf_s.c": {
+      "sha256": "1f39371b99d257aa7cd4f11d540eb30ea278398e11200ce87d0cd40b3f77ff72",
+      "bytes": 2525
+    }
+  },
+  "source_abi_change": {
+    "structure": "HdfDeviceIoClient",
+    "aarch64_before_bytes": 16,
+    "aarch64_after_bytes": 24,
+    "existing_device_offset": 0,
+    "existing_priv_offset": 8,
+    "new_transport_offset": 16,
+    "requires_all_kernel_hdf_consumers_rebuilt": true
+  },
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false,
+  "commercial_harmonyos7_abi_verified": false,
+  "physical_tapas_tested": false,
+  "review_snapshot_note": "Original per-layer manifests retain their source-preparation-stage inactive/active_series_modified=false fields. The active build uses these checksum-identical copies."
+}

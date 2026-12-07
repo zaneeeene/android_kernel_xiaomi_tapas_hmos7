@@ -132,10 +132,11 @@ does not dereference arbitrary kernel addresses or request oversized allocation.
 An empty event call must leave the descriptor and poisoned output unchanged.
 
 The kevent probe sends the real service command 1 with an eight-byte raw u64
-zero token and a poisoned output buffer. A zero token has no pending completion
-to acknowledge; its success covers dispatch and the reply regression below. Unknown
-kevent service commands currently return success in upstream code and are not
-used as a supported-operation oracle.
+zero token and a poisoned output buffer. The current eight-patch tracker rejects
+it with errno 3 and must leave caller buffers unchanged. The earlier four-patch
+checkpoint accepted it with an empty reply; that historical success-path result
+does not test the new recipient logic. The current basic probe does not exercise
+a successful ACK reply; that requires a real queued and consumed event.
 
 ## Outstanding event and security coverage
 
@@ -154,9 +155,12 @@ Review also identified an internal-pointer reply hazard in the original vnode
 path: service calls preseed an internal client pointer into the reply, while
 the original kevent dispatch ignores that reply. This test requires the reviewed
 generic-device-dispatch fix that clears the private prefix before validation or
-driver callbacks. Its nonzero-capacity, zero-token probe must leave the entire
-output canary unchanged and return `readConsumed == 0`. The test fails on the
-original pointer-leaking path and prints no pointer bytes. This regression
+driver callbacks. At the four-patch checkpoint, its nonzero-capacity zero-token
+probe exercised the empty-success path and rejected the original pointer leak.
+The eight-patch zero-token probe is an error-path canary check; its untouched
+`readConsumed == 0` is not proof of a successful kernel reply. The source-level
+regressions still cover reply clearing; a positive queued-ACK runtime test remains
+required. No pointer bytes are printed. This regression
 covers the tested kevent dispatch path, not every HDF information-disclosure or
 authorization condition.
 

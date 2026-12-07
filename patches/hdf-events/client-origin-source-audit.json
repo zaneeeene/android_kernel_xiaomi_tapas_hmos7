@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "scope": "173-file active HDF import only; out-of-tree and proprietary consumers unassessed",
+  "active_patch_sha256": "0960dd911c7511d67f36e79258b73cccb88598b49f0d609eb418e3843f01898e",
+  "imported_files": 173,
+  "c_and_header_files_scanned": 164,
+  "concrete_storage_sites": [
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "line": 35,
+      "field": "ioServiceClient"
+    },
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "line": 52,
+      "field": "client"
+    }
+  ],
+  "client_name_occurrences": [
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "line": 35,
+      "text": "struct HdfDeviceIoClient ioServiceClient;"
+    },
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "line": 52,
+      "text": "struct HdfDeviceIoClient client;"
+    },
+    {
+      "path": "drivers/hdf/framework/core/adapter/vnode/src/hdf_vnode_adapter.c",
+      "line": 819,
+      "text": "int32_t HdfDeviceSendEventToClient(const struct HdfDeviceIoClient *client, uint32_t id, const struct HdfSBuf *data)"
+    },
+    {
+      "path": "drivers/hdf/framework/core/common/src/hdf_device_node_ext.c",
+      "line": 47,
+      "text": "return deviceMethod->Dispatch((struct HdfDeviceIoClient *)((uintptr_t)ioClientPtr), code, data, reply);"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "line": 33,
+      "text": "static int32_t DeviceSvcMgrOpen(struct HdfDeviceIoClient *client)"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "line": 39,
+      "text": "static int32_t DevSvcManagerExtRegisterListener(struct HdfDeviceIoClient *client, struct HdfSBuf *data)"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "line": 71,
+      "text": "static int32_t DevSvcManagerExtUnRegisterListener(struct HdfDeviceIoClient *client)"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "line": 99,
+      "text": "struct HdfDeviceIoClient *client = NULL;"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "line": 109,
+      "text": "client = (struct HdfDeviceIoClient *)(uintptr_t)ioClientPtr;"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/devsvc_manager_ext.c",
+      "line": 122,
+      "text": "static void DeviceSvcMgrRelease(struct HdfDeviceIoClient *client)"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/servstat_listener_holder.c",
+      "line": 18,
+      "text": "struct HdfDeviceIoClient *listenerClient;"
+    },
+    {
+      "path": "drivers/hdf/framework/core/manager/src/servstat_listener_holder.c",
+      "line": 86,
+      "text": "struct HdfDeviceIoClient *client = (struct HdfDeviceIoClient *)listener;"
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+      "line": 122,
+      "text": "struct HdfDeviceIoClient {"
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+      "line": 148,
+      "text": "int32_t (*Open)(struct HdfDeviceIoClient *client);"
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+      "line": 160,
+      "text": "int32_t (*Dispatch)(struct HdfDeviceIoClient *client, int cmdId, struct HdfSBuf *data, struct HdfSBuf *reply);"
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+      "line": 168,
+      "text": "void (*Release)(struct HdfDeviceIoClient *client);"
+    },
+    {
+      "path": "drivers/hdf/inner_api/host/shared/hdf_device_desc.h",
+      "line": 321,
+      "text": "int32_t HdfDeviceSendEventToClient(const struct HdfDeviceIoClient *client, uint32_t id, const struct HdfSBuf *data);"
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
+      "line": 50,
+      "text": "struct HdfDeviceIoClient *ioClient;"
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
+      "line": 315,
+      "text": "struct HdfDeviceIoClient *client, int id, struct HdfSBuf *data, struct HdfSBuf *reply)"
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
+      "line": 332,
+      "text": "static int32_t HdfKeventDriverOpen(struct HdfDeviceIoClient *client)"
+    },
+    {
+      "path": "drivers/hdf/khdf/manager/src/hdf_kevent.c",
+      "line": 358,
+      "text": "static void HdfKeventDriverClose(struct HdfDeviceIoClient *client)"
+    }
+  ],
+  "typedef_alias_observed": false,
+  "direct_standalone_sizeof_allocation_observed": false,
+  "constructors": [
+    {
+      "function": "HdfNewVNodeAdapterClient",
+      "transport": "VNODE",
+      "callback": "HdfVNodeAdapterOpen -> service.Open"
+    },
+    {
+      "function": "HdfHdfIoServiceKClientInstance",
+      "transport": "KERNEL",
+      "callback": "service.Open before returning to HdfIoServiceAdapterObtain"
+    }
+  ],
+  "selected_pointer_consumers": [
+    "hdf_kevent.c Open/fanout/ACK/Close",
+    "servstat_listener_holder.c stores listener pointer and invokes legacy direct-send",
+    "devsvc_manager_ext.c service Open/listener registration/Release",
+    "hdf_device_node_ext.c dispatch forwards actual constructor-supplied pointer"
+  ],
+  "source_abi_requires_rebuild": true,
+  "kernel_compile_verified": false,
+  "kernel_runtime_verified": false
+}
